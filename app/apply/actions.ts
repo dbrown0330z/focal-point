@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
-import { sendAdminNewApplication } from '@/lib/email/send'
+import { sendAdminNewApplication, sendAdminNewApplicationInfo } from '@/lib/email/send'
 
 export interface ApplyData {
   firstName: string
@@ -146,12 +146,15 @@ export async function applyForMembership(
         { onConflict: 'user_id,club_id' }
       )
 
-    // Notify admins only when their manual review is required
-    if (!isEmailVerification) try {
-      const base        = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://focalpointhq.com'
-      const reviewUrl   = `${base}/${ctx.clubSlug}/admin/members`
-      const appliedDate = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
-      const clubName    = ctx.clubName
+    // Notify all club admins on every application.
+    // Admin-approval mode gets an actionable email with a direct link to review.
+    // Email-verification mode gets an informational email (auto-approved on verify).
+    try {
+      const base         = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://focalpointhq.com'
+      const reviewUrl    = `${base}/${ctx.clubSlug}/admin/members?filter=pending`
+      const membersUrl   = `${base}/${ctx.clubSlug}/admin/members`
+      const appliedDate  = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+      const clubName     = ctx.clubName
 
       const { data: adminMemberships } = await service
         .from('club_memberships')
@@ -178,10 +181,22 @@ export async function applyForMembership(
             if (!email) return Promise.resolve()
             const p = profileById[adminId]
             const adminFirstName = p?.first_name || p?.display_name?.split(' ')[0] || 'Admin'
+            if (isEmailVerification) {
+              return sendAdminNewApplicationInfo({
+                adminEmail:     email,
+                adminFirstName,
+                applicantName:  displayName,
+                applicantEmail: data.email,
+                appliedDate,
+                clubName,
+                membersUrl,
+              })
+            }
             return sendAdminNewApplication({
               adminEmail:     email,
               adminFirstName,
               applicantName:  displayName,
+              applicantEmail: data.email,
               appliedDate,
               clubName,
               reviewUrl,

@@ -1,6 +1,7 @@
 import { getResend, FROM_ADDRESS } from './client'
 import {
   adminNewApplication,
+  adminNewApplicationInfo,
   adminNewActiveMember,
   adminPaymentLinkExpired,
   adminReminder7Day,
@@ -27,11 +28,25 @@ export async function sendAdminNewApplication(args: {
   adminEmail:     string
   adminFirstName: string
   applicantName:  string
+  applicantEmail: string
   appliedDate:    string
   clubName:       string
   reviewUrl:      string
 }) {
   const { subject, html } = adminNewApplication(args)
+  await getResend().emails.send({ from: FROM_ADDRESS, to: args.adminEmail, subject, html })
+}
+
+export async function sendAdminNewApplicationInfo(args: {
+  adminEmail:     string
+  adminFirstName: string
+  applicantName:  string
+  applicantEmail: string
+  appliedDate:    string
+  clubName:       string
+  membersUrl:     string
+}) {
+  const { subject, html } = adminNewApplicationInfo(args)
   await getResend().emails.send({ from: FROM_ADDRESS, to: args.adminEmail, subject, html })
 }
 

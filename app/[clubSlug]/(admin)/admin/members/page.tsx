@@ -3,7 +3,13 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId } from '@/lib/club-context'
 import MembersClient from './MembersClient'
 
-export default async function MembersPage() {
+export default async function MembersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ filter?: string }>
+}) {
+  const { filter: filterParam } = await searchParams
+  const initialFilter = (['all', 'active', 'pending', 'expired', 'suspended', 'this_month'] as const).find(f => f === filterParam)
   const supabase = await createClient()
   const admin    = createServiceClient()
   const clubId   = await requireClubId()
@@ -175,6 +181,7 @@ export default async function MembersPage() {
       totalPossibleImagesThisYear={totalPossibleImagesThisYear}
       joinedThisMonth={joinedThisMonth}
       enrollmentSettings={enrollmentSettings}
+      initialFilter={initialFilter}
     />
   )
 }

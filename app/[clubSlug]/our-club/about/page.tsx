@@ -57,7 +57,7 @@ export default async function AboutPage() {
     getSocialAccounts(),
   ] as const)
 
-  const clubName   = settingsRaw?.club_name ?? 'Our Camera Club'
+  const clubName   = settingsRaw?.club_name ?? ctx?.clubName ?? 'Our Camera Club'
   const clubSlug   = ctx?.clubSlug ?? ''
   const html       = pageRaw?.content ?? [
     '<h2>Who we are</h2>',
@@ -82,9 +82,9 @@ export default async function AboutPage() {
     member_count_actual:    memberCount ?? null,
     join_open:              settingsRaw?.join_open              ?? true,
     panel_show_founded_year: settingsRaw?.panel_show_founded_year ?? false,
-    panel_show_member_count: settingsRaw?.panel_show_member_count ?? false,
+    panel_show_member_count: settingsRaw?.panel_show_member_count ?? true,
     panel_show_schedule:     settingsRaw?.panel_show_schedule    ?? false,
-    panel_show_location:     settingsRaw?.panel_show_location    ?? false,
+    panel_show_location:     settingsRaw?.panel_show_location    ?? true,
     panel_shown_social_ids:  (settingsRaw?.panel_shown_social_ids ?? []) as string[],
     panel_show_join_button:  settingsRaw?.panel_show_join_button ?? true,
     panel_show_contact:      settingsRaw?.panel_show_contact     ?? true,

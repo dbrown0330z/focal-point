@@ -201,6 +201,7 @@ export function adminNewApplication(args: {
   adminEmail:     string
   adminFirstName: string
   applicantName:  string
+  applicantEmail: string
   appliedDate:    string
   clubName:       string
   reviewUrl:      string
@@ -208,11 +209,36 @@ export function adminNewApplication(args: {
   return {
     subject: `New membership application — ${args.applicantName}`,
     html: base(`
-      <p><strong>${args.applicantName}</strong> has submitted a membership application for <strong>${args.clubName}</strong>.</p>
+      <p><strong>${args.applicantName}</strong> (${args.applicantEmail}) has applied for membership in <strong>${args.clubName}</strong>.</p>
       <table class="info">
         <tr><td>Applied</td><td>${args.appliedDate}</td></tr>
       </table>
+      <p>Click the button below to review their application and approve or decline their request. If you aren't already signed in you'll be prompted to do so first.</p>
       <a href="${args.reviewUrl}" class="btn">Review application →</a>
+    `),
+  }
+}
+
+// ─── Admin: new application (email-verification mode — informational) ─────────
+
+export function adminNewApplicationInfo(args: {
+  adminEmail:     string
+  adminFirstName: string
+  applicantName:  string
+  applicantEmail: string
+  appliedDate:    string
+  clubName:       string
+  membersUrl:     string
+}): { subject: string; html: string } {
+  return {
+    subject: `Membership application received — ${args.applicantName}`,
+    html: base(`
+      <p><strong>${args.applicantName}</strong> (${args.applicantEmail}) has applied for membership in <strong>${args.clubName}</strong>.</p>
+      <table class="info">
+        <tr><td>Applied</td><td>${args.appliedDate}</td></tr>
+      </table>
+      <p>They've been sent a verification email. Once they confirm their address their membership will be automatically activated — no action is required from you.</p>
+      <a href="${args.membersUrl}" class="btn">View members →</a>
     `),
   }
 }
