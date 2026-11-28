@@ -1609,6 +1609,7 @@ export default function MembersClient({
   totalPossibleImagesThisYear,
   joinedThisMonth,
   enrollmentSettings,
+  initialFilter,
 }: {
   profiles: Profile[]
   memberClassesEnabled: boolean
@@ -1617,6 +1618,7 @@ export default function MembersClient({
   totalPossibleImagesThisYear: number
   joinedThisMonth: number
   enrollmentSettings?: EnrollmentSettings
+  initialFilter?: Filter
 }) {
   const router = useRouter()
   const params = useParams()
@@ -1625,7 +1627,7 @@ export default function MembersClient({
   // ── Tab state ────────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState(0)
 
-  const [filter, setFilter]           = useState<Filter>('all')
+  const [filter, setFilter]           = useState<Filter>(initialFilter ?? 'all')
   const [search, setSearch]           = useState('')
   const [sortKey,  setSortKey]  = useState<SortKey>('last_name')
   const [sortDir,  setSortDir]  = useState<'asc' | 'desc'>('asc')
