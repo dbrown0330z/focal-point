@@ -223,8 +223,36 @@ export default async function JoinPage() {
           </div>
         )}
 
-        {/* CTA — only for anonymous visitors */}
-        {joinOpen && !isLoggedIn && (
+        {/* CTA */}
+        {isLoggedIn ? (
+          <div style={{
+            borderTop: '1px solid var(--border-subtle)',
+            paddingTop: 24,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}>
+            <p style={{ margin: 0, fontSize: 15, color: 'var(--text-secondary)' }}>
+              Ready to renew?
+            </p>
+            <a
+              href={`/${clubSlug}/our-club/join`}
+              style={{
+                display: 'inline-block',
+                border: '1.5px solid var(--action-primary)',
+                color: 'var(--action-primary)',
+                background: 'transparent',
+                padding: '10px 24px',
+                borderRadius: 'var(--radius-md)',
+                fontSize: 14,
+                fontWeight: 500,
+                textDecoration: 'none',
+              }}
+            >
+              Renew membership
+            </a>
+          </div>
+        ) : joinOpen ? (
           <div style={{
             borderTop: '1px solid var(--border-subtle)',
             paddingTop: 24,
@@ -251,7 +279,7 @@ export default async function JoinPage() {
               Apply to join
             </Link>
           </div>
-        )}
+        ) : null}
       </div>
 
       {/* Right — dues panel */}
