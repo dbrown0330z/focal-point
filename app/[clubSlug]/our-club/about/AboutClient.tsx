@@ -385,7 +385,15 @@ export default function AboutClient({
 
             {/* CTAs */}
             <div className="mt-4 flex flex-col gap-2">
-              {!isLoggedIn && info.panel_show_join_button && info.join_open && (
+              {isLoggedIn ? (
+                <a
+                  href={`/${clubSlug}/our-club/join`}
+                  className="flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors"
+                  style={{ border: '1.5px solid var(--action-primary)', color: 'var(--action-primary)' }}
+                >
+                  Renew membership
+                </a>
+              ) : info.panel_show_join_button && info.join_open ? (
                 <a
                   href={`/${clubSlug}/apply`}
                   className="flex items-center justify-center rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:opacity-90"
@@ -393,12 +401,11 @@ export default function AboutClient({
                 >
                   Join us
                 </a>
-              )}
-              {!isLoggedIn && info.panel_show_join_button && !info.join_open && (
+              ) : info.panel_show_join_button && !info.join_open ? (
                 <div className="rounded-lg border border-border-default px-4 py-2.5 text-center text-sm text-content-secondary">
                   Applications currently closed
                 </div>
-              )}
+              ) : null}
               {info.panel_show_contact && (
                 <button
                   onClick={() => setAskOpen(true)}
