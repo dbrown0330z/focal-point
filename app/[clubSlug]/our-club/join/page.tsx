@@ -6,6 +6,7 @@ export const dynamic = 'force-dynamic'
 
 type DuesSettings = {
   club_name:              string
+  approval_mode:          string | null
   dues_manual_methods:    string[] | null
   dues_cheque_payable_to: string | null
   dues_cheque_mail_to:    string | null
@@ -82,13 +83,28 @@ export default async function JoinPage() {
       ? (adminAny.from('pages').select('content').eq('slug', 'join-renew').eq('club_id', clubId).maybeSingle() as Promise<{ data: { content: string | null } | null }>)
       : Promise.resolve({ data: null }),
     clubId
-      ? (admin.from('club_settings').select('club_name, dues_manual_methods, dues_cheque_payable_to, dues_cheque_mail_to, dues_etransfer_email, dues_paypal_link, dues_venmo_handle, dues_cashapp_handle, dues_zelle_contact, dues_annual_standard, join_open').eq('club_id', clubId).single() as unknown as Promise<{ data: DuesSettings | null }>)
+      ? (admin.from('club_settings').select('club_name, approval_mode, dues_manual_methods, dues_cheque_payable_to, dues_cheque_mail_to, dues_etransfer_email, dues_paypal_link, dues_venmo_handle, dues_cashapp_handle, dues_zelle_contact, dues_annual_standard, join_open').eq('club_id', clubId).single() as unknown as Promise<{ data: DuesSettings | null }>)
       : Promise.resolve({ data: null }),
   ])
 
-  const DEFAULT_INTRO = '<p>We\'d love to have you as a member. Use the information below to pay your dues and complete your registration — or renew your existing membership for another year.</p>'
-  const html         = pageRaw?.content ?? DEFAULT_INTRO
   const settings     = settingsRaw
+  const approvalMode = settings?.approval_mode ?? 'email_verification'
+  const defaultHtml  = approvalMode === 'admin_approval'
+    ? [
+        '<h2>Joining the club</h2>',
+        '<p>Interested in becoming a member? Click <strong>Apply to join</strong> below to get started — it only takes a few minutes.</p>',
+        '<p>Once you submit your application, one of our admins will review it and reach out to you as soon as possible. You\'ll receive an email once your membership has been approved.</p>',
+        '<h2>Renewing your membership</h2>',
+        '<p>Current members can renew at any time using the <strong>Renew membership</strong> button on the About page. We recommend renewing before the new club season begins so you\'re all set for competitions, events, and everything else the year has in store.</p>',
+      ].join('')
+    : [
+        '<h2>Joining the club</h2>',
+        '<p>Interested in becoming a member? Click <strong>Apply to join</strong> below to get started — it only takes a few minutes.</p>',
+        '<p>After submitting your application, we\'ll send a confirmation email to the address you provided. Click the link to verify your account and your membership will be activated automatically.</p>',
+        '<h2>Renewing your membership</h2>',
+        '<p>Current members can renew at any time using the <strong>Renew membership</strong> button on the About page. We recommend renewing before the new club season begins so you\'re all set for competitions, events, and everything else the year has in store.</p>',
+      ].join('')
+  const html = pageRaw?.content ?? defaultHtml
   const methods      = (settings?.dues_manual_methods ?? []) as string[]
   const annualDues   = settings?.dues_annual_standard
   const joinOpen     = settings?.join_open ?? true
@@ -186,8 +202,9 @@ export default async function JoinPage() {
         {/* Custom intro block */}
         {html && (
           <div
+            className="about-page-content"
             dangerouslySetInnerHTML={{ __html: html }}
-            style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-primary)', marginBottom: 32 }}
+            style={{ marginBottom: 32 }}
           />
         )}
 

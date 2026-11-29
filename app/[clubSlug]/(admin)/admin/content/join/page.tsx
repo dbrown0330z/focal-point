@@ -18,14 +18,32 @@ export default async function AdminJoinPage() {
       : Promise.resolve({ data: null }),
     clubId
       ? admin.from('club_settings').select(
-          'dues_annual_standard, dues_manual_methods, dues_cheque_payable_to, dues_cheque_mail_to, dues_etransfer_email, dues_paypal_link, dues_venmo_handle, dues_cashapp_handle, dues_zelle_contact'
+          'approval_mode, dues_annual_standard, dues_manual_methods, dues_cheque_payable_to, dues_cheque_mail_to, dues_etransfer_email, dues_paypal_link, dues_venmo_handle, dues_cashapp_handle, dues_zelle_contact'
         ).eq('club_id', clubId).maybeSingle()
       : Promise.resolve({ data: null }),
   ])
 
-  const s = settingsResult.data
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const s = settingsResult.data as any
   const enabledMethods = (s?.dues_manual_methods ?? []) as ManualMethod[]
   const annualAmount   = s?.dues_annual_standard ? parseFloat(String(s.dues_annual_standard)) : null
+  const approvalMode   = (s?.approval_mode ?? 'email_verification') as 'email_verification' | 'admin_approval'
+
+  const defaultContent = approvalMode === 'admin_approval'
+    ? [
+        '<h2>Joining the club</h2>',
+        '<p>Interested in becoming a member? Click <strong>Apply to join</strong> to get started — it only takes a few minutes.</p>',
+        '<p>Once you submit your application, one of our admins will review it and reach out to you as soon as possible. You\'ll receive an email once your membership has been approved.</p>',
+        '<h2>Renewing your membership</h2>',
+        '<p>Current members can renew at any time using the <strong>Renew membership</strong> button. We recommend renewing before the new club season begins so you\'re all set for competitions, events, and everything else the year has in store.</p>',
+      ].join('')
+    : [
+        '<h2>Joining the club</h2>',
+        '<p>Interested in becoming a member? Click <strong>Apply to join</strong> to get started — it only takes a few minutes.</p>',
+        '<p>After submitting your application, we\'ll send a confirmation email to the address you provided. Click the link to verify your account and your membership will be activated automatically.</p>',
+        '<h2>Renewing your membership</h2>',
+        '<p>Current members can renew at any time using the <strong>Renew membership</strong> button. We recommend renewing before the new club season begins so you\'re all set for competitions, events, and everything else the year has in store.</p>',
+      ].join('')
 
   const duesSummary: DuesSummary = {
     annualAmount: annualAmount && annualAmount > 0 ? annualAmount : null,
@@ -42,13 +60,7 @@ export default async function AdminJoinPage() {
   return (
     <JoinPageEditor
       pageId={pageResult.data?.id ?? null}
-      initialContent={pageResult.data?.content ?? [
-        '<p>We’d love to have you as part of our club. Whether you’re just getting started in photography or looking to join a community of fellow enthusiasts, membership gives you access to everything we offer year-round — competitions, workshops, field trips, and more.</p>',
-        '<h2>New members</h2>',
-        '<p>Complete the form below to apply. Once approved, you’ll receive access to the member area along with details for all upcoming events and competitions.</p>',
-        '<h2>Renewing members</h2>',
-        '<p>Use the same form to renew your annual membership. If you’re unsure whether your membership is current, check your member profile or contact us and we’ll be happy to help.</p>',
-      ].join('')}
+      initialContent={pageResult.data?.content ?? defaultContent}
       clubSlug={ctx?.clubSlug ?? ''}
       duesSummary={duesSummary}
     />
