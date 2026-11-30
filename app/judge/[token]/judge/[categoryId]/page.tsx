@@ -89,21 +89,11 @@ export default async function JudgeCategoryPage({
     .order('submitted_at')
 
   // Existing scores from this judge for these submissions
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { data: scoresRaw } = await (supabase as any)
+  const { data: scores } = await supabase
     .from('scores')
     .select('submission_id, score, notes, rank, flagged, judge_upload_url')
     .eq('judge_token_id', judgeToken.id)
     .in('submission_id', submissions?.map(s => s.id) ?? [])
-
-  const scores = scoresRaw as Array<{
-    submission_id:    string
-    score:            number | null
-    notes:            string | null
-    rank:             number | null
-    flagged:          boolean
-    judge_upload_url: string | null
-  }> | null
 
   const scoreMap = new Map((scores ?? []).map(s => [s.submission_id, {
     score:           s.score,

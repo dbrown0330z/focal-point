@@ -1460,6 +1460,7 @@ export type Database = {
           flagged: boolean
           id: string
           judge_token_id: string
+          judge_upload_url: string | null
           notes: string | null
           rank: number | null
           score: number
@@ -1472,6 +1473,7 @@ export type Database = {
           flagged?: boolean
           id?: string
           judge_token_id: string
+          judge_upload_url?: string | null
           notes?: string | null
           rank?: number | null
           score: number
@@ -1484,6 +1486,7 @@ export type Database = {
           flagged?: boolean
           id?: string
           judge_token_id?: string
+          judge_upload_url?: string | null
           notes?: string | null
           rank?: number | null
           score?: number
