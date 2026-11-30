@@ -26,6 +26,7 @@ import {
   useSortable,
   arrayMove,
   verticalListSortingStrategy,
+  rectSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { saveScore, saveRank, saveFlag, applyBucketScores, resetAllJudgeScores, notifyAdminsDQ } from './actions'
@@ -505,6 +506,11 @@ export default function JudgingClient({
   const [displayOrder, setDisplayOrder] = useState<string[]>(() => submissions.map(s => s.id))
   const [sortStale,    setSortStale]    = useState(false)
 
+  // Rank mode — drag-to-order the thumbnail grid, then apply as scores
+  const [rankMode,      setRankMode]      = useState(false)
+  const [rankOrder,     setRankOrder]     = useState<string[]>([])
+  const [rankActiveDnd, setRankActiveDnd] = useState<string | null>(null)
+
   // Disqualification map — submissionId → reason (persisted in localStorage)
   const [dqMap,       setDqMap]       = useState<Record<string, string>>({})
   const [dqModalId,   setDqModalId]   = useState<string | null>(null)
@@ -537,6 +543,40 @@ export default function JudgingClient({
       }).map(s => s.id)
     )
     setSortStale(false)
+  }
+
+  function enterRankMode() {
+    // Start rank order from the current display order filtered to the active filters
+    const base = filtered.filter(() => true) // already computed below, but filtered is derived — use displayOrder filtered
+    const orderedIds = displayOrder.filter(id => filtered.some(s => s.id === id))
+    // also include any filtered items not yet in displayOrder
+    for (const s of filtered) { if (!orderedIds.includes(s.id)) orderedIds.push(s.id) }
+    setRankOrder(orderedIds)
+    setRankMode(true)
+  }
+
+  function applyRankAsScores() {
+    const count = rankOrder.length
+    if (count === 0) return
+    // Distribute scores evenly: position 0 (best) → scoreMax, position n-1 (worst) → scoreMin
+    // With only 1 image: assign scoreMax
+    setLocalScores(prev => {
+      const next = { ...prev }
+      rankOrder.forEach((id, idx) => {
+        const score = count === 1
+          ? scoreMax
+          : Math.round((scoreMax - ((scoreMax - scoreMin) * idx / (count - 1))) * 2) / 2
+        const clamped = Math.min(scoreMax, Math.max(scoreMin, score))
+        const existing = prev[id] ?? { score: null, notes: null, rank: null, flagged: false }
+        next[id] = { ...existing, score: clamped }
+        saveScore(token, id, clamped, existing.notes ?? null)
+      })
+      return next
+    })
+    // Update display order to match the new rank order
+    setDisplayOrder([...rankOrder])
+    setSortStale(false)
+    setRankMode(false)
   }
 
   // Restore grid size preference
@@ -807,8 +847,8 @@ export default function JudgingClient({
 
       // View switch (always active)
       if (e.key === 'g' || e.key === 'G') { setView('grid');   setCurrentIdx(0); return }
-      if (e.key === 's' || e.key === 'S') { setView('single'); setCurrentIdx(0); return }
-      if (e.key === 't' || e.key === 'T') { setView('triage'); return }
+      if (e.key === 's' || e.key === 'S') { setView('single'); setCurrentIdx(0); setRankMode(false); return }
+      if (e.key === 't' || e.key === 'T') { setView('triage'); setRankMode(false); return }
 
       if (view !== 'single') return
 
@@ -1332,9 +1372,9 @@ export default function JudgingClient({
             )}
           </div>
 
-          {/* Center: sort controls (grid view only) */}
+          {/* Center: sort controls (grid view only, hidden in rank mode) */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'center' }}>
-            {view === 'grid' && (
+            {view === 'grid' && !rankMode && (
               <>
                 <div style={{ position: 'relative', display: 'inline-block' }}>
                   <select
@@ -1382,7 +1422,25 @@ export default function JudgingClient({
 
           {/* Right: view controls */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
-            {view === 'grid' && gridSubView === 'grid' && (
+            {view === 'grid' && gridSubView === 'grid' && !rankMode && (
+              <button
+                onClick={enterRankMode}
+                title="Drag images into your preferred order, then apply as scores"
+                style={{
+                  padding: '4px 11px', borderRadius: 6, fontSize: 13, fontWeight: 500,
+                  border: '1px solid var(--border-default)',
+                  background: 'transparent', color: 'var(--text-secondary)',
+                  cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+                  display: 'flex', alignItems: 'center', gap: 5,
+                }}
+              >
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" style={{ opacity: 0.7 }}>
+                  <path d="M6 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm0 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-1 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm7-13a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-1 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm1 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
+                </svg>
+                Rank images
+              </button>
+            )}
+            {view === 'grid' && gridSubView === 'grid' && !rankMode && (
               <div style={{
                 display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
                 border: '1px solid var(--border-default)', padding: 2, gap: 2, flexShrink: 0,
@@ -1398,7 +1456,7 @@ export default function JudgingClient({
                 ))}
               </div>
             )}
-            {view === 'grid' && (
+            {view === 'grid' && !rankMode && (
               <div style={{
                 display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
                 border: '1px solid var(--border-default)', padding: 2, gap: 2, flexShrink: 0,
@@ -1834,6 +1892,120 @@ export default function JudgingClient({
                         </div>
                       )
                     })}
+                  </div>
+                )
+              })()
+            ) : rankMode ? (
+              /* ── Rank mode: drag-to-order grid ──────────────────────────────── */
+              (() => {
+                const rankSubs = rankOrder.map(id => submissions.find(s => s.id === id)).filter(Boolean) as SubmissionForJudge[]
+                const hasScores = rankSubs.some(s => (localScores[s.id]?.score ?? null) !== null)
+                const colWidth = gridSize === 'L' ? 300 : gridSize === 'M' ? 220 : 155
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                    {/* Warning banner if scores already exist */}
+                    {hasScores && (
+                      <div style={{
+                        padding: '8px 16px', fontSize: 13,
+                        background: 'var(--status-warning-bg)', color: 'var(--status-warning-text)',
+                        borderBottom: '1px solid var(--border-default)', flexShrink: 0,
+                      }}>
+                        ⚠ Existing scores will be replaced when you apply this ranking.
+                      </div>
+                    )}
+                    {/* Instruction bar */}
+                    <div style={{
+                      padding: '8px 24px', fontSize: 13, color: 'var(--text-secondary)',
+                      borderBottom: '1px solid var(--border-default)', flexShrink: 0,
+                      display: 'flex', alignItems: 'center', gap: 8,
+                    }}>
+                      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" style={{ opacity: 0.5, flexShrink: 0 }}>
+                        <path d="M6 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm0 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-1 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm7-13a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-1 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm1 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
+                      </svg>
+                      Drag to order best → worst. Scores will be distributed across your {scoreMin}–{scoreMax} range.
+                    </div>
+                    {/* Sortable grid */}
+                    <div style={{ flex: 1, overflow: 'auto', padding: '20px 24px' }}>
+                      <DndContext
+                        sensors={sensors}
+                        onDragStart={e => setRankActiveDnd(e.active.id as string)}
+                        onDragEnd={e => {
+                          const { active, over } = e
+                          setRankActiveDnd(null)
+                          if (!over || active.id === over.id) return
+                          setRankOrder(prev => {
+                            const oldIdx = prev.indexOf(active.id as string)
+                            const newIdx = prev.indexOf(over.id as string)
+                            if (oldIdx === -1 || newIdx === -1) return prev
+                            return arrayMove(prev, oldIdx, newIdx)
+                          })
+                        }}
+                      >
+                        <SortableContext items={rankOrder} strategy={rectSortingStrategy}>
+                          <div style={{
+                            display: 'grid',
+                            gridTemplateColumns: `repeat(auto-fill, minmax(${colWidth}px, 1fr))`,
+                            gap: 16,
+                          }}>
+                            {rankSubs.map((sub, idx) => (
+                              <RankModeCard
+                                key={sub.id}
+                                sub={sub}
+                                position={idx + 1}
+                                total={rankSubs.length}
+                                scoreMin={scoreMin}
+                                scoreMax={scoreMax}
+                                panelBg={panelBg}
+                                isDragging={rankActiveDnd === sub.id}
+                              />
+                            ))}
+                          </div>
+                        </SortableContext>
+                        <DragOverlay>
+                          {rankActiveDnd ? (() => {
+                            const s = submissions.find(x => x.id === rankActiveDnd)
+                            if (!s) return null
+                            return (
+                              <div style={{ borderRadius: 10, overflow: 'hidden', border: '2px solid var(--action-primary)', background: 'var(--surface-2)', opacity: 0.92, boxShadow: '0 8px 32px rgba(0,0,0,0.25)', cursor: 'grabbing' }}>
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={s.thumbUrl} alt={s.imageTitle} style={{ width: '100%', aspectRatio: '4/3', objectFit: 'cover', display: 'block' }} />
+                                <div style={{ padding: '8px 12px', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.imageTitle}</div>
+                              </div>
+                            )
+                          })() : null}
+                        </DragOverlay>
+                      </DndContext>
+                    </div>
+                    {/* Sticky footer */}
+                    <div style={{
+                      padding: '12px 24px', borderTop: '1px solid var(--border-default)',
+                      background: 'var(--surface-1)', display: 'flex', alignItems: 'center',
+                      gap: 10, flexShrink: 0,
+                    }}>
+                      <button
+                        onClick={applyRankAsScores}
+                        style={{
+                          padding: '8px 20px', borderRadius: 8, fontSize: 14, fontWeight: 600,
+                          border: 'none', background: 'var(--action-primary)', color: '#fff',
+                          cursor: 'pointer', fontFamily: 'inherit',
+                        }}
+                      >
+                        Apply ranking as scores →
+                      </button>
+                      <button
+                        onClick={() => setRankMode(false)}
+                        style={{
+                          padding: '8px 16px', borderRadius: 8, fontSize: 14,
+                          border: '1px solid var(--border-default)', background: 'transparent',
+                          color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'inherit',
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <span style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 4 }}>
+                        {rankSubs.length} image{rankSubs.length !== 1 ? 's' : ''} · drag to reorder
+                      </span>
+                    </div>
                   </div>
                 )
               })()
@@ -2497,6 +2669,66 @@ function ExifGrid({ exifData }: { exifData: Record<string, unknown> }) {
 }
 
 // ─── RankRow (sortable, used in score-order list) ──────────────────────────────
+// ── RankModeCard: sortable thumbnail card used in drag-to-rank mode ───────────
+function RankModeCard({
+  sub, position, total, scoreMin, scoreMax, panelBg, isDragging,
+}: {
+  sub:      SubmissionForJudge
+  position: number
+  total:    number
+  scoreMin: number
+  scoreMax: number
+  panelBg:  string
+  isDragging: boolean
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: sub.id })
+  const previewScore = total === 1
+    ? scoreMax
+    : Math.round((scoreMax - ((scoreMax - scoreMin) * (position - 1) / (total - 1))) * 2) / 2
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={{
+        borderRadius: 10, overflow: 'hidden',
+        border: '2px solid var(--border-default)',
+        background: 'var(--surface-2)',
+        opacity: isDragging ? 0 : 1,
+        transform: transform ? `translate3d(${transform.x}px,${transform.y}px,0) scale(${transform.scaleX ?? 1},${transform.scaleY ?? 1})` : undefined,
+        transition,
+        userSelect: 'none',
+      }}
+    >
+      {/* Drag handle = image area */}
+      <div
+        {...attributes}
+        {...listeners}
+        style={{ aspectRatio: '4/3', overflow: 'hidden', background: panelBg, cursor: 'grab', position: 'relative' }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={sub.thumbUrl} alt={sub.imageTitle} style={{ width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }} />
+        {/* Position badge */}
+        <span style={{
+          position: 'absolute', top: 5, left: 5,
+          background: 'rgba(0,0,0,0.65)', color: '#fff',
+          fontSize: 12, fontWeight: 700, borderRadius: 3, padding: '2px 7px',
+          fontVariantNumeric: 'tabular-nums',
+        }}>#{position}</span>
+        {/* Preview score badge */}
+        <span style={{
+          position: 'absolute', top: 5, right: 5,
+          background: 'var(--action-primary)', color: '#fff',
+          fontSize: 12, fontWeight: 700, borderRadius: 3, padding: '2px 7px',
+          opacity: 0.88,
+        }}>{previewScore}</span>
+      </div>
+      <div style={{ padding: '8px 12px', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        {sub.imageTitle}
+      </div>
+    </div>
+  )
+}
+
 function RankRow({
   sub, localScore, rankWithinGroup, isTied, assignedBucket,
 }: {
