@@ -1613,22 +1613,37 @@ export default function JudgingClient({
                               lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                             }}>{currentSub?.imageTitle}</h2>
                           </div>
-                          <button
-                            onClick={downloadCurrentImage}
-                            title="Download full-size image"
-                            style={{
-                              background: 'none', border: '1px solid var(--border-default)',
-                              borderRadius: 6, padding: '5px 7px', cursor: 'pointer',
-                              color: 'var(--text-secondary)', flexShrink: 0,
-                              display: 'flex', alignItems: 'center', marginTop: 2,
-                            }}
-                          >
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                              <polyline points="7 10 12 15 17 10"/>
-                              <line x1="12" y1="15" x2="12" y2="3"/>
-                            </svg>
-                          </button>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginTop: 2 }}>
+                            {currentSub && (
+                              <button
+                                onClick={() => handleFlagChange(currentSub.id, !localScores[currentSub.id]?.flagged)}
+                                title="Flag for review"
+                                style={{
+                                  background: localScores[currentSub.id]?.flagged ? flagBg : 'transparent',
+                                  border: localScores[currentSub.id]?.flagged ? `2px solid ${flagBorder}` : '1px solid var(--border-default)',
+                                  borderRadius: 6, width: 30, height: 30, fontSize: 14, lineHeight: 1,
+                                  color: localScores[currentSub.id]?.flagged ? flagColor : 'var(--text-secondary)',
+                                  cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                }}
+                              >⚑</button>
+                            )}
+                            <button
+                              onClick={downloadCurrentImage}
+                              title="Download full-size image"
+                              style={{
+                                background: 'none', border: '1px solid var(--border-default)',
+                                borderRadius: 6, padding: '5px 7px', cursor: 'pointer',
+                                color: 'var(--text-secondary)',
+                                display: 'flex', alignItems: 'center',
+                              }}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                <polyline points="7 10 12 15 17 10"/>
+                                <line x1="12" y1="15" x2="12" y2="3"/>
+                              </svg>
+                            </button>
+                          </div>
                         </div>
                         {currentSub && dqMap[currentSub.id] && (
                           <div style={{
@@ -1748,17 +1763,17 @@ export default function JudgingClient({
                           <div style={{ textAlign: 'center' }}>
                             {dqMap[currentSub.id] ? (
                               <>
-                                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--status-error-text)' }}>⛔ Disqualified</span>
-                                <span style={{ fontSize: 12, color: 'var(--text-secondary)', marginLeft: 6 }}>·</span>
+                                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--status-error)' }}>⛔ Disqualified</span>
+                                <span style={{ fontSize: 14, color: 'var(--text-secondary)', marginLeft: 6 }}>·</span>
                                 <button
                                   onClick={() => { const next = { ...dqMap }; delete next[currentSub!.id]; setDqMap(next) }}
-                                  style={{ background: 'none', border: 'none', padding: '0 0 0 6px', fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}
+                                  style={{ background: 'none', border: 'none', padding: '0 0 0 6px', fontSize: 14, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}
                                 >remove</button>
                               </>
                             ) : (
                               <button
                                 onClick={() => { setDqModalId(currentSub?.id ?? null); setDqReason('') }}
-                                style={{ background: 'none', border: 'none', padding: 0, fontSize: 12, color: 'var(--text-tertiary)', cursor: 'pointer', fontFamily: 'inherit' }}
+                                style={{ background: 'none', border: 'none', padding: 0, fontSize: 14, color: 'var(--text-tertiary)', cursor: 'pointer', fontFamily: 'inherit' }}
                               >Disqualify this image…</button>
                             )}
                           </div>
@@ -2455,31 +2470,16 @@ function ScorePanel({
             {localScore?.saved  && <span style={{ fontSize: 11, color: 'var(--status-success-text)' }}>saved ✓</span>}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
-            <HoverScoreInput
-              score={score}
-              scoreMin={scoreMin}
-              scoreMax={scoreMax}
-              defaultScore={Math.round((scoreMin + scoreMax) / 2)}
-              fontSize={44}
-              onScoreChange={n => onScoreChange(submissionId, n)}
-            />
-            <span style={{ fontSize: 16, color: 'var(--text-secondary)', marginLeft: 6 }}>/{scoreMax}</span>
-          </div>
-          <span style={{ flex: 1 }} />
-          <button
-            onClick={() => onFlagChange(submissionId, !localScore?.flagged)}
-            title="Flag for review"
-            style={{
-              background: localScore?.flagged ? localFlagBg : 'transparent',
-              border: localScore?.flagged ? `2px solid ${localFlagBorder}` : '1px solid var(--border-default)',
-              borderRadius: 6, width: 34, height: 34, fontSize: 16, lineHeight: 1,
-              color: localScore?.flagged ? localFlagColor : 'var(--text-secondary)',
-              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >⚑</button>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 3, marginBottom: 10 }}>
+          <HoverScoreInput
+            score={score}
+            scoreMin={scoreMin}
+            scoreMax={scoreMax}
+            defaultScore={Math.round((scoreMin + scoreMax) / 2)}
+            fontSize={44}
+            onScoreChange={n => onScoreChange(submissionId, n)}
+          />
+          <span style={{ fontSize: 16, color: 'var(--text-secondary)', marginLeft: 6 }}>/{scoreMax}</span>
         </div>
 
         {/* Number buttons for small ranges */}
