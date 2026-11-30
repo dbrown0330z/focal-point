@@ -1665,27 +1665,6 @@ export default function JudgingClient({
                         )}
                       </div>
 
-                      {/* DQ section */}
-                      {currentSub && (
-                        <div style={{ padding: '10px 18px', borderBottom: '1px solid var(--border-default)', flexShrink: 0, textAlign: 'center' }}>
-                          {dqMap[currentSub.id] ? (
-                            <>
-                              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--status-error-text)' }}>⛔ Disqualified</span>
-                              <span style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 8 }}>·</span>
-                              <button
-                                onClick={() => { const next = { ...dqMap }; delete next[currentSub!.id]; setDqMap(next) }}
-                                style={{ background: 'none', border: 'none', padding: '0 0 0 8px', fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}
-                              >remove</button>
-                            </>
-                          ) : (
-                            <button
-                              onClick={() => { setDqModalId(currentSub?.id ?? null); setDqReason('') }}
-                              style={{ background: 'none', border: 'none', padding: 0, fontSize: 13, fontWeight: 500, color: 'var(--status-error)', cursor: 'pointer', fontFamily: 'inherit' }}
-                            >Disqualify this image…</button>
-                          )}
-                        </div>
-                      )}
-
                       {/* Photographer */}
                       {showMemberName && currentSub?.memberName && (
                         <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--border-default)', flexShrink: 0 }}>
@@ -1711,7 +1690,7 @@ export default function JudgingClient({
 
                       {/* Prev / counter / Next */}
                       <div style={{ padding: '12px 18px', borderTop: '1px solid var(--border-default)', flexShrink: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 14 }}>
                           <button
                             onClick={() => setCurrentIdx(i => Math.max(i - 1, 0))}
                             disabled={currentIdx === 0}
@@ -1750,7 +1729,7 @@ export default function JudgingClient({
                               : nextCategoryId ? 'Next cat →' : 'Next →'}
                           </button>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
                           {[['←→', 'navigate'], ['T/G/S', 'views'], ['Z', 'zoom'], ['F', 'flag']].map(([key, label]) => (
                             <span key={key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--text-secondary)' }}>
                               <kbd style={{
@@ -1764,6 +1743,26 @@ export default function JudgingClient({
                             </span>
                           ))}
                         </div>
+                        {/* DQ — below shortcuts */}
+                        {currentSub && (
+                          <div style={{ textAlign: 'center' }}>
+                            {dqMap[currentSub.id] ? (
+                              <>
+                                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--status-error-text)' }}>⛔ Disqualified</span>
+                                <span style={{ fontSize: 12, color: 'var(--text-secondary)', marginLeft: 6 }}>·</span>
+                                <button
+                                  onClick={() => { const next = { ...dqMap }; delete next[currentSub!.id]; setDqMap(next) }}
+                                  style={{ background: 'none', border: 'none', padding: '0 0 0 6px', fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}
+                                >remove</button>
+                              </>
+                            ) : (
+                              <button
+                                onClick={() => { setDqModalId(currentSub?.id ?? null); setDqReason('') }}
+                                style={{ background: 'none', border: 'none', padding: 0, fontSize: 12, color: 'var(--text-tertiary)', cursor: 'pointer', fontFamily: 'inherit' }}
+                              >Disqualify this image…</button>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
@@ -2456,16 +2455,31 @@ function ScorePanel({
             {localScore?.saved  && <span style={{ fontSize: 11, color: 'var(--status-success-text)' }}>saved ✓</span>}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 3, marginBottom: 10 }}>
-          <HoverScoreInput
-            score={score}
-            scoreMin={scoreMin}
-            scoreMax={scoreMax}
-            defaultScore={Math.round((scoreMin + scoreMax) / 2)}
-            fontSize={44}
-            onScoreChange={n => onScoreChange(submissionId, n)}
-          />
-          <span style={{ fontSize: 16, color: 'var(--text-secondary)', marginLeft: 6 }}>/{scoreMax}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
+            <HoverScoreInput
+              score={score}
+              scoreMin={scoreMin}
+              scoreMax={scoreMax}
+              defaultScore={Math.round((scoreMin + scoreMax) / 2)}
+              fontSize={44}
+              onScoreChange={n => onScoreChange(submissionId, n)}
+            />
+            <span style={{ fontSize: 16, color: 'var(--text-secondary)', marginLeft: 6 }}>/{scoreMax}</span>
+          </div>
+          <span style={{ flex: 1 }} />
+          <button
+            onClick={() => onFlagChange(submissionId, !localScore?.flagged)}
+            title="Flag for review"
+            style={{
+              background: localScore?.flagged ? localFlagBg : 'transparent',
+              border: localScore?.flagged ? `2px solid ${localFlagBorder}` : '1px solid var(--border-default)',
+              borderRadius: 6, width: 34, height: 34, fontSize: 16, lineHeight: 1,
+              color: localScore?.flagged ? localFlagColor : 'var(--text-secondary)',
+              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >⚑</button>
         </div>
 
         {/* Number buttons for small ranges */}
@@ -2484,7 +2498,7 @@ function ScorePanel({
           </div>
         )}
 
-        {/* Feedback toggle (left) + upload button (inline) + Flag (right) */}
+        {/* Feedback toggle (left) + paperclip upload (right of feedback) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, minHeight: 28 }}>
           {!requireFeedback && (
             <button
@@ -2508,9 +2522,9 @@ function ScorePanel({
           {requireFeedback && (
             <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>Feedback (required)</span>
           )}
-          {/* Upload button inline — compact, no heading */}
+          {/* Paperclip upload icon */}
           {!uploadUrl ? (
-            <label style={{ cursor: uploading ? 'default' : 'pointer', marginLeft: 4 }}>
+            <label style={{ cursor: uploading ? 'default' : 'pointer', display: 'inline-flex' }} title="Add an annotated image">
               <input
                 type="file" accept="image/*"
                 style={{ display: 'none' }}
@@ -2518,33 +2532,38 @@ function ScorePanel({
                 onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = '' }}
               />
               <span style={{
-                display: 'inline-flex', alignItems: 'center', gap: 4,
-                padding: '3px 9px', borderRadius: 5, fontSize: 12,
-                border: '1px dashed var(--border-default)',
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                width: 28, height: 28, borderRadius: 5,
+                border: '1px solid var(--border-default)',
                 color: uploading ? 'var(--text-disabled)' : 'var(--text-tertiary)',
+                background: 'transparent',
               }}>
-                {uploading ? '…' : '+ image'}
+                {uploading ? (
+                  <span style={{ fontSize: 11 }}>…</span>
+                ) : (
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                  </svg>
+                )}
               </span>
             </label>
           ) : (
-            <span style={{ fontSize: 12, color: 'var(--status-success-text)', background: 'var(--status-success-bg)', borderRadius: 4, padding: '2px 7px', cursor: 'pointer' }}
-              onClick={onRemoveUpload} title="Click to remove annotation">
-              ✓ annotation ×
+            <span
+              onClick={onRemoveUpload}
+              title="Click to remove annotation"
+              style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                width: 28, height: 28, borderRadius: 5, cursor: 'pointer',
+                border: '1px solid var(--status-success)',
+                color: 'var(--status-success-text)',
+                background: 'var(--status-success-bg)',
+              }}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+              </svg>
             </span>
           )}
-          <span style={{ flex: 1 }} />
-          <button
-            onClick={() => onFlagChange(submissionId, !localScore?.flagged)}
-            title="Flag for review"
-            style={{
-              background: localScore?.flagged ? localFlagBg : 'transparent',
-              border: localScore?.flagged ? `2px solid ${localFlagBorder}` : '1px solid var(--border-default)',
-              borderRadius: 6, width: 32, height: 32, fontSize: 16, lineHeight: 1,
-              color: localScore?.flagged ? localFlagColor : 'var(--text-secondary)',
-              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >⚑</button>
         </div>
       </div>
 
@@ -2633,7 +2652,7 @@ function ExifGrid({ exifData }: { exifData: Record<string, unknown> }) {
       {/* Capture date — always visible */}
       {captureDate && (
         <div style={{ marginBottom: 10 }}>
-          <span style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 700, marginBottom: 2 }}>Captured</span>
+          <span style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', marginBottom: 2 }}>Captured</span>
           <span style={{ fontSize: 14, color: 'var(--text-primary)', fontWeight: 500 }}>{captureDate}</span>
         </div>
       )}
