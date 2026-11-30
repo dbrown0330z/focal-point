@@ -2470,16 +2470,31 @@ function ScorePanel({
             {localScore?.saved  && <span style={{ fontSize: 11, color: 'var(--status-success-text)' }}>saved ✓</span>}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 3, marginBottom: 10 }}>
-          <HoverScoreInput
-            score={score}
-            scoreMin={scoreMin}
-            scoreMax={scoreMax}
-            defaultScore={Math.round((scoreMin + scoreMax) / 2)}
-            fontSize={44}
-            onScoreChange={n => onScoreChange(submissionId, n)}
-          />
-          <span style={{ fontSize: 16, color: 'var(--text-secondary)', marginLeft: 6 }}>/{scoreMax}</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
+            <HoverScoreInput
+              score={score}
+              scoreMin={scoreMin}
+              scoreMax={scoreMax}
+              defaultScore={Math.round((scoreMin + scoreMax) / 2)}
+              fontSize={44}
+              onScoreChange={n => onScoreChange(submissionId, n)}
+            />
+            <span style={{ fontSize: 16, color: 'var(--text-secondary)', marginLeft: 6 }}>/{scoreMax}</span>
+          </div>
+          <span style={{ flex: 1 }} />
+          <button
+            onClick={() => onFlagChange(submissionId, !localScore?.flagged)}
+            title="Flag for review"
+            style={{
+              background: localScore?.flagged ? localFlagBg : 'transparent',
+              border: localScore?.flagged ? `2px solid ${localFlagBorder}` : '1px solid var(--border-default)',
+              borderRadius: 6, width: 34, height: 34, fontSize: 16, lineHeight: 1,
+              color: localScore?.flagged ? localFlagColor : 'var(--text-secondary)',
+              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >⚑</button>
         </div>
 
         {/* Number buttons for small ranges */}
