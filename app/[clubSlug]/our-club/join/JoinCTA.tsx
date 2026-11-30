@@ -124,7 +124,7 @@ export default function JoinCTA({ clubName, clubSlug, approvalMode, termsUrl }: 
         onClose={() => setOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { borderRadius: 'var(--radius-lg)', m: 2 } }}
+        slotProps={{ paper: { sx: { borderRadius: 'var(--radius-lg)', m: 2 } } }}
       >
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <Typography sx={{ fontSize: 18, fontWeight: 600, color: 'text.primary' }}>
