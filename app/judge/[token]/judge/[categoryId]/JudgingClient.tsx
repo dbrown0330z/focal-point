@@ -1665,28 +1665,22 @@ export default function JudgingClient({
                         )}
                       </div>
 
-                      {/* DQ section — in scoring area, prominent */}
+                      {/* DQ section */}
                       {currentSub && (
-                        <div style={{ padding: '10px 18px', borderBottom: '1px solid var(--border-default)', flexShrink: 0 }}>
+                        <div style={{ padding: '10px 18px', borderBottom: '1px solid var(--border-default)', flexShrink: 0, textAlign: 'center' }}>
                           {dqMap[currentSub.id] ? (
-                            <button
-                              onClick={() => { const next = { ...dqMap }; delete next[currentSub!.id]; setDqMap(next) }}
-                              style={{
-                                width: '100%', padding: '7px 12px', borderRadius: 7, fontSize: 13, fontWeight: 600,
-                                border: '1.5px solid var(--status-error)', background: 'var(--status-error-bg)',
-                                color: 'var(--status-error-text)', cursor: 'pointer', fontFamily: 'inherit',
-                                display: 'flex', alignItems: 'center', gap: 6,
-                              }}
-                            >⛔ DQ applied — click to remove</button>
+                            <>
+                              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--status-error-text)' }}>⛔ Disqualified</span>
+                              <span style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 8 }}>·</span>
+                              <button
+                                onClick={() => { const next = { ...dqMap }; delete next[currentSub!.id]; setDqMap(next) }}
+                                style={{ background: 'none', border: 'none', padding: '0 0 0 8px', fontSize: 13, color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2 }}
+                              >remove</button>
+                            </>
                           ) : (
                             <button
                               onClick={() => { setDqModalId(currentSub?.id ?? null); setDqReason('') }}
-                              style={{
-                                width: '100%', padding: '7px 12px', borderRadius: 7, fontSize: 13, fontWeight: 500,
-                                border: '1px solid var(--border-default)', background: 'transparent',
-                                color: 'var(--status-error)', cursor: 'pointer', fontFamily: 'inherit',
-                                display: 'flex', alignItems: 'center', gap: 6,
-                              }}
+                              style={{ background: 'none', border: 'none', padding: 0, fontSize: 13, fontWeight: 500, color: 'var(--status-error)', cursor: 'pointer', fontFamily: 'inherit' }}
                             >Disqualify this image…</button>
                           )}
                         </div>
@@ -1706,10 +1700,6 @@ export default function JudgingClient({
                       {/* Capture data */}
                       {showExif && currentSub?.exifData && Object.keys(currentSub.exifData).length > 0 && (
                         <div style={{ padding: '12px 18px', flex: 1, overflow: 'auto' }}>
-                          <span style={{
-                            display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase',
-                            letterSpacing: '0.07em', color: 'var(--text-secondary)', marginBottom: 8,
-                          }}>Capture data</span>
                           <ExifGrid exifData={currentSub.exifData} />
                         </div>
                       )}
@@ -1760,9 +1750,20 @@ export default function JudgingClient({
                               : nextCategoryId ? 'Next cat →' : 'Next →'}
                           </button>
                         </div>
-                        <p style={{ fontSize: 11, color: 'var(--text-hint)', margin: 0, textAlign: 'center' }}>
-                          ← → navigate · T/G/S views · Z zoom · F flag
-                        </p>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          {[['←→', 'navigate'], ['T/G/S', 'views'], ['Z', 'zoom'], ['F', 'flag']].map(([key, label]) => (
+                            <span key={key} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: 'var(--text-secondary)' }}>
+                              <kbd style={{
+                                display: 'inline-block', padding: '1px 5px', borderRadius: 4,
+                                background: 'var(--surface-0)', border: '1px solid var(--border-default)',
+                                fontSize: 11, fontFamily: 'var(--font-code, monospace)', fontWeight: 600,
+                                color: 'var(--text-primary)', lineHeight: '16px',
+                                boxShadow: '0 1px 0 var(--border-default)',
+                              }}>{key}</kbd>
+                              <span style={{ color: 'var(--text-secondary)' }}>{label}</span>
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   )}
@@ -2257,8 +2258,8 @@ function HoverScoreInput({
   const [rawVal, setRawVal]   = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const displayScore = score ?? defaultScore
-  const w = fontSize * 1.05
-  const h = Math.ceil(fontSize * 1.15)
+  const w = fontSize * 1.5   // wide enough for 2-digit scores and the — placeholder
+  const h = Math.ceil(fontSize * 1.25)
 
   function commit(val: string) {
     const n = parseFloat(val)
@@ -2271,7 +2272,7 @@ function HoverScoreInput({
   return (
     <div
       style={{ display: 'inline-block', width: w, height: h, cursor: 'text', flexShrink: 0 }}
-      onMouseEnter={() => { setHovered(true); setRawVal(String(displayScore)) }}
+      onMouseEnter={() => { setHovered(true); setRawVal(score !== null ? String(score) : '') }}
       onMouseLeave={() => { if (document.activeElement !== inputRef.current) setHovered(false) }}
     >
       {hovered ? (
@@ -2279,6 +2280,7 @@ function HoverScoreInput({
           ref={inputRef}
           autoFocus
           value={rawVal}
+          placeholder={String(defaultScore)}
           onChange={e => setRawVal(e.target.value.replace(/[^0-9.]/g, ''))}
           onBlur={() => commit(rawVal)}
           onKeyDown={e => {
@@ -2291,21 +2293,24 @@ function HoverScoreInput({
             fontFamily: 'var(--font-lora, Lora, Georgia, serif)',
             color: 'var(--action-primary)',
             background: 'rgba(26,111,196,0.07)',
-            borderRadius: 4, border: 'none', outline: 'none',
-            boxShadow: '0 0 0 2px rgba(26,111,196,0.25)',
+            borderRadius: 6, border: '2px solid var(--action-primary)', outline: 'none',
             textAlign: 'center', padding: 0, boxSizing: 'border-box',
             display: 'block',
           }}
         />
       ) : (
         <span style={{
-          display: 'block', width: w, height: h,
-          fontSize, fontWeight: 700, lineHeight: `${h}px`,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          width: w, height: h,
+          fontSize, fontWeight: 700,
           fontFamily: 'var(--font-lora, Lora, Georgia, serif)',
-          color: score !== null ? 'var(--text-primary)' : 'var(--text-tertiary)',
-          textAlign: 'center',
+          color: score !== null ? 'var(--text-primary)' : 'var(--text-disabled)',
+          border: '1px solid var(--border-default)',
+          borderRadius: 6,
+          background: 'var(--surface-2)',
+          boxSizing: 'border-box',
         }}>
-          {displayScore}
+          {score !== null ? displayScore : '—'}
         </span>
       )}
     </div>
@@ -2479,17 +2484,8 @@ function ScorePanel({
           </div>
         )}
 
-        <input
-          type="range" min={scoreMin} max={scoreMax} step={allowHalfPoints ? 0.5 : 1}
-          value={score ?? Math.round((scoreMin + scoreMax) / 2)}
-          onChange={e => onScoreChange(submissionId, Number(e.target.value))}
-          style={{ width: '100%', accentColor: 'var(--action-primary)', cursor: 'pointer' }}
-        />
-        {/* Feedback toggle + Flag on same row */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 10, minHeight: 28 }}>
-          {score === null && !assignedBucket ? (
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)', flex: 1 }}>Move slider to score</span>
-          ) : <span style={{ flex: 1 }} />}
+        {/* Feedback toggle (left) + upload button (inline) + Flag (right) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, minHeight: 28 }}>
           {!requireFeedback && (
             <button
               onClick={() => setFeedbackOpen(v => !v)}
@@ -2509,6 +2505,34 @@ function ScorePanel({
               <span style={{ fontSize: 14, fontWeight: 400, color: 'var(--text-secondary)' }}>(Optional)</span>
             </button>
           )}
+          {requireFeedback && (
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>Feedback (required)</span>
+          )}
+          {/* Upload button inline — compact, no heading */}
+          {!uploadUrl ? (
+            <label style={{ cursor: uploading ? 'default' : 'pointer', marginLeft: 4 }}>
+              <input
+                type="file" accept="image/*"
+                style={{ display: 'none' }}
+                disabled={uploading}
+                onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = '' }}
+              />
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', gap: 4,
+                padding: '3px 9px', borderRadius: 5, fontSize: 12,
+                border: '1px dashed var(--border-default)',
+                color: uploading ? 'var(--text-disabled)' : 'var(--text-tertiary)',
+              }}>
+                {uploading ? '…' : '+ image'}
+              </span>
+            </label>
+          ) : (
+            <span style={{ fontSize: 12, color: 'var(--status-success-text)', background: 'var(--status-success-bg)', borderRadius: 4, padding: '2px 7px', cursor: 'pointer' }}
+              onClick={onRemoveUpload} title="Click to remove annotation">
+              ✓ annotation ×
+            </span>
+          )}
+          <span style={{ flex: 1 }} />
           <button
             onClick={() => onFlagChange(submissionId, !localScore?.flagged)}
             title="Flag for review"
@@ -2561,109 +2585,88 @@ function ScorePanel({
         />
       )}
 
-      {/* Judge annotation upload */}
-      <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
-        <span style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase',
-          letterSpacing: '0.07em', color: 'var(--text-secondary)', marginBottom: 6 }}>
-          Annotated image <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0, color: 'var(--text-tertiary)' }}>(optional)</span>
-        </span>
-        {uploadUrl ? (
-          <div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={uploadUrl} alt="Judge annotation" style={{ width: '100%', borderRadius: 6, display: 'block', marginBottom: 6 }} />
-            <button
-              onClick={onRemoveUpload}
-              style={{
-                fontSize: 12, color: 'var(--text-secondary)', background: 'none', border: 'none',
-                padding: 0, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline',
-                textUnderlineOffset: 2,
-              }}
-            >Remove upload</button>
-          </div>
-        ) : (
-          <label style={{ display: 'block', cursor: uploading ? 'default' : 'pointer' }}>
-            <input
-              type="file" accept="image/*"
-              style={{ display: 'none' }}
-              disabled={uploading}
-              onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = '' }}
-            />
-            <span style={{
-              display: 'inline-flex', alignItems: 'center', gap: 5,
-              padding: '5px 12px', borderRadius: 6, fontSize: 13,
-              border: '1px dashed var(--border-default)',
-              color: uploading ? 'var(--text-disabled)' : 'var(--text-secondary)',
-              background: 'transparent',
-            }}>
-              {uploading ? 'Uploading…' : '+ Upload annotation image'}
-            </span>
-          </label>
-        )}
-      </div>
+      {/* Annotation thumbnail (shown when upload exists) */}
+      {uploadUrl && (
+        <div style={{ marginTop: 10 }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={uploadUrl} alt="Judge annotation" style={{ width: '100%', borderRadius: 6, display: 'block' }} />
+        </div>
+      )}
     </div>
   )
 }
 
 // ─── ExifGrid ──────────────────────────────────────────────────────────────────
 function ExifGrid({ exifData }: { exifData: Record<string, unknown> }) {
+  const [metaOpen, setMetaOpen] = useState(false)
+
+  const rawDate = exifData['DateTimeOriginal'] ?? exifData['CreateDate'] ?? exifData['DateTime']
+  let captureDate: string | null = null
+  if (rawDate) {
+    try {
+      const d = rawDate instanceof Date ? rawDate : new Date(String(rawDate))
+      captureDate = isNaN(d.getTime()) ? String(rawDate) : d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+    } catch { captureDate = String(rawDate) }
+  }
+
+  const metaFields = (
+    [
+      ['Make',         exifData['Make']            ?? exifData['make'],           (v: unknown) => String(v)],
+      ['Model',        exifData['Model']           ?? exifData['model'],          (v: unknown) => String(v)],
+      ['Focal length', exifData['FocalLength']     ?? exifData['focal_length'],   (v: unknown) => `${Math.round(parseFloat(String(v)))}mm`],
+      ['Aperture',     exifData['FNumber']         ?? exifData['aperture'],       (v: unknown) => `f/${parseFloat(String(v)).toFixed(1).replace(/\.0$/, '')}`],
+      ['Shutter',      exifData['ExposureTime']    ?? exifData['shutter_speed'],  (v: unknown) => {
+        const s = String(v)
+        if (s.includes('/')) return `${s}s`
+        const n = parseFloat(s)
+        if (isNaN(n)) return s
+        if (n >= 1) return `${n}s`
+        return `1/${Math.round(1 / n)}s`
+      }],
+      ['ISO',          exifData['ISOSpeedRatings'] ?? exifData['iso'] ?? exifData['ISO'], (v: unknown) => String(Array.isArray(v) ? v[0] : v)],
+      ['Lens',         exifData['LensModel']       ?? exifData['lens'] ?? exifData['Lens'], (v: unknown) => String(v)],
+    ] as [string, unknown, (v: unknown) => string][]
+  ).filter(([, v]) => v != null)
+
   return (
     <div>
-      {/* Capture date */}
-      {(() => {
-        const raw = exifData['DateTimeOriginal'] ?? exifData['CreateDate'] ?? exifData['DateTime']
-        if (!raw) return null
-        let formatted: string
-        try {
-          const d = raw instanceof Date ? raw : new Date(String(raw))
-          formatted = isNaN(d.getTime()) ? String(raw) : d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
-        } catch {
-          formatted = String(raw)
-        }
-        return (
-          <div style={{ marginBottom: 7 }}>
-            <span style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block' }}>Captured</span>
-            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>{formatted}</span>
-          </div>
-        )
-      })()}
-      {/* Lens */}
-      {(() => {
-        const lens = exifData['LensModel'] ?? exifData['lens'] ?? exifData['Lens']
-        return lens ? (
-          <div style={{ marginBottom: 7 }}>
-            <span style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block' }}>Lens</span>
-            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500, wordBreak: 'break-word' }}>
-              {String(lens)}
-            </span>
-          </div>
-        ) : null
-      })()}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px 8px' }}>
-        {(
-          [
-            ['Make',         exifData['Make']            ?? exifData['make'],           (v: unknown) => String(v)],
-            ['Model',        exifData['Model']           ?? exifData['model'],          (v: unknown) => String(v)],
-            ['Focal length', exifData['FocalLength']     ?? exifData['focal_length'],   (v: unknown) => `${Math.round(parseFloat(String(v)))}mm`],
-            ['Aperture',     exifData['FNumber']         ?? exifData['aperture'],       (v: unknown) => `f/${parseFloat(String(v)).toFixed(1).replace(/\.0$/, '')}`],
-            ['Shutter',      exifData['ExposureTime']    ?? exifData['shutter_speed'],  (v: unknown) => {
-              const s = String(v)
-              if (s.includes('/')) return `${s}s`
-              const n = parseFloat(s)
-              if (isNaN(n)) return s
-              if (n >= 1) return `${n}s`
-              return `1/${Math.round(1 / n)}s`
-            }],
-            ['ISO',          exifData['ISOSpeedRatings'] ?? exifData['iso'] ?? exifData['ISO'], (v: unknown) => String(Array.isArray(v) ? v[0] : v)],
-          ] as [string, unknown, (v: unknown) => string][]
-        ).filter(([, v]) => v != null).map(([label, value, fmt]) => (
-          <div key={label}>
-            <span style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block' }}>{label}</span>
-            <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500 }}>
-              {fmt(value)}
-            </span>
-          </div>
-        ))}
-      </div>
+      {/* Capture date — always visible */}
+      {captureDate && (
+        <div style={{ marginBottom: 10 }}>
+          <span style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block', textTransform: 'uppercase', letterSpacing: '0.07em', fontWeight: 700, marginBottom: 2 }}>Captured</span>
+          <span style={{ fontSize: 14, color: 'var(--text-primary)', fontWeight: 500 }}>{captureDate}</span>
+        </div>
+      )}
+
+      {/* Collapsible metadata */}
+      {metaFields.length > 0 && (
+        <>
+          <button
+            onClick={() => setMetaOpen(v => !v)}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 5,
+              background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer',
+              fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)',
+              textTransform: 'uppercase', letterSpacing: '0.07em', fontFamily: 'inherit',
+            }}
+          >
+            <span style={{ display: 'inline-block', transform: metaOpen ? 'rotate(90deg)' : 'rotate(0deg)', transition: 'transform 0.15s', fontSize: 9 }}>▶</span>
+            Metadata
+          </button>
+          {metaOpen && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px 8px', marginTop: 8 }}>
+              {metaFields.map(([label, value, fmt]) => (
+                <div key={label}>
+                  <span style={{ fontSize: 11, color: 'var(--text-secondary)', display: 'block' }}>{label}</span>
+                  <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: 500, wordBreak: 'break-word' }}>
+                    {fmt(value)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </div>
   )
 }
