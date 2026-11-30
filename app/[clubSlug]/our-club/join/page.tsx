@@ -1,22 +1,25 @@
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
-import Link from 'next/link'
+import JoinCTA from './JoinCTA'
 
 export const dynamic = 'force-dynamic'
 
 type DuesSettings = {
-  club_name:              string
-  approval_mode:          string | null
-  dues_manual_methods:    string[] | null
-  dues_cheque_payable_to: string | null
-  dues_cheque_mail_to:    string | null
-  dues_etransfer_email:   string | null
-  dues_paypal_link:       string | null
-  dues_venmo_handle:      string | null
-  dues_cashapp_handle:    string | null
-  dues_zelle_contact:     string | null
-  dues_annual_standard:   number | null
-  join_open:              boolean
+  club_name:                       string
+  approval_mode:                   string | null
+  membership_terms_source:         string | null
+  membership_terms_content:        string | null
+  membership_terms_file_path:      string | null
+  dues_manual_methods:             string[] | null
+  dues_cheque_payable_to:          string | null
+  dues_cheque_mail_to:             string | null
+  dues_etransfer_email:            string | null
+  dues_paypal_link:                string | null
+  dues_venmo_handle:               string | null
+  dues_cashapp_handle:             string | null
+  dues_zelle_contact:              string | null
+  dues_annual_standard:            number | null
+  join_open:                       boolean
 }
 
 function PaymentMethodCard({
@@ -83,12 +86,17 @@ export default async function JoinPage() {
       ? (adminAny.from('pages').select('content').eq('slug', 'join-renew').eq('club_id', clubId).maybeSingle() as Promise<{ data: { content: string | null } | null }>)
       : Promise.resolve({ data: null }),
     clubId
-      ? (admin.from('club_settings').select('club_name, approval_mode, dues_manual_methods, dues_cheque_payable_to, dues_cheque_mail_to, dues_etransfer_email, dues_paypal_link, dues_venmo_handle, dues_cashapp_handle, dues_zelle_contact, dues_annual_standard, join_open').eq('club_id', clubId).single() as unknown as Promise<{ data: DuesSettings | null }>)
+      ? (admin.from('club_settings').select('club_name, approval_mode, membership_terms_source, membership_terms_content, membership_terms_file_path, dues_manual_methods, dues_cheque_payable_to, dues_cheque_mail_to, dues_etransfer_email, dues_paypal_link, dues_venmo_handle, dues_cashapp_handle, dues_zelle_contact, dues_annual_standard, join_open').eq('club_id', clubId).single() as unknown as Promise<{ data: DuesSettings | null }>)
       : Promise.resolve({ data: null }),
   ])
 
   const settings     = settingsRaw
   const approvalMode = settings?.approval_mode ?? 'email_verification'
+  const hasTerms     = Boolean(
+    settings?.membership_terms_content ||
+    (settings?.membership_terms_source === 'custom' && settings?.membership_terms_file_path)
+  )
+  const termsUrl = hasTerms ? `/${clubSlug}/terms` : null
   const defaultHtml  = approvalMode === 'admin_approval'
     ? [
         '<h2>Joining the club</h2>',
@@ -223,63 +231,15 @@ export default async function JoinPage() {
           </div>
         )}
 
-        {/* CTA */}
-        {isLoggedIn ? (
-          <div style={{
-            borderTop: '1px solid var(--border-subtle)',
-            paddingTop: 24,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-          }}>
-            <p style={{ margin: 0, fontSize: 15, color: 'var(--text-secondary)' }}>
-              Ready to renew?
-            </p>
-            <a
-              href={`/${clubSlug}/our-club/join`}
-              style={{
-                display: 'inline-block',
-                border: '1.5px solid var(--action-primary)',
-                color: 'var(--action-primary)',
-                background: 'transparent',
-                padding: '10px 24px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: 14,
-                fontWeight: 500,
-                textDecoration: 'none',
-              }}
-            >
-              Renew membership
-            </a>
-          </div>
-        ) : joinOpen ? (
-          <div style={{
-            borderTop: '1px solid var(--border-subtle)',
-            paddingTop: 24,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 8,
-          }}>
-            <p style={{ margin: 0, fontSize: 15, color: 'var(--text-secondary)' }}>
-              Ready to become a member?
-            </p>
-            <Link
-              href={`/${clubSlug}/apply`}
-              style={{
-                display: 'inline-block',
-                background: 'var(--action-primary)',
-                color: 'white',
-                padding: '10px 24px',
-                borderRadius: 'var(--radius-md)',
-                fontSize: 14,
-                fontWeight: 500,
-                textDecoration: 'none',
-              }}
-            >
-              Apply to join
-            </Link>
-          </div>
-        ) : null}
+        {/* CTA — only for anonymous visitors when applications are open */}
+        {!isLoggedIn && joinOpen && (
+          <JoinCTA
+            clubName={settings?.club_name ?? 'Our Camera Club'}
+            clubSlug={clubSlug}
+            approvalMode={approvalMode}
+            termsUrl={termsUrl}
+          />
+        )}
       </div>
 
       {/* Right — dues panel */}
