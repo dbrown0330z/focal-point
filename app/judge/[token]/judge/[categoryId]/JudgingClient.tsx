@@ -28,7 +28,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { saveScore, saveRank, saveFlag, applyBucketScores, resetAllJudgeScores } from './actions'
+import { saveScore, saveRank, saveFlag, applyBucketScores, resetAllJudgeScores, notifyAdminsDQ } from './actions'
 import type { SubmissionForJudge } from './page'
 import { useTheme } from '@/components/layout/ThemeProvider'
 import JudgeGuideModal from '../../landing/JudgeGuideModal'
@@ -506,9 +506,20 @@ export default function JudgingClient({
   const [sortStale,    setSortStale]    = useState(false)
 
   // Disqualification map — submissionId → reason (persisted in localStorage)
-  const [dqMap,     setDqMap]     = useState<Record<string, string>>({})
-  const [dqModalId, setDqModalId] = useState<string | null>(null)
-  const [dqReason,  setDqReason]  = useState('')
+  const [dqMap,       setDqMap]       = useState<Record<string, string>>({})
+  const [dqModalId,   setDqModalId]   = useState<string | null>(null)
+  const [dqReason,    setDqReason]    = useState('')
+  const [dqNotifying, setDqNotifying] = useState(false)
+
+  // Judge upload map — submissionId → uploaded annotation URL
+  const [uploadMap, setUploadMap] = useState<Record<string, string>>(() => {
+    const init: Record<string, string> = {}
+    for (const s of submissions) {
+      if (s.judgeUploadUrl) init[s.id] = s.judgeUploadUrl
+    }
+    return init
+  })
+  const [uploading, setUploading] = useState<string | null>(null) // submissionId currently uploading
 
   function applySort(direction: 'score-desc' | 'score-asc' | 'name-asc' | 'name-desc' = listSort) {
     setDisplayOrder(
@@ -697,6 +708,27 @@ export default function JudgingClient({
   function handleFlagChange(submissionId: string, flagged: boolean) {
     setLocalScores(prev => ({ ...prev, [submissionId]: { ...prev[submissionId], flagged } }))
     saveFlag(token, submissionId, flagged)
+  }
+
+  async function handleJudgeUpload(submissionId: string, file: File) {
+    setUploading(submissionId)
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      const res  = await fetch(`/api/judge/upload?token=${encodeURIComponent(token)}&submissionId=${encodeURIComponent(submissionId)}`, {
+        method: 'POST', body: form,
+      })
+      const json = await res.json() as { url?: string; error?: string }
+      if (json.url) setUploadMap(prev => ({ ...prev, [submissionId]: json.url! }))
+    } catch {
+      // silent — judge can retry
+    } finally {
+      setUploading(null)
+    }
+  }
+
+  function handleRemoveUpload(submissionId: string) {
+    setUploadMap(prev => { const n = { ...prev }; delete n[submissionId]; return n })
   }
 
   // ── View switching + apply-bucket prompt ────────────────────────────────────
@@ -1004,20 +1036,27 @@ export default function JudgingClient({
                 }}
               >Cancel</button>
               <button
-                onClick={() => {
-                  if (!dqReason.trim()) return
-                  setDqMap(prev => ({ ...prev, [dqModalId]: dqReason.trim() }))
+                onClick={async () => {
+                  if (!dqReason.trim() || dqNotifying) return
+                  const reason  = dqReason.trim()
+                  const id      = dqModalId
+                  const title   = submissions.find(s => s.id === id)?.imageTitle ?? ''
+                  setDqMap(prev => ({ ...prev, [id!]: reason }))
+                  handleScoreChange(id!, 0)
                   setDqModalId(null)
                   setDqReason('')
+                  setDqNotifying(true)
+                  try { await notifyAdminsDQ(token, id!, title, reason) } catch { /* non-fatal */ }
+                  setDqNotifying(false)
                 }}
-                disabled={!dqReason.trim()}
+                disabled={!dqReason.trim() || dqNotifying}
                 style={{
                   background: '#D32F2F', color: '#fff', border: 'none',
                   borderRadius: 8, padding: '9px 20px', fontSize: 14, fontWeight: 600,
-                  cursor: dqReason.trim() ? 'pointer' : 'default', fontFamily: 'inherit',
-                  opacity: dqReason.trim() ? 1 : 0.5,
+                  cursor: dqReason.trim() && !dqNotifying ? 'pointer' : 'default', fontFamily: 'inherit',
+                  opacity: dqReason.trim() && !dqNotifying ? 1 : 0.5,
                 }}
-              >Confirm disqualification</button>
+              >{dqNotifying ? 'Saving…' : 'Confirm disqualification'}</button>
             </div>
           </div>
         </div>
@@ -1241,158 +1280,159 @@ export default function JudgingClient({
       {view !== 'triage' && (
         <div style={{
           background: 'var(--surface-1)', borderBottom: '1px solid var(--border-default)',
-          padding: '7px 16px', display: 'flex', alignItems: 'center',
-          gap: 6, flexShrink: 0, flexWrap: 'wrap',
+          padding: '7px 16px', display: 'grid',
+          gridTemplateColumns: '1fr auto 1fr',
+          alignItems: 'center', gap: 8, flexShrink: 0,
         }}>
-          {/* Filter button group — merged segment */}
-          <div style={{
-            display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
-            border: '1px solid var(--border-default)', padding: 2, flexShrink: 0,
-          }}>
-            {(['all', 'unscored', 'scored', 'flagged'] as FilterMode[]).map((mode, i, arr) => (
-              <button key={mode} onClick={() => { setFilterMode(mode); setCurrentIdx(0) }} style={{
-                padding: '3px 10px', fontSize: 13, fontWeight: filterMode === mode ? 700 : 500,
-                cursor: 'pointer', fontFamily: 'inherit', border: 'none',
-                borderRadius: i === 0 ? '5px 0 0 5px' : i === arr.length - 1 ? '0 5px 5px 0' : 0,
-                background: filterMode === mode ? 'var(--action-primary)' : 'transparent',
-                color: filterMode === mode ? '#fff' : 'var(--text-secondary)',
-                transition: 'background 0.12s, color 0.12s', whiteSpace: 'nowrap',
-              }}>
-                {mode === 'all' ? 'All' : mode.charAt(0).toUpperCase() + mode.slice(1)}
-              </button>
-            ))}
-          </div>
-
-          {/* Bucket filter — grid view only; sits right after the filter group */}
-          {view === 'grid' && (
-            <div style={{ position: 'relative', display: 'inline-block', flexShrink: 0 }}>
-              <select
-                value={bucketFilter}
-                onChange={e => { setBucketFilter(e.target.value as BucketFilter); setCurrentIdx(0) }}
-                style={{
-                  appearance: 'none', WebkitAppearance: 'none',
-                  padding: '4px 24px 4px 8px', borderRadius: 6, fontSize: 13,
-                  border: `1px solid ${bucketFilter !== 'all' ? 'var(--action-primary)' : 'var(--border-default)'}`,
-                  background: bucketFilter !== 'all' ? 'rgba(26,111,196,0.08)' : 'var(--surface-2)',
-                  color: bucketFilter !== 'all' ? 'var(--action-primary)' : 'var(--text-secondary)',
-                  fontWeight: bucketFilter !== 'all' ? 600 : 400,
-                  cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
-                }}
-              >
-                <option value="all">All triage buckets</option>
-                <option value="strong">Strong</option>
-                <option value="maybe">Maybe</option>
-                <option value="weak">Weak</option>
-                <option value="unsorted">Unsorted</option>
-              </select>
-              <span style={{
-                position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
-                pointerEvents: 'none', color: 'var(--text-tertiary)', fontSize: 11, lineHeight: 1,
-              }}>▾</span>
+          {/* Left: filter + bucket */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <div style={{
+              display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
+              border: '1px solid var(--border-default)', padding: 2, flexShrink: 0,
+            }}>
+              {(['all', 'unscored', 'scored', 'flagged'] as FilterMode[]).map((mode, i, arr) => (
+                <button key={mode} onClick={() => { setFilterMode(mode); setCurrentIdx(0) }} style={{
+                  padding: '3px 10px', fontSize: 13, fontWeight: filterMode === mode ? 700 : 500,
+                  cursor: 'pointer', fontFamily: 'inherit', border: 'none',
+                  borderRadius: i === 0 ? '5px 0 0 5px' : i === arr.length - 1 ? '0 5px 5px 0' : 0,
+                  background: filterMode === mode ? 'var(--action-primary)' : 'transparent',
+                  color: filterMode === mode ? '#fff' : 'var(--text-secondary)',
+                  transition: 'background 0.12s, color 0.12s', whiteSpace: 'nowrap',
+                }}>
+                  {mode === 'all' ? 'All' : mode.charAt(0).toUpperCase() + mode.slice(1)}
+                </button>
+              ))}
             </div>
-          )}
-
-          <div style={{ flex: 1 }} />
-
-          {view === 'grid' && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-              {/* Direction selector */}
-              <div style={{ position: 'relative', display: 'inline-block' }}>
+            {view === 'grid' && (
+              <div style={{ position: 'relative', display: 'inline-block', flexShrink: 0 }}>
                 <select
-                  value={listSort}
-                  onChange={e => { setListSort(e.target.value as typeof listSort); setSortStale(true) }}
+                  value={bucketFilter}
+                  onChange={e => { setBucketFilter(e.target.value as BucketFilter); setCurrentIdx(0) }}
                   style={{
                     appearance: 'none', WebkitAppearance: 'none',
                     padding: '4px 24px 4px 8px', borderRadius: 6, fontSize: 13,
-                    border: '1px solid var(--border-default)',
-                    background: 'var(--surface-2)', color: 'var(--text-primary)',
+                    border: `1px solid ${bucketFilter !== 'all' ? 'var(--action-primary)' : 'var(--border-default)'}`,
+                    background: bucketFilter !== 'all' ? 'rgba(26,111,196,0.08)' : 'var(--surface-2)',
+                    color: bucketFilter !== 'all' ? 'var(--action-primary)' : 'var(--text-secondary)',
+                    fontWeight: bucketFilter !== 'all' ? 600 : 400,
                     cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
                   }}
                 >
-                  <option value="score-desc">Score – high to low</option>
-                  <option value="score-asc">Score – low to high</option>
-                  <option value="name-asc">Name A – Z</option>
-                  <option value="name-desc">Name Z – A</option>
+                  <option value="all">All triage buckets</option>
+                  <option value="strong">Strong</option>
+                  <option value="maybe">Maybe</option>
+                  <option value="weak">Weak</option>
+                  <option value="unsorted">Unsorted</option>
                 </select>
                 <span style={{
                   position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
                   pointerEvents: 'none', color: 'var(--text-tertiary)', fontSize: 11, lineHeight: 1,
                 }}>▾</span>
               </div>
-              {/* Explicit sort trigger — only active for thumbnail grid */}
-              {gridSubView === 'grid' && (
-                <button
-                  onClick={() => applySort()}
-                  title="Apply sort order to grid"
-                  style={{
-                    padding: '4px 12px', borderRadius: 6, fontSize: 13, fontWeight: 600,
-                    cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
-                    border: sortStale
-                      ? '1.5px solid var(--action-primary)'
-                      : '1px solid var(--border-default)',
-                    background: sortStale ? 'var(--action-primary)' : 'transparent',
-                    color:      sortStale ? '#fff' : 'var(--text-secondary)',
-                    transition: 'all 0.15s',
-                  }}
-                >
-                  {sortStale ? 'Sort ↕' : '↕ Sorted'}
-                </button>
-              )}
-            </div>
-          )}
+            )}
+          </div>
 
-          {view === 'grid' && gridSubView === 'grid' && (
-            <div style={{
-              display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
-              border: '1px solid var(--border-default)', padding: 2, gap: 2, flexShrink: 0,
-              marginLeft: 10,
-            }}>
-              {([{ value: 'M', label: 'S' }, { value: 'L', label: 'L' }] as { value: GridSize; label: string }[]).map(({ value, label }) => (
-                <button key={value} onClick={() => setGridSize(value)} style={{
-                  padding: '3px 10px', borderRadius: 5, border: 'none', fontSize: 13, fontWeight: 600,
-                  cursor: 'pointer', fontFamily: 'inherit',
-                  background: gridSize === value ? 'var(--action-primary)' : 'transparent',
-                  color: gridSize === value ? '#fff' : 'var(--text-secondary)',
+          {/* Center: sort controls (grid view only) */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'center' }}>
+            {view === 'grid' && (
+              <>
+                <div style={{ position: 'relative', display: 'inline-block' }}>
+                  <select
+                    value={listSort}
+                    onChange={e => { setListSort(e.target.value as typeof listSort); setSortStale(true) }}
+                    style={{
+                      appearance: 'none', WebkitAppearance: 'none',
+                      padding: '4px 24px 4px 8px', borderRadius: 6, fontSize: 13,
+                      border: '1px solid var(--border-default)',
+                      background: 'var(--surface-2)', color: 'var(--text-primary)',
+                      cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
+                    }}
+                  >
+                    <option value="score-desc">Score – high to low</option>
+                    <option value="score-asc">Score – low to high</option>
+                    <option value="name-asc">Name A – Z</option>
+                    <option value="name-desc">Name Z – A</option>
+                  </select>
+                  <span style={{
+                    position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
+                    pointerEvents: 'none', color: 'var(--text-tertiary)', fontSize: 11, lineHeight: 1,
+                  }}>▾</span>
+                </div>
+                {gridSubView === 'grid' && (
+                  <button
+                    onClick={() => applySort()}
+                    title="Apply sort order to grid"
+                    style={{
+                      padding: '4px 12px', borderRadius: 6, fontSize: 13, fontWeight: 600,
+                      cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+                      border: sortStale
+                        ? '1.5px solid var(--action-primary)'
+                        : '1px solid var(--border-default)',
+                      background: sortStale ? 'var(--action-primary)' : 'transparent',
+                      color:      sortStale ? '#fff' : 'var(--text-secondary)',
+                      transition: 'all 0.15s',
+                    }}
+                  >
+                    {sortStale ? 'Re-sort ↕' : '↕ Sorted'}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Right: view controls */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
+            {view === 'grid' && gridSubView === 'grid' && (
+              <div style={{
+                display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
+                border: '1px solid var(--border-default)', padding: 2, gap: 2, flexShrink: 0,
+              }}>
+                {([{ value: 'M', label: 'S' }, { value: 'L', label: 'L' }] as { value: GridSize; label: string }[]).map(({ value, label }) => (
+                  <button key={value} onClick={() => setGridSize(value)} style={{
+                    padding: '3px 10px', borderRadius: 5, border: 'none', fontSize: 13, fontWeight: 600,
+                    cursor: 'pointer', fontFamily: 'inherit',
+                    background: gridSize === value ? 'var(--action-primary)' : 'transparent',
+                    color: gridSize === value ? '#fff' : 'var(--text-secondary)',
+                    transition: 'background 0.12s, color 0.12s',
+                  }}>{label}</button>
+                ))}
+              </div>
+            )}
+            {view === 'grid' && (
+              <div style={{
+                display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
+                border: '1px solid var(--border-default)', padding: 2, gap: 2, flexShrink: 0,
+              }}>
+                <button onClick={() => setGridSubView('grid')} title="Thumbnail grid" style={{
+                  padding: '4px 9px', borderRadius: 5, border: 'none', cursor: 'pointer',
+                  background: gridSubView === 'grid' ? 'var(--action-primary)' : 'transparent',
+                  color: gridSubView === 'grid' ? '#fff' : 'var(--text-secondary)',
+                  display: 'flex', alignItems: 'center',
                   transition: 'background 0.12s, color 0.12s',
-                }}>{label}</button>
-              ))}
-            </div>
-          )}
-
-          {view === 'grid' && (
-            <div style={{
-              display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
-              border: '1px solid var(--border-default)', padding: 2, gap: 2, flexShrink: 0,
-            }}>
-              <button onClick={() => setGridSubView('grid')} title="Thumbnail grid" style={{
-                padding: '4px 9px', borderRadius: 5, border: 'none', cursor: 'pointer',
-                background: gridSubView === 'grid' ? 'var(--action-primary)' : 'transparent',
-                color: gridSubView === 'grid' ? '#fff' : 'var(--text-secondary)',
-                display: 'flex', alignItems: 'center',
-                transition: 'background 0.12s, color 0.12s',
-              }}>
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
-                  <rect x="1" y="1" width="6" height="6" rx="1"/>
-                  <rect x="9" y="1" width="6" height="6" rx="1"/>
-                  <rect x="1" y="9" width="6" height="6" rx="1"/>
-                  <rect x="9" y="9" width="6" height="6" rx="1"/>
-                </svg>
-              </button>
-              <button onClick={() => setGridSubView('list')} title="Ranked list" style={{
-                padding: '4px 9px', borderRadius: 5, border: 'none', cursor: 'pointer',
-                background: gridSubView === 'list' ? 'var(--action-primary)' : 'transparent',
-                color: gridSubView === 'list' ? '#fff' : 'var(--text-secondary)',
-                display: 'flex', alignItems: 'center',
-                transition: 'background 0.12s, color 0.12s',
-              }}>
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
-                  <rect x="1" y="2" width="14" height="2" rx="1"/>
-                  <rect x="1" y="7" width="14" height="2" rx="1"/>
-                  <rect x="1" y="12" width="14" height="2" rx="1"/>
-                </svg>
-              </button>
-            </div>
-          )}
+                }}>
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+                    <rect x="1" y="1" width="6" height="6" rx="1"/>
+                    <rect x="9" y="1" width="6" height="6" rx="1"/>
+                    <rect x="1" y="9" width="6" height="6" rx="1"/>
+                    <rect x="9" y="9" width="6" height="6" rx="1"/>
+                  </svg>
+                </button>
+                <button onClick={() => setGridSubView('list')} title="Ranked list" style={{
+                  padding: '4px 9px', borderRadius: 5, border: 'none', cursor: 'pointer',
+                  background: gridSubView === 'list' ? 'var(--action-primary)' : 'transparent',
+                  color: gridSubView === 'list' ? '#fff' : 'var(--text-secondary)',
+                  display: 'flex', alignItems: 'center',
+                  transition: 'background 0.12s, color 0.12s',
+                }}>
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+                    <rect x="1" y="2" width="14" height="2" rx="1"/>
+                    <rect x="1" y="7" width="14" height="2" rx="1"/>
+                    <rect x="1" y="12" width="14" height="2" rx="1"/>
+                  </svg>
+                </button>
+              </div>
+            )}
+          </div>
 
         </div>
       )}
@@ -1559,9 +1599,40 @@ export default function JudgingClient({
                             allowHalfPoints={allowHalfPoints}
                             requireFeedback={requireFeedback}
                             showNumberButtons={showNumberButtons}
+                            uploadUrl={uploadMap[currentSub.id] ?? null}
+                            uploading={uploading === currentSub.id}
+                            onUpload={file => handleJudgeUpload(currentSub.id, file)}
+                            onRemoveUpload={() => handleRemoveUpload(currentSub.id)}
                           />
                         )}
                       </div>
+
+                      {/* DQ section — in scoring area, prominent */}
+                      {currentSub && (
+                        <div style={{ padding: '10px 18px', borderBottom: '1px solid var(--border-default)', flexShrink: 0 }}>
+                          {dqMap[currentSub.id] ? (
+                            <button
+                              onClick={() => { const next = { ...dqMap }; delete next[currentSub!.id]; setDqMap(next) }}
+                              style={{
+                                width: '100%', padding: '7px 12px', borderRadius: 7, fontSize: 13, fontWeight: 600,
+                                border: '1.5px solid var(--status-error)', background: 'var(--status-error-bg)',
+                                color: 'var(--status-error-text)', cursor: 'pointer', fontFamily: 'inherit',
+                                display: 'flex', alignItems: 'center', gap: 6,
+                              }}
+                            >⛔ DQ applied — click to remove</button>
+                          ) : (
+                            <button
+                              onClick={() => { setDqModalId(currentSub?.id ?? null); setDqReason('') }}
+                              style={{
+                                width: '100%', padding: '7px 12px', borderRadius: 7, fontSize: 13, fontWeight: 500,
+                                border: '1px solid var(--border-default)', background: 'transparent',
+                                color: 'var(--status-error)', cursor: 'pointer', fontFamily: 'inherit',
+                                display: 'flex', alignItems: 'center', gap: 6,
+                              }}
+                            >Disqualify this image…</button>
+                          )}
+                        </div>
+                      )}
 
                       {/* Photographer */}
                       {showMemberName && currentSub?.memberName && (
@@ -1634,28 +1705,6 @@ export default function JudgingClient({
                         <p style={{ fontSize: 11, color: 'var(--text-hint)', margin: 0, textAlign: 'center' }}>
                           ← → navigate · T/G/S views · Z zoom · F flag
                         </p>
-                        {/* Disqualify link — subtle, single view only */}
-                        <div style={{ paddingTop: 10, textAlign: 'center' }}>
-                          {currentSub && dqMap[currentSub.id] ? (
-                            <button
-                              onClick={() => { const next = { ...dqMap }; delete next[currentSub!.id]; setDqMap(next) }}
-                              style={{
-                                background: 'none', border: 'none', padding: 0,
-                                fontSize: 12, color: 'var(--status-error)', cursor: 'pointer',
-                                fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2,
-                              }}
-                            >Remove disqualification</button>
-                          ) : (
-                            <button
-                              onClick={() => { setDqModalId(currentSub?.id ?? null); setDqReason('') }}
-                              style={{
-                                background: 'none', border: 'none', padding: 0,
-                                fontSize: 12, color: 'var(--text-hint)', cursor: 'pointer',
-                                fontFamily: 'inherit', textDecoration: 'underline', textUnderlineOffset: 2,
-                              }}
-                            >Disqualify image…</button>
-                          )}
-                        </div>
                       </div>
                     </div>
                   )}
@@ -1815,7 +1864,18 @@ export default function JudgingClient({
                     >
                       {/* Thumbnail → click → single view */}
                       <div
-                        onClick={() => { setView('single'); setCurrentIdx(i) }}
+                        onClick={() => {
+                          // Derive single-view filtered order (no displayOrder sort) to find correct index
+                          let base = [...submissions]
+                          if (filterMode === 'unscored') base = base.filter(s => localScores[s.id]?.score === null)
+                          else if (filterMode === 'scored')  base = base.filter(s => localScores[s.id]?.score !== null)
+                          else if (filterMode === 'flagged') base = base.filter(s => localScores[s.id]?.flagged)
+                          if (bucketFilter === 'unsorted') base = base.filter(s => !bucketMap[s.id])
+                          else if (bucketFilter !== 'all') base = base.filter(s => bucketMap[s.id] === bucketFilter)
+                          const idx = base.findIndex(s => s.id === sub.id)
+                          setView('single')
+                          setCurrentIdx(idx >= 0 ? idx : 0)
+                        }}
                         style={{ aspectRatio: '4/3', overflow: 'hidden', background: panelBg, cursor: 'pointer', position: 'relative' }}
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -2172,6 +2232,7 @@ function FeedbackField({
 function ScorePanel({
   submissionId, localScore, assignedBucket, onScoreChange, onNotesChange, onFlagChange,
   scoreMin, scoreMax, allowHalfPoints, requireFeedback, showNumberButtons,
+  uploadUrl, uploading, onUpload, onRemoveUpload,
 }: {
   submissionId:      string
   localScore:        LocalScore
@@ -2184,6 +2245,10 @@ function ScorePanel({
   allowHalfPoints:   boolean
   requireFeedback:   boolean
   showNumberButtons: boolean
+  uploadUrl:         string | null
+  uploading:         boolean
+  onUpload:          (file: File) => void
+  onRemoveUpload:    () => void
 }) {
   const { theme: panelTheme } = useTheme()
   const localFlagColor  = panelTheme === 'dark' ? '#A78BFA' : FLAG_COLOR
@@ -2295,32 +2360,74 @@ function ScorePanel({
             Feedback <span style={{ fontSize: 14, fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>(Required)</span>
           </span>
           <textarea
-            rows={3} value={notes}
+            value={notes}
             onChange={e => onNotesChange(submissionId, e.target.value)}
+            onInput={e => { const el = e.currentTarget; el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px` }}
             placeholder="Feedback for the photographer…"
             style={{
-              width: '100%', resize: 'vertical', borderRadius: 8,
+              width: '100%', resize: 'none', borderRadius: 8, minHeight: 72,
               border: '1px solid var(--border-default)',
               background: 'var(--surface-2)', color: 'var(--text-primary)',
               fontSize: 13, padding: '8px 10px', lineHeight: 1.6,
-              outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box',
+              outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', overflow: 'hidden',
             }}
           />
         </div>
       ) : feedbackOpen && (
         <textarea
-          rows={3} value={notes} autoFocus={!notes}
+          value={notes} autoFocus={!notes}
           onChange={e => onNotesChange(submissionId, e.target.value)}
+          onInput={e => { const el = e.currentTarget; el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px` }}
           placeholder="Feedback for the photographer…"
           style={{
-            marginTop: 8, width: '100%', resize: 'vertical', borderRadius: 8,
+            marginTop: 8, width: '100%', resize: 'none', borderRadius: 8, minHeight: 72,
             border: '1px solid var(--border-default)',
             background: 'var(--surface-2)', color: 'var(--text-primary)',
             fontSize: 13, padding: '8px 10px', lineHeight: 1.6,
-            outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box',
+            outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box', overflow: 'hidden',
           }}
         />
       )}
+
+      {/* Judge annotation upload */}
+      <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border-subtle)' }}>
+        <span style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase',
+          letterSpacing: '0.07em', color: 'var(--text-secondary)', marginBottom: 6 }}>
+          Annotated image <span style={{ fontWeight: 400, textTransform: 'none', letterSpacing: 0, color: 'var(--text-tertiary)' }}>(optional)</span>
+        </span>
+        {uploadUrl ? (
+          <div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={uploadUrl} alt="Judge annotation" style={{ width: '100%', borderRadius: 6, display: 'block', marginBottom: 6 }} />
+            <button
+              onClick={onRemoveUpload}
+              style={{
+                fontSize: 12, color: 'var(--text-secondary)', background: 'none', border: 'none',
+                padding: 0, cursor: 'pointer', fontFamily: 'inherit', textDecoration: 'underline',
+                textUnderlineOffset: 2,
+              }}
+            >Remove upload</button>
+          </div>
+        ) : (
+          <label style={{ display: 'block', cursor: uploading ? 'default' : 'pointer' }}>
+            <input
+              type="file" accept="image/*"
+              style={{ display: 'none' }}
+              disabled={uploading}
+              onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = '' }}
+            />
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', gap: 5,
+              padding: '5px 12px', borderRadius: 6, fontSize: 13,
+              border: '1px dashed var(--border-default)',
+              color: uploading ? 'var(--text-disabled)' : 'var(--text-secondary)',
+              background: 'transparent',
+            }}>
+              {uploading ? 'Uploading…' : '+ Upload annotation image'}
+            </span>
+          </label>
+        )}
+      </div>
     </div>
   )
 }

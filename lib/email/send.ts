@@ -8,6 +8,7 @@ import {
   adminReminder1Day,
   adminReminderOnOpen,
   adminReminderFollowUp,
+  adminJudgeDQ,
   memberApproved,
   memberRejected,
   memberWelcome,
@@ -111,6 +112,20 @@ export async function sendAdminReminderFollowUp(args: {
   detailPageUrl:    string
 }) {
   const { subject, html } = adminReminderFollowUp(args)
+  await getResend().emails.send({ from: FROM_ADDRESS, to: args.adminEmail, subject, html })
+}
+
+export async function sendAdminJudgeDQ(args: {
+  adminEmail:      string
+  adminFirstName:  string
+  judgeName:       string
+  imageTitle:      string
+  competitionName: string
+  clubName:        string
+  reason:          string
+  reviewUrl:       string
+}) {
+  const { subject, html } = adminJudgeDQ(args)
   await getResend().emails.send({ from: FROM_ADDRESS, to: args.adminEmail, subject, html })
 }
 

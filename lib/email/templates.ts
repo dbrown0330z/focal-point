@@ -442,6 +442,35 @@ export function judgeCancellationNotification(args: {
   }
 }
 
+// ─── Admin: judge DQ notification ────────────────────────────────────────────
+
+export function adminJudgeDQ(args: {
+  adminFirstName:  string
+  judgeName:       string
+  imageTitle:      string
+  competitionName: string
+  clubName:        string
+  reason:          string
+  reviewUrl:       string
+}): { subject: string; html: string } {
+  return {
+    subject: `Image disqualified by judge — ${args.competitionName}`,
+    html: base(`
+      <p>Hi ${args.adminFirstName},</p>
+      <p>Judge <strong>${args.judgeName}</strong> has disqualified an entry in <strong>${args.competitionName}</strong>.</p>
+      <table class="info">
+        <tr><td>Image</td><td><strong>${args.imageTitle}</strong></td></tr>
+        <tr><td>Judge</td><td>${args.judgeName}</td></tr>
+      </table>
+      <p><strong>Reason provided:</strong></p>
+      <div class="reason">${args.reason}</div>
+      <p>You can review and manage competition entries from the admin portal.</p>
+      <a href="${args.reviewUrl}" class="btn">Review in admin portal →</a>
+      <p style="font-size:13px;color:#737373">— ${args.clubName}</p>
+    `),
+  }
+}
+
 // ─── Club signup: email verification / welcome ────────────────────────────────
 
 export function clubSignupVerification(args: {

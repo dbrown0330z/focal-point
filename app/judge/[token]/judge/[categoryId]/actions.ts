@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/service'
+import { sendAdminJudgeDQ } from '@/lib/email/send'
 
 // ── Shared: validate token and return judge_token row ─────────────────────────
 // Service client throughout — judges have no Supabase auth session.
@@ -144,6 +145,97 @@ export async function resetAllJudgeScores(
     .eq('id', judgeToken.id)
 
   return {}
+}
+
+// ── Notify admins that judge has DQ'd an image ───────────────────────────────
+export async function notifyAdminsDQ(
+  token:        string,
+  submissionId: string,
+  imageTitle:   string,
+  reason:       string,
+): Promise<void> {
+  try {
+    const service = createServiceClient()
+
+    const { data: judgeToken } = await service
+      .from('judge_tokens')
+      .select('id, judge_name, competition_id, competitions(title, club_id)')
+      .eq('token', token)
+      .single()
+
+    if (!judgeToken) return
+    const competition = judgeToken.competitions as unknown as { title: string; club_id: string } | null
+    if (!competition) return
+
+    const base = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://focalpointhq.com'
+
+    const [{ data: clubSettings }, { data: clubRow }] = await Promise.all([
+      service.from('club_settings').select('club_name').eq('club_id', competition.club_id).maybeSingle(),
+      service.from('clubs').select('slug').eq('id', competition.club_id).maybeSingle(),
+    ])
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const clubName = (clubSettings as any)?.club_name ?? 'Your club'
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const clubSlug = (clubRow as any)?.slug ?? ''
+    const reviewUrl = `${base}/${clubSlug}/admin/competitions/${judgeToken.competition_id}`
+
+    const { data: adminMemberships } = await service
+      .from('club_memberships')
+      .select('user_id')
+      .eq('club_id', competition.club_id)
+      .eq('role', 'admin')
+
+    if (!adminMemberships?.length) return
+
+    const adminUserIds = adminMemberships.map(a => a.user_id)
+    const [{ data: adminProfiles }, { data: { users: adminUsers } }] = await Promise.all([
+      service.from('profiles').select('id, first_name, display_name').in('id', adminUserIds),
+      service.auth.admin.listUsers({ perPage: 1000 }),
+    ])
+
+    const adminEmails: Record<string, string> = {}
+    for (const u of adminUsers) {
+      if (u.email && adminUserIds.includes(u.id)) adminEmails[u.id] = u.email
+    }
+    const profileById: Record<string, { first_name: string | null; display_name: string }> = {}
+    for (const p of adminProfiles ?? []) profileById[p.id] = p
+
+    await Promise.allSettled(
+      adminUserIds.map(adminId => {
+        const email = adminEmails[adminId]
+        if (!email) return Promise.resolve()
+        const p = profileById[adminId]
+        const adminFirstName = p?.first_name || p?.display_name?.split(' ')[0] || 'Admin'
+        return sendAdminJudgeDQ({
+          adminEmail:      email,
+          adminFirstName,
+          judgeName:       judgeToken.judge_name ?? 'The judge',
+          imageTitle,
+          competitionName: competition.title,
+          clubName,
+          reason,
+          reviewUrl,
+        })
+      })
+    )
+  } catch (err) {
+    console.error('[notifyAdminsDQ] failed to notify admins:', err)
+  }
+}
+
+// ── Save judge upload URL to scores row ───────────────────────────────────────
+export async function saveJudgeUpload(
+  token:        string,
+  submissionId: string,
+  uploadUrl:    string,
+): Promise<void> {
+  const { judgeToken } = await getValidJudgeToken(token)
+  const service = createServiceClient()
+  await service.from('scores').upsert(
+    { submission_id: submissionId, judge_token_id: judgeToken.id, judge_upload_url: uploadUrl } as never,
+    { onConflict: 'submission_id,judge_token_id' },
+  )
 }
 
 // ── Apply bucket scores as starting points ────────────────────────────────────
