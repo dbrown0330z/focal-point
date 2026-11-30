@@ -4,18 +4,19 @@ import { createServiceClient } from '@/lib/supabase/service'
 import JudgingClient from './JudgingClient'
 
 export type SubmissionForJudge = {
-  id:          string
-  entryNumber: number
-  imageTitle:  string
-  description: string | null
-  thumbUrl:    string
-  fullUrl:     string
-  score:       number | null
-  notes:       string | null
-  rank:        number | null
-  flagged:     boolean
-  memberName:  string | null
-  exifData:    Record<string, unknown> | null
+  id:              string
+  entryNumber:     number
+  imageTitle:      string
+  description:     string | null
+  thumbUrl:        string
+  fullUrl:         string
+  score:           number | null
+  notes:           string | null
+  rank:            number | null
+  flagged:         boolean
+  memberName:      string | null
+  exifData:        Record<string, unknown> | null
+  judgeUploadUrl:  string | null
 }
 
 export default async function JudgeCategoryPage({
@@ -90,16 +91,17 @@ export default async function JudgeCategoryPage({
   // Existing scores from this judge for these submissions
   const { data: scores } = await supabase
     .from('scores')
-    .select('submission_id, score, notes, rank, flagged')
+    .select('submission_id, score, notes, rank, flagged, judge_upload_url')
     .eq('judge_token_id', judgeToken.id)
     .in('submission_id', submissions?.map(s => s.id) ?? [])
 
-  const scoreMap = new Map(scores?.map(s => [s.submission_id, {
-    score:   s.score,
-    notes:   s.notes,
-    rank:    s.rank,
-    flagged: s.flagged,
-  }]) ?? [])
+  const scoreMap = new Map((scores ?? []).map(s => [s.submission_id, {
+    score:           s.score,
+    notes:           s.notes,
+    rank:            s.rank,
+    flagged:         s.flagged,
+    judgeUploadUrl:  s.judge_upload_url ?? null,
+  }]))
 
   // Build public URLs and hydrate — entry number is 1-based position in submission order
   const items: SubmissionForJudge[] = (submissions ?? []).map((sub, idx) => {
@@ -114,12 +116,13 @@ export default async function JudgeCategoryPage({
       description: image.description ?? null,
       thumbUrl:    publicUrl,
       fullUrl:     publicUrl,
-      score:       existing?.score ?? null,
-      notes:       existing?.notes ?? null,
-      rank:        existing?.rank ?? null,
-      flagged:     existing?.flagged ?? false,
-      memberName:  profile?.display_name ?? null,
-      exifData:    image.exif_data ?? null,
+      score:          existing?.score ?? null,
+      notes:          existing?.notes ?? null,
+      rank:           existing?.rank ?? null,
+      flagged:        existing?.flagged ?? false,
+      memberName:     profile?.display_name ?? null,
+      exifData:       image.exif_data ?? null,
+      judgeUploadUrl: existing?.judgeUploadUrl ?? null,
     }
   })
 
