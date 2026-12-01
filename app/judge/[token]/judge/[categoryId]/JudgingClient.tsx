@@ -519,6 +519,8 @@ export default function JudgingClient({
 
   // Grid ordering mode: 'drag' = drag & drop (rank mode), 'score' = sort by score
   const [gridOrderMode, setGridOrderMode] = useState<'drag' | 'score'>('drag')
+  // Remember which grid mode was active so returning from single restores it
+  const savedGridMode = useRef<'drag' | 'score'>('drag')
 
   // Triage card size
   const [triageSize, setTriageSize] = useState<'S' | 'L'>('L')
@@ -804,16 +806,24 @@ export default function JudgingClient({
   }
 
   // ── View switching + apply-bucket prompt ────────────────────────────────────
-  function switchToScoreView(targetView: 'grid' | 'single') {
-    setView(targetView)
-    setCurrentIdx(0)
-    if (targetView === 'grid') {
-      setGridOrderMode('drag')
-      // enterRankMode uses filtered which is view-dependent; defer to after view update
-      setTimeout(() => enterRankMode(), 0)
-    } else {
+  function switchToScoreView(targetView: 'grid' | 'single', idx?: number) {
+    if (targetView === 'single') {
+      // Save the current grid mode so we can restore it on return
+      savedGridMode.current = gridOrderMode
       setRankMode(false)
+      setCurrentIdx(idx ?? 0)
+    } else {
+      // Restore the grid mode that was active before we left
+      const mode = savedGridMode.current
+      setGridOrderMode(mode)
+      if (mode === 'drag') {
+        // enterRankMode uses filtered which is view-dependent; defer to after view update
+        setTimeout(() => enterRankMode(), 0)
+      } else {
+        setRankMode(false)
+      }
     }
+    setView(targetView)
   }
 
   async function handleApplyBuckets() {
@@ -883,7 +893,7 @@ export default function JudgingClient({
       if (e.key === 'Escape' && zoom) { setZoom(false); return }
 
       // View switch (always active)
-      if (e.key === 'g' || e.key === 'G') { setView('grid'); setGridOrderMode('drag'); setTimeout(() => enterRankMode(), 0); setCurrentIdx(0); return }
+      if (e.key === 'g' || e.key === 'G') { switchToScoreView('grid'); return }
       if (e.key === 's' || e.key === 'S') { setView('single'); setCurrentIdx(0); setRankMode(false); return }
       if (e.key === 't' || e.key === 'T') { setView('triage'); setRankMode(false); return }
 
@@ -2092,6 +2102,10 @@ export default function JudgingClient({
                                 localScore={localScores[sub.id]}
                                 panelBg={panelBg}
                                 isDragging={rankActiveDnd === sub.id}
+                                onView={() => {
+                                  const fIdx = filtered.findIndex(s => s.id === sub.id)
+                                  switchToScoreView('single', fIdx >= 0 ? fIdx : 0)
+                                }}
                               />
                             ))}
                           </div>
@@ -2320,8 +2334,7 @@ export default function JudgingClient({
                       const idx = submissions.findIndex(s => s.id === id)
                       setFilterMode('all')
                       setGridSubView('grid')
-                      setCurrentIdx(idx >= 0 ? idx : 0)
-                      switchToScoreView('single')
+                      switchToScoreView('single', idx >= 0 ? idx : 0)
                     }}
                     onReturn={id => setBucketMap(prev => ({ ...prev, [id]: null }))}
                     rankMap={liveRankMap} dqMap={dqMap} cardSize={triageSize}
@@ -2783,13 +2796,14 @@ function ExifGrid({ exifData }: { exifData: Record<string, unknown> }) {
 // ─── RankRow (sortable, used in score-order list) ──────────────────────────────
 // ── RankModeCard: sortable thumbnail card used in drag-to-rank mode ───────────
 function RankModeCard({
-  sub, position, localScore, panelBg, isDragging,
+  sub, position, localScore, panelBg, isDragging, onView,
 }: {
   sub:        SubmissionForJudge
   position:   number
   localScore: LocalScore
   panelBg:    string
   isDragging: boolean
+  onView?:    () => void
 }) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: sub.id })
   const [hovered, setHovered] = useState(false)
@@ -2833,6 +2847,20 @@ function RankModeCard({
             fontSize: 12, fontWeight: 700, borderRadius: 3, padding: '2px 7px',
             fontVariantNumeric: 'tabular-nums',
           }}>{localScore.score}</span>
+        )}
+        {/* Open in single view */}
+        {onView && (
+          <button
+            onPointerDown={e => e.stopPropagation()}
+            onClick={e => { e.stopPropagation(); onView() }}
+            title="Open in single view"
+            style={{
+              position: 'absolute', bottom: 5, right: 5,
+              background: 'rgba(0,0,0,0.55)', border: 'none',
+              borderRadius: 4, color: '#fff', fontSize: 14,
+              lineHeight: 1, padding: '3px 6px', cursor: 'pointer',
+            }}
+          >↗</button>
         )}
       </div>
       <div style={{ padding: '8px 12px', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
