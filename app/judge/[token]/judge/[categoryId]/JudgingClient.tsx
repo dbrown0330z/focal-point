@@ -201,6 +201,20 @@ function DraggableCard({
             letterSpacing: '0.04em',
           }}>DQ</span>
         )}
+        {/* Open in single view — bottom-right of image, same position as D&D cards */}
+        {onView && (
+          <button
+            onPointerDown={e => e.stopPropagation()}
+            onClick={e => { e.stopPropagation(); onView() }}
+            title="Open in single view"
+            style={{
+              position: 'absolute', bottom: 3, right: 3,
+              background: 'rgba(0,0,0,0.55)', border: 'none',
+              borderRadius: 4, color: '#fff', fontSize: 14,
+              lineHeight: 1, padding: '3px 6px', cursor: 'pointer',
+            }}
+          >↗</button>
+        )}
       </div>
       )})()}
 
@@ -224,20 +238,6 @@ function DraggableCard({
         <span style={{ fontSize: 14, color: 'var(--text-hint)', pointerEvents: 'none', fontStyle: 'italic' }}>
           not scored
         </span>
-      )}
-
-      {onView && (
-        <button
-          onPointerDown={e => e.stopPropagation()}
-          onClick={e => { e.stopPropagation(); onView() }}
-          title="Open in single view"
-          style={{
-            position: 'absolute', top: 4, right: 4,
-            background: 'rgba(0,0,0,0.50)', border: 'none',
-            borderRadius: 4, color: '#fff', fontSize: 14,
-            lineHeight: 1, padding: '3px 6px', cursor: 'pointer',
-          }}
-        >↗</button>
       )}
 
       {/* Return-to-unsorted badge — top-right corner of the outer card */}
@@ -579,7 +579,11 @@ export default function JudgingClient({
   function switchGridOrder(mode: 'drag' | 'score') {
     setGridOrderMode(mode)
     if (mode === 'drag') enterRankMode()
-    else setRankMode(false)
+    else {
+      setRankMode(false)
+      // Auto-sort on entry so the grid is in the correct order and Re-sort stays hidden
+      applySort()
+    }
   }
 
   function applyRankAsScores() {
@@ -707,7 +711,8 @@ export default function JudgingClient({
       // is moving a slider. Judge clicks "Sort" explicitly to reorder.
       return [...base].sort((a, b) => displayOrder.indexOf(a.id) - displayOrder.indexOf(b.id))
     }
-    return base
+    // Single / triage: also use displayOrder so the filmstrip reflects the chosen sort.
+    return [...base].sort((a, b) => displayOrder.indexOf(a.id) - displayOrder.indexOf(b.id))
   })()
 
   const currentSub  = filtered[currentIdx] ?? filtered[0]
@@ -1442,7 +1447,7 @@ export default function JudgingClient({
                   }}>{label}</button>
                 ))}
               </div>
-              {/* Scoring mode: sort dropdown + Re-sort */}
+              {/* Scoring mode: sort dropdown + Re-sort (Re-sort only appears after a score changes) */}
               {gridOrderMode === 'score' && (
                 <>
                   <div style={{ position: 'relative', display: 'inline-block' }}>
@@ -1467,20 +1472,19 @@ export default function JudgingClient({
                       pointerEvents: 'none', color: 'var(--text-tertiary)', fontSize: 11, lineHeight: 1,
                     }}>▾</span>
                   </div>
-                  <button
-                    onClick={() => applySort()}
-                    title="Apply sort order to grid"
-                    style={{
-                      padding: '4px 12px', borderRadius: 6, fontSize: 13, fontWeight: 600,
-                      cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
-                      border: sortStale ? '1.5px solid var(--action-primary)' : '1px solid var(--border-default)',
-                      background: sortStale ? 'var(--action-primary)' : 'transparent',
-                      color: sortStale ? '#fff' : 'var(--text-secondary)',
-                      transition: 'all 0.15s',
-                    }}
-                  >
-                    {sortStale ? 'Re-sort ↕' : '↕ Sorted'}
-                  </button>
+                  {sortStale && (
+                    <button
+                      onClick={() => applySort()}
+                      title="Apply sort order to grid"
+                      style={{
+                        padding: '4px 12px', borderRadius: 6, fontSize: 13, fontWeight: 600,
+                        cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+                        border: '1.5px solid var(--action-primary)',
+                        background: 'var(--action-primary)', color: '#fff',
+                        transition: 'all 0.15s',
+                      }}
+                    >Re-sort ↕</button>
+                  )}
                 </>
               )}
               {/* D&D mode: Update scores button when unscored image is ahead of scored */}
@@ -1865,15 +1869,15 @@ export default function JudgingClient({
                 {/* Filmstrip */}
                 {!zoom && (
                   <div style={{
-                    position: 'relative', flexShrink: 0,
+                    flexShrink: 0, display: 'flex', alignItems: 'stretch',
                     background: 'var(--surface-2)', borderTop: '1px solid var(--border-default)',
                   }}>
                     {/* Scrollable thumbnail strip */}
                     <div ref={filmstripRef} style={{
+                      flex: 1, minWidth: 0,
                       height: 84,
                       display: 'flex', gap: 6, overflowX: 'auto',
                       padding: '8px 12px',
-                      paddingRight: 148,
                       scrollbarWidth: 'none',
                     }}>
                       {filtered.map((sub, i) => {
@@ -1900,19 +1904,46 @@ export default function JudgingClient({
                         )
                       })}
                     </div>
-                    {/* Sort dropdown — fixed to the right edge, sits above the scrolling strip */}
+                    {/* Sort control — always visible to the right of the scrollable strip */}
                     <div style={{
-                      position: 'absolute', top: 0, right: 0, bottom: 0,
-                      display: 'flex', alignItems: 'center', gap: 6,
+                      flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6,
                       padding: '0 12px',
-                      background: 'linear-gradient(to right, transparent 0%, var(--surface-2) 28px)',
-                      pointerEvents: 'none',
+                      borderLeft: '1px solid var(--border-subtle)',
                     }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, pointerEvents: 'auto' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <div style={{ position: 'relative', display: 'inline-block' }}>
                           <select
                             value={listSort}
-                            onChange={e => { setListSort(e.target.value as typeof listSort); setSortStale(true) }}
+                            onChange={e => {
+                              const newSort = e.target.value as typeof listSort
+                              const currentId = currentSub?.id
+                              // Compute new sorted order (same logic as applySort)
+                              const sorted = [...submissions].sort((a, b) => {
+                                if (newSort === 'name-asc')  return a.imageTitle.localeCompare(b.imageTitle)
+                                if (newSort === 'name-desc') return b.imageTitle.localeCompare(a.imageTitle)
+                                const sa = localScores[a.id]?.score ?? null
+                                const sb = localScores[b.id]?.score ?? null
+                                if (sa === null && sb === null) return 0
+                                if (sa === null) return 1
+                                if (sb === null) return -1
+                                return newSort === 'score-asc' ? sa - sb : sb - sa
+                              })
+                              const newOrder = sorted.map(s => s.id)
+                              // Apply same filters to find new currentIdx
+                              let newFiltered = sorted.filter(s => {
+                                if (filterMode === 'unscored' && (localScores[s.id]?.score ?? null) !== null) return false
+                                if (filterMode === 'scored' && (localScores[s.id]?.score ?? null) === null) return false
+                                if (filterMode === 'flagged' && !localScores[s.id]?.flagged) return false
+                                if (bucketFilter === 'unsorted' && bucketMap[s.id]) return false
+                                if (bucketFilter !== 'all' && bucketFilter !== 'unsorted' && bucketMap[s.id] !== bucketFilter) return false
+                                return true
+                              })
+                              const newIdx = newFiltered.findIndex(s => s.id === currentId)
+                              setListSort(newSort)
+                              setDisplayOrder(newOrder)
+                              setSortStale(false)
+                              if (newIdx >= 0) setCurrentIdx(newIdx)
+                            }}
                             style={{
                               appearance: 'none', WebkitAppearance: 'none',
                               padding: '4px 22px 4px 8px', borderRadius: 6, fontSize: 12,
@@ -1931,18 +1962,7 @@ export default function JudgingClient({
                             pointerEvents: 'none', color: 'var(--text-tertiary)', fontSize: 10, lineHeight: 1,
                           }}>▾</span>
                         </div>
-                        {sortStale && (
-                          <button
-                            onClick={() => applySort()}
-                            style={{
-                              padding: '4px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600,
-                              cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
-                              border: '1.5px solid var(--action-primary)',
-                              background: 'var(--action-primary)', color: '#fff',
-                            }}
-                          >Sort ↕</button>
-                        )}
-                      </div>
+                        </div>
                     </div>
                   </div>
                 )}
@@ -2076,13 +2096,13 @@ export default function JudgingClient({
                             const next = arrayMove(prev, oldIdx, newIdx)
                             // If the dragged image is unscored and the image immediately
                             // below it in the new order is scored, assign that score.
-                            const movedScore = localScores[activeId]?.score ?? null
-                            if (movedScore === null) {
-                              const belowId    = next[newIdx + 1]
-                              const belowScore = belowId ? (localScores[belowId]?.score ?? null) : null
-                              if (belowScore !== null) {
-                                setTimeout(() => handleScoreChange(activeId, belowScore), 0)
-                              }
+                            // Always assign score from the image now directly below,
+                            // so moving any image (scored or not) into a scored position
+                            // gives it the appropriate score.
+                            const belowId    = next[newIdx + 1]
+                            const belowScore = belowId ? (localScores[belowId]?.score ?? null) : null
+                            if (belowScore !== null) {
+                              setTimeout(() => handleScoreChange(activeId, belowScore), 0)
                             }
                             return next
                           })
