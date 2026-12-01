@@ -122,7 +122,7 @@ type LocalScore = {
 
 // ─── DraggableCard (triage mode) ──────────────────────────────────────────────
 function DraggableCard({
-  sub, localScore, bucketId, scoreMin, scoreMax, isDragOverlay, onView, onReturn, rank, isDQ,
+  sub, localScore, bucketId, scoreMin, scoreMax, isDragOverlay, onView, onReturn, rank, isDQ, cardSize = 'L',
 }: {
   sub:            SubmissionForJudge
   localScore:     LocalScore
@@ -134,6 +134,7 @@ function DraggableCard({
   onReturn?:      () => void
   rank?:          number
   isDQ?:          boolean
+  cardSize?:      'S' | 'L'
 }) {
   const { theme: cardTheme } = useTheme()
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: sub.id })
@@ -162,15 +163,16 @@ function DraggableCard({
         userSelect: 'none',
         opacity: isDragging && !isDragOverlay ? 0.35 : 1,
         boxShadow: isDragOverlay ? '0 8px 24px rgba(0,0,0,0.25)' : 'none',
-        width: 165, flexShrink: 0,
+        width: cardSize === 'S' ? 120 : 165, flexShrink: 0,
       }}
     >
-      <div style={{ position: 'relative', width: 138, height: 138 }}>
+      {(() => { const sz = cardSize === 'S' ? 94 : 138; return (
+      <div style={{ position: 'relative', width: sz, height: sz }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={sub.thumbUrl}
           alt={sub.imageTitle}
-          style={{ width: 138, height: 138, objectFit: 'cover', borderRadius: 6, display: 'block', pointerEvents: 'none' }}
+          style={{ width: sz, height: sz, objectFit: 'cover', borderRadius: 6, display: 'block', pointerEvents: 'none' }}
         />
         {/* Entry number badge */}
         <span style={{
@@ -200,9 +202,10 @@ function DraggableCard({
           }}>DQ</span>
         )}
       </div>
+      )})()}
 
       <span style={{
-        fontSize: 14, fontWeight: 500, color: 'var(--text-secondary)',
+        fontSize: cardSize === 'S' ? 12 : 14, fontWeight: 500, color: 'var(--text-secondary)',
         textAlign: 'center', overflow: 'hidden', textOverflow: 'ellipsis',
         whiteSpace: 'nowrap', width: '100%', pointerEvents: 'none',
       }}>
@@ -263,7 +266,7 @@ function DraggableCard({
 
 // ─── BucketColumn (triage droppable) ──────────────────────────────────────────
 function BucketColumn({
-  bucket, items, localScores, submissions, scoreMin, scoreMax, onJumpToGrid, onViewSub, onReturn, rankMap, dqMap,
+  bucket, items, localScores, submissions, scoreMin, scoreMax, onJumpToGrid, onViewSub, onReturn, rankMap, dqMap, cardSize = 'L',
 }: {
   bucket:       ThemedBucket
   items:        string[]
@@ -276,6 +279,7 @@ function BucketColumn({
   onReturn:     (id: string) => void
   rankMap:      Record<string, number>
   dqMap:        Record<string, string>
+  cardSize?:    'S' | 'L'
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: bucket.id })
   return (
@@ -320,7 +324,7 @@ function BucketColumn({
               key={id} sub={sub} localScore={localScores[id]}
               bucketId={bucket.id as BucketId} scoreMin={scoreMin} scoreMax={scoreMax}
               onView={() => onViewSub(id)} onReturn={() => onReturn(id)} rank={rankMap[id]}
-              isDQ={!!dqMap[id]}
+              isDQ={!!dqMap[id]} cardSize={cardSize}
             />
           )
         })}
@@ -336,7 +340,7 @@ function BucketColumn({
 
 // ─── UnsortedPool (triage droppable — horizontal scrolling strip) ────────────
 function UnsortedPool({
-  items, localScores, submissions, scoreMin, scoreMax, rankMap, dqMap,
+  items, localScores, submissions, scoreMin, scoreMax, rankMap, dqMap, cardSize = 'L',
 }: {
   items:       string[]
   localScores: Record<string, LocalScore>
@@ -345,6 +349,7 @@ function UnsortedPool({
   scoreMax:    number
   rankMap:     Record<string, number>
   dqMap:       Record<string, string>
+  cardSize?:   'S' | 'L'
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'unsorted' })
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -418,7 +423,7 @@ function UnsortedPool({
               <DraggableCard
                 key={id} sub={sub} localScore={localScores[id]}
                 bucketId={null} scoreMin={scoreMin} scoreMax={scoreMax}
-                rank={rankMap[id]} isDQ={!!dqMap[id]}
+                rank={rankMap[id]} isDQ={!!dqMap[id]} cardSize={cardSize}
               />
             )
           })}
@@ -511,6 +516,12 @@ export default function JudgingClient({
   const [rankOrder,     setRankOrder]     = useState<string[]>([])
   const [rankActiveDnd, setRankActiveDnd] = useState<string | null>(null)
 
+  // Grid ordering mode: 'drag' = drag & drop (rank mode), 'score' = sort by score
+  const [gridOrderMode, setGridOrderMode] = useState<'drag' | 'score'>('drag')
+
+  // Triage card size
+  const [triageSize, setTriageSize] = useState<'S' | 'L'>('L')
+
   // Disqualification map — submissionId → reason (persisted in localStorage)
   const [dqMap,       setDqMap]       = useState<Record<string, string>>({})
   const [dqModalId,   setDqModalId]   = useState<string | null>(null)
@@ -553,6 +564,18 @@ export default function JudgingClient({
     for (const s of filtered) { if (!orderedIds.includes(s.id)) orderedIds.push(s.id) }
     setRankOrder(orderedIds)
     setRankMode(true)
+  }
+
+  // Autosave display order whenever rankOrder changes in D&D mode
+  useEffect(() => {
+    if (rankMode && rankOrder.length > 0) setDisplayOrder([...rankOrder])
+  }, [rankMode, rankOrder])
+
+  // Toggle between D&D and Scoring grid order modes
+  function switchGridOrder(mode: 'drag' | 'score') {
+    setGridOrderMode(mode)
+    if (mode === 'drag') enterRankMode()
+    else setRankMode(false)
   }
 
   function applyRankAsScores() {
@@ -687,6 +710,12 @@ export default function JudgingClient({
   const scoredCount = submissions.filter(s => localScores[s.id]?.score !== null).length
   const pct         = submissions.length > 0 ? (scoredCount / submissions.length) * 100 : 0
 
+  // Show "Update scores" button in D&D mode when any unscored image is ranked ahead of a scored one
+  const showUpdateScores = rankMode && gridOrderMode === 'drag' && rankOrder.some((id, i) =>
+    (localScores[id]?.score ?? null) === null &&
+    rankOrder.slice(i + 1).some(j => (localScores[j]?.score ?? null) !== null)
+  )
+
   // 4 equidistant quick-score values
   const quickScores = [
     scoreMin + Math.round((scoreMax - scoreMin) / 4),
@@ -773,10 +802,15 @@ export default function JudgingClient({
 
   // ── View switching + apply-bucket prompt ────────────────────────────────────
   function switchToScoreView(targetView: 'grid' | 'single') {
-    // Triage buckets are for rough sorting only — scores are not auto-assigned.
-    // Just switch directly to the scoring view; bucket state is preserved for reference.
     setView(targetView)
     setCurrentIdx(0)
+    if (targetView === 'grid') {
+      setGridOrderMode('drag')
+      // enterRankMode uses filtered which is view-dependent; defer to after view update
+      setTimeout(() => enterRankMode(), 0)
+    } else {
+      setRankMode(false)
+    }
   }
 
   async function handleApplyBuckets() {
@@ -846,7 +880,7 @@ export default function JudgingClient({
       if (e.key === 'Escape' && zoom) { setZoom(false); return }
 
       // View switch (always active)
-      if (e.key === 'g' || e.key === 'G') { setView('grid');   setCurrentIdx(0); return }
+      if (e.key === 'g' || e.key === 'G') { setView('grid'); setGridOrderMode('drag'); setTimeout(() => enterRankMode(), 0); setCurrentIdx(0); return }
       if (e.key === 's' || e.key === 'S') { setView('single'); setCurrentIdx(0); setRankMode(false); return }
       if (e.key === 't' || e.key === 'T') { setView('triage'); setRankMode(false); return }
 
@@ -1245,8 +1279,8 @@ export default function JudgingClient({
                 title="Quick Triage  (T)"
                 style={{
                   padding: '5px 18px',
-                  background: active ? 'var(--toggle-selected)' : 'transparent',
-                  border: `1px solid ${active ? 'var(--toggle-selected)' : 'var(--border-default)'}`,
+                  background: active ? 'var(--action-primary)' : 'transparent',
+                  border: `1px solid ${active ? 'var(--action-primary)' : 'var(--border-default)'}`,
                   borderRadius: 7,
                   cursor: 'pointer',
                   color: active ? '#fff' : 'var(--text-secondary)',
@@ -1280,8 +1314,8 @@ export default function JudgingClient({
                 title={item.title}
                 style={{
                   padding: '5px 18px',
-                  background: active ? 'var(--toggle-selected)' : 'transparent',
-                  border: `1px solid ${active ? 'var(--toggle-selected)' : 'var(--border-default)'}`,
+                  background: active ? 'var(--action-primary)' : 'transparent',
+                  border: `1px solid ${active ? 'var(--action-primary)' : 'var(--border-default)'}`,
                   borderRadius: i === 0 ? '7px 0 0 7px' : '0 7px 7px 0',
                   marginLeft: i > 0 ? -1 : 0,
                   cursor: 'pointer',
@@ -1316,184 +1350,216 @@ export default function JudgingClient({
         </div>
       </div>
 
-      {/* ── Secondary controls (Grid / Single only) ────────────────────────── */}
-      {view !== 'triage' && (
-        <div style={{
-          background: 'var(--surface-1)', borderBottom: '1px solid var(--border-default)',
-          padding: '7px 16px', display: 'grid',
-          gridTemplateColumns: '1fr auto 1fr',
-          alignItems: 'center', gap: 8, flexShrink: 0,
-        }}>
-          {/* Left: filter + bucket */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <div style={{
-              display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
-              border: '1px solid var(--border-default)', padding: 2, flexShrink: 0,
-            }}>
-              {(['all', 'unscored', 'scored', 'flagged'] as FilterMode[]).map((mode, i, arr) => (
-                <button key={mode} onClick={() => { setFilterMode(mode); setCurrentIdx(0) }} style={{
-                  padding: '3px 10px', fontSize: 13, fontWeight: filterMode === mode ? 700 : 500,
-                  cursor: 'pointer', fontFamily: 'inherit', border: 'none',
-                  borderRadius: i === 0 ? '5px 0 0 5px' : i === arr.length - 1 ? '0 5px 5px 0' : 0,
-                  background: filterMode === mode ? 'var(--action-primary)' : 'transparent',
-                  color: filterMode === mode ? '#fff' : 'var(--text-secondary)',
-                  transition: 'background 0.12s, color 0.12s', whiteSpace: 'nowrap',
-                }}>
-                  {mode === 'all' ? 'All' : mode.charAt(0).toUpperCase() + mode.slice(1)}
-                </button>
-              ))}
-            </div>
-            {view === 'grid' && (
-              <div style={{ position: 'relative', display: 'inline-block', flexShrink: 0 }}>
-                <select
-                  value={bucketFilter}
-                  onChange={e => { setBucketFilter(e.target.value as BucketFilter); setCurrentIdx(0) }}
-                  style={{
-                    appearance: 'none', WebkitAppearance: 'none',
-                    padding: '4px 24px 4px 8px', borderRadius: 6, fontSize: 13,
-                    border: `1px solid ${bucketFilter !== 'all' ? 'var(--action-primary)' : 'var(--border-default)'}`,
-                    background: bucketFilter !== 'all' ? 'rgba(26,111,196,0.08)' : 'var(--surface-2)',
-                    color: bucketFilter !== 'all' ? 'var(--action-primary)' : 'var(--text-secondary)',
-                    fontWeight: bucketFilter !== 'all' ? 600 : 400,
-                    cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
-                  }}
-                >
-                  <option value="all">All triage buckets</option>
-                  <option value="strong">Strong</option>
-                  <option value="maybe">Maybe</option>
-                  <option value="weak">Weak</option>
-                  <option value="unsorted">Unsorted</option>
-                </select>
-                <span style={{
-                  position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
-                  pointerEvents: 'none', color: 'var(--text-tertiary)', fontSize: 11, lineHeight: 1,
-                }}>▾</span>
+      {/* ── Secondary controls (always shown, content varies by view) ─────── */}
+      <div style={{
+        background: 'var(--surface-1)', borderBottom: '1px solid var(--border-default)',
+        padding: '7px 16px', display: 'grid',
+        gridTemplateColumns: '1fr auto 1fr',
+        alignItems: 'center', gap: 8, flexShrink: 0,
+      }}>
+        {/* Left: filter + bucket (grid/single only) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          {view !== 'triage' && (
+            <>
+              <div style={{
+                display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
+                border: '1px solid var(--border-default)', padding: 2, flexShrink: 0,
+              }}>
+                {(['all', 'unscored', 'scored', 'flagged'] as FilterMode[]).map((mode, i, arr) => (
+                  <button key={mode} onClick={() => { setFilterMode(mode); setCurrentIdx(0) }} style={{
+                    padding: '3px 10px', fontSize: 13, fontWeight: filterMode === mode ? 700 : 500,
+                    cursor: 'pointer', fontFamily: 'inherit', border: 'none',
+                    borderRadius: i === 0 ? '5px 0 0 5px' : i === arr.length - 1 ? '0 5px 5px 0' : 0,
+                    background: filterMode === mode ? 'var(--toggle-selected)' : 'transparent',
+                    color: filterMode === mode ? '#fff' : 'var(--text-secondary)',
+                    transition: 'background 0.12s, color 0.12s', whiteSpace: 'nowrap',
+                  }}>
+                    {mode === 'all' ? 'All' : mode.charAt(0).toUpperCase() + mode.slice(1)}
+                  </button>
+                ))}
               </div>
-            )}
-          </div>
-
-          {/* Center: sort controls (grid view only, hidden in rank mode) */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'center' }}>
-            {view === 'grid' && !rankMode && (
-              <>
-                <div style={{ position: 'relative', display: 'inline-block' }}>
+              {view === 'grid' && (
+                <div style={{ position: 'relative', display: 'inline-block', flexShrink: 0 }}>
                   <select
-                    value={listSort}
-                    onChange={e => { setListSort(e.target.value as typeof listSort); setSortStale(true) }}
+                    value={bucketFilter}
+                    onChange={e => { setBucketFilter(e.target.value as BucketFilter); setCurrentIdx(0) }}
                     style={{
                       appearance: 'none', WebkitAppearance: 'none',
                       padding: '4px 24px 4px 8px', borderRadius: 6, fontSize: 13,
-                      border: '1px solid var(--border-default)',
-                      background: 'var(--surface-2)', color: 'var(--text-primary)',
+                      border: `1px solid ${bucketFilter !== 'all' ? 'var(--toggle-selected)' : 'var(--border-default)'}`,
+                      background: bucketFilter !== 'all' ? 'rgba(85,96,112,0.10)' : 'var(--surface-2)',
+                      color: bucketFilter !== 'all' ? 'var(--toggle-selected)' : 'var(--text-secondary)',
+                      fontWeight: bucketFilter !== 'all' ? 600 : 400,
                       cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
                     }}
                   >
-                    <option value="score-desc">Score – high to low</option>
-                    <option value="score-asc">Score – low to high</option>
-                    <option value="name-asc">Name A – Z</option>
-                    <option value="name-desc">Name Z – A</option>
+                    <option value="all">All triage buckets</option>
+                    <option value="strong">Strong</option>
+                    <option value="maybe">Maybe</option>
+                    <option value="weak">Weak</option>
+                    <option value="unsorted">Unsorted</option>
                   </select>
                   <span style={{
                     position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
                     pointerEvents: 'none', color: 'var(--text-tertiary)', fontSize: 11, lineHeight: 1,
                   }}>▾</span>
                 </div>
-                {gridSubView === 'grid' && (
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Center: ordering controls (grid thumbnail view only) */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'center' }}>
+          {view === 'grid' && gridSubView === 'grid' && (
+            <>
+              <span style={{ fontSize: 12, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>Order images using:</span>
+              <div style={{
+                display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
+                border: '1px solid var(--border-default)', padding: 2, flexShrink: 0,
+              }}>
+                {([{ id: 'drag', label: 'Drag & Drop' }, { id: 'score', label: 'Scoring' }] as { id: 'drag' | 'score'; label: string }[]).map(({ id, label }, i) => (
+                  <button key={id} onClick={() => switchGridOrder(id)} style={{
+                    padding: '3px 10px', borderRadius: i === 0 ? '5px 0 0 5px' : '0 5px 5px 0',
+                    border: 'none', fontSize: 13, fontWeight: gridOrderMode === id ? 600 : 500,
+                    cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+                    background: gridOrderMode === id ? 'var(--toggle-selected)' : 'transparent',
+                    color: gridOrderMode === id ? '#fff' : 'var(--text-secondary)',
+                    transition: 'background 0.12s, color 0.12s',
+                  }}>{label}</button>
+                ))}
+              </div>
+              {/* Scoring mode: sort dropdown + Re-sort */}
+              {gridOrderMode === 'score' && (
+                <>
+                  <div style={{ position: 'relative', display: 'inline-block' }}>
+                    <select
+                      value={listSort}
+                      onChange={e => { setListSort(e.target.value as typeof listSort); setSortStale(true) }}
+                      style={{
+                        appearance: 'none', WebkitAppearance: 'none',
+                        padding: '4px 24px 4px 8px', borderRadius: 6, fontSize: 13,
+                        border: '1px solid var(--border-default)',
+                        background: 'var(--surface-2)', color: 'var(--text-primary)',
+                        cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
+                      }}
+                    >
+                      <option value="score-desc">Score – high to low</option>
+                      <option value="score-asc">Score – low to high</option>
+                      <option value="name-asc">Name A – Z</option>
+                      <option value="name-desc">Name Z – A</option>
+                    </select>
+                    <span style={{
+                      position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)',
+                      pointerEvents: 'none', color: 'var(--text-tertiary)', fontSize: 11, lineHeight: 1,
+                    }}>▾</span>
+                  </div>
                   <button
                     onClick={() => applySort()}
                     title="Apply sort order to grid"
                     style={{
                       padding: '4px 12px', borderRadius: 6, fontSize: 13, fontWeight: 600,
                       cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
-                      border: sortStale
-                        ? '1.5px solid var(--action-primary)'
-                        : '1px solid var(--border-default)',
+                      border: sortStale ? '1.5px solid var(--action-primary)' : '1px solid var(--border-default)',
                       background: sortStale ? 'var(--action-primary)' : 'transparent',
-                      color:      sortStale ? '#fff' : 'var(--text-secondary)',
+                      color: sortStale ? '#fff' : 'var(--text-secondary)',
                       transition: 'all 0.15s',
                     }}
                   >
                     {sortStale ? 'Re-sort ↕' : '↕ Sorted'}
                   </button>
-                )}
-              </>
-            )}
-          </div>
-
-          {/* Right: view controls */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
-            {view === 'grid' && gridSubView === 'grid' && !rankMode && (
-              <button
-                onClick={enterRankMode}
-                title="Drag images into your preferred order, then apply as scores"
-                style={{
-                  padding: '4px 11px', borderRadius: 6, fontSize: 13, fontWeight: 500,
-                  border: '1px solid var(--border-default)',
-                  background: 'transparent', color: 'var(--text-secondary)',
-                  cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
-                  display: 'flex', alignItems: 'center', gap: 5,
-                }}
-              >
-                <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" style={{ opacity: 0.7 }}>
-                  <path d="M6 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm0 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-1 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm7-13a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-1 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm1 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
-                </svg>
-                Rank images
-              </button>
-            )}
-            {view === 'grid' && gridSubView === 'grid' && !rankMode && (
-              <div style={{
-                display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
-                border: '1px solid var(--border-default)', padding: 2, gap: 2, flexShrink: 0,
-              }}>
-                {([{ value: 'M', label: 'S' }, { value: 'L', label: 'L' }] as { value: GridSize; label: string }[]).map(({ value, label }) => (
-                  <button key={value} onClick={() => setGridSize(value)} style={{
-                    padding: '3px 10px', borderRadius: 5, border: 'none', fontSize: 13, fontWeight: 600,
-                    cursor: 'pointer', fontFamily: 'inherit',
-                    background: gridSize === value ? 'var(--action-primary)' : 'transparent',
-                    color: gridSize === value ? '#fff' : 'var(--text-secondary)',
-                    transition: 'background 0.12s, color 0.12s',
-                  }}>{label}</button>
-                ))}
-              </div>
-            )}
-            {view === 'grid' && !rankMode && (
-              <div style={{
-                display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
-                border: '1px solid var(--border-default)', padding: 2, gap: 2, flexShrink: 0,
-              }}>
-                <button onClick={() => setGridSubView('grid')} title="Thumbnail grid" style={{
-                  padding: '4px 9px', borderRadius: 5, border: 'none', cursor: 'pointer',
-                  background: gridSubView === 'grid' ? 'var(--action-primary)' : 'transparent',
-                  color: gridSubView === 'grid' ? '#fff' : 'var(--text-secondary)',
-                  display: 'flex', alignItems: 'center',
-                  transition: 'background 0.12s, color 0.12s',
-                }}>
-                  <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
-                    <rect x="1" y="1" width="6" height="6" rx="1"/>
-                    <rect x="9" y="1" width="6" height="6" rx="1"/>
-                    <rect x="1" y="9" width="6" height="6" rx="1"/>
-                    <rect x="9" y="9" width="6" height="6" rx="1"/>
-                  </svg>
-                </button>
-                <button onClick={() => setGridSubView('list')} title="Ranked list" style={{
-                  padding: '4px 9px', borderRadius: 5, border: 'none', cursor: 'pointer',
-                  background: gridSubView === 'list' ? 'var(--action-primary)' : 'transparent',
-                  color: gridSubView === 'list' ? '#fff' : 'var(--text-secondary)',
-                  display: 'flex', alignItems: 'center',
-                  transition: 'background 0.12s, color 0.12s',
-                }}>
-                  <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
-                    <rect x="1" y="2" width="14" height="2" rx="1"/>
-                    <rect x="1" y="7" width="14" height="2" rx="1"/>
-                    <rect x="1" y="12" width="14" height="2" rx="1"/>
-                  </svg>
-                </button>
-              </div>
-            )}
-          </div>
-
+                </>
+              )}
+              {/* D&D mode: Update scores button when unscored image is ahead of scored */}
+              {gridOrderMode === 'drag' && showUpdateScores && (
+                <button
+                  onClick={applyRankAsScores}
+                  style={{
+                    padding: '4px 12px', borderRadius: 6, fontSize: 13, fontWeight: 600,
+                    cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+                    border: '1.5px solid var(--action-primary)',
+                    background: 'var(--action-primary)', color: '#fff',
+                    transition: 'all 0.15s',
+                  }}
+                >Update scores</button>
+              )}
+            </>
+          )}
         </div>
-      )}
+
+        {/* Right: size + view toggles */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
+          {/* Triage size toggle */}
+          {view === 'triage' && (
+            <div style={{
+              display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
+              border: '1px solid var(--border-default)', padding: 2, gap: 2, flexShrink: 0,
+            }}>
+              {([{ value: 'S', label: 'S' }, { value: 'L', label: 'L' }] as { value: 'S' | 'L'; label: string }[]).map(({ value, label }) => (
+                <button key={value} onClick={() => setTriageSize(value)} style={{
+                  padding: '3px 10px', borderRadius: 5, border: 'none', fontSize: 13, fontWeight: 600,
+                  cursor: 'pointer', fontFamily: 'inherit',
+                  background: triageSize === value ? 'var(--toggle-selected)' : 'transparent',
+                  color: triageSize === value ? '#fff' : 'var(--text-secondary)',
+                  transition: 'background 0.12s, color 0.12s',
+                }}>{label}</button>
+              ))}
+            </div>
+          )}
+          {/* Grid size toggle */}
+          {view === 'grid' && gridSubView === 'grid' && (
+            <div style={{
+              display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
+              border: '1px solid var(--border-default)', padding: 2, gap: 2, flexShrink: 0,
+            }}>
+              {([{ value: 'M', label: 'S' }, { value: 'L', label: 'L' }] as { value: GridSize; label: string }[]).map(({ value, label }) => (
+                <button key={value} onClick={() => setGridSize(value)} style={{
+                  padding: '3px 10px', borderRadius: 5, border: 'none', fontSize: 13, fontWeight: 600,
+                  cursor: 'pointer', fontFamily: 'inherit',
+                  background: gridSize === value ? 'var(--toggle-selected)' : 'transparent',
+                  color: gridSize === value ? '#fff' : 'var(--text-secondary)',
+                  transition: 'background 0.12s, color 0.12s',
+                }}>{label}</button>
+              ))}
+            </div>
+          )}
+          {/* Grid/list toggle */}
+          {view === 'grid' && (
+            <div style={{
+              display: 'flex', background: 'var(--surface-0)', borderRadius: 7,
+              border: '1px solid var(--border-default)', padding: 2, gap: 2, flexShrink: 0,
+            }}>
+              <button onClick={() => setGridSubView('grid')} title="Thumbnail grid" style={{
+                padding: '4px 9px', borderRadius: 5, border: 'none', cursor: 'pointer',
+                background: gridSubView === 'grid' ? 'var(--toggle-selected)' : 'transparent',
+                color: gridSubView === 'grid' ? '#fff' : 'var(--text-secondary)',
+                display: 'flex', alignItems: 'center',
+                transition: 'background 0.12s, color 0.12s',
+              }}>
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+                  <rect x="1" y="1" width="6" height="6" rx="1"/>
+                  <rect x="9" y="1" width="6" height="6" rx="1"/>
+                  <rect x="1" y="9" width="6" height="6" rx="1"/>
+                  <rect x="9" y="9" width="6" height="6" rx="1"/>
+                </svg>
+              </button>
+              <button onClick={() => setGridSubView('list')} title="Ranked list" style={{
+                padding: '4px 9px', borderRadius: 5, border: 'none', cursor: 'pointer',
+                background: gridSubView === 'list' ? 'var(--toggle-selected)' : 'transparent',
+                color: gridSubView === 'list' ? '#fff' : 'var(--text-secondary)',
+                display: 'flex', alignItems: 'center',
+                transition: 'background 0.12s, color 0.12s',
+              }}>
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
+                  <rect x="1" y="2" width="14" height="2" rx="1"/>
+                  <rect x="1" y="7" width="14" height="2" rx="1"/>
+                  <rect x="1" y="12" width="14" height="2" rx="1"/>
+                </svg>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* ── Content ─────────────────────────────────────────────────────────── */}
       <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
@@ -1918,16 +1984,6 @@ export default function JudgingClient({
                 const colWidth = gridSize === 'L' ? 300 : gridSize === 'M' ? 220 : 155
                 return (
                   <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-                    {/* Warning banner if scores already exist */}
-                    {hasScores && (
-                      <div style={{
-                        padding: '8px 16px', fontSize: 13,
-                        background: 'var(--status-warning-bg)', color: 'var(--status-warning-text)',
-                        borderBottom: '1px solid var(--border-default)', flexShrink: 0,
-                      }}>
-                        ⚠ Existing scores will be replaced when you apply this ranking.
-                      </div>
-                    )}
                     {/* Instruction bar */}
                     <div style={{
                       padding: '8px 24px', fontSize: 13, color: 'var(--text-secondary)',
@@ -1937,7 +1993,7 @@ export default function JudgingClient({
                       <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" style={{ opacity: 0.5, flexShrink: 0 }}>
                         <path d="M6 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm0 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-1 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm7-13a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-1 7a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm1 6a1 1 0 1 1-2 0 1 1 0 0 1 2 0z"/>
                       </svg>
-                      Drag to order best → worst. Scores will be distributed across your {scoreMin}–{scoreMax} range.
+                      Drag to arrange images in your preferred order. Order is saved automatically.
                     </div>
                     {/* Sortable grid */}
                     <div style={{ flex: 1, overflow: 'auto', padding: '20px 24px' }}>
@@ -1990,36 +2046,6 @@ export default function JudgingClient({
                           })() : null}
                         </DragOverlay>
                       </DndContext>
-                    </div>
-                    {/* Sticky footer */}
-                    <div style={{
-                      padding: '12px 24px', borderTop: '1px solid var(--border-default)',
-                      background: 'var(--surface-1)', display: 'flex', alignItems: 'center',
-                      gap: 10, flexShrink: 0,
-                    }}>
-                      <button
-                        onClick={applyRankAsScores}
-                        style={{
-                          padding: '8px 20px', borderRadius: 8, fontSize: 14, fontWeight: 600,
-                          border: 'none', background: 'var(--action-primary)', color: '#fff',
-                          cursor: 'pointer', fontFamily: 'inherit',
-                        }}
-                      >
-                        Apply ranking as scores →
-                      </button>
-                      <button
-                        onClick={() => setRankMode(false)}
-                        style={{
-                          padding: '8px 16px', borderRadius: 8, fontSize: 14,
-                          border: '1px solid var(--border-default)', background: 'transparent',
-                          color: 'var(--text-secondary)', cursor: 'pointer', fontFamily: 'inherit',
-                        }}
-                      >
-                        Cancel
-                      </button>
-                      <span style={{ fontSize: 13, color: 'var(--text-secondary)', marginLeft: 4 }}>
-                        {rankSubs.length} image{rankSubs.length !== 1 ? 's' : ''} · drag to reorder
-                      </span>
                     </div>
                   </div>
                 )
@@ -2214,7 +2240,7 @@ export default function JudgingClient({
               <UnsortedPool
                 items={sortPartitions.unsorted} localScores={localScores}
                 submissions={submissions} scoreMin={scoreMin} scoreMax={scoreMax}
-                rankMap={liveRankMap} dqMap={dqMap}
+                rankMap={liveRankMap} dqMap={dqMap} cardSize={triageSize}
               />
 
               {/* Bucket columns — fill remaining viewport height */}
@@ -2234,7 +2260,7 @@ export default function JudgingClient({
                       switchToScoreView('single')
                     }}
                     onReturn={id => setBucketMap(prev => ({ ...prev, [id]: null }))}
-                    rankMap={liveRankMap} dqMap={dqMap}
+                    rankMap={liveRankMap} dqMap={dqMap} cardSize={triageSize}
                   />
                 ))}
               </div>
@@ -2470,31 +2496,16 @@ function ScorePanel({
             {localScore?.saved  && <span style={{ fontSize: 11, color: 'var(--status-success-text)' }}>saved ✓</span>}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 3 }}>
-            <HoverScoreInput
-              score={score}
-              scoreMin={scoreMin}
-              scoreMax={scoreMax}
-              defaultScore={Math.round((scoreMin + scoreMax) / 2)}
-              fontSize={44}
-              onScoreChange={n => onScoreChange(submissionId, n)}
-            />
-            <span style={{ fontSize: 16, color: 'var(--text-secondary)', marginLeft: 6 }}>/{scoreMax}</span>
-          </div>
-          <span style={{ flex: 1 }} />
-          <button
-            onClick={() => onFlagChange(submissionId, !localScore?.flagged)}
-            title="Flag for review"
-            style={{
-              background: localScore?.flagged ? localFlagBg : 'transparent',
-              border: localScore?.flagged ? `2px solid ${localFlagBorder}` : '1px solid var(--border-default)',
-              borderRadius: 6, width: 34, height: 34, fontSize: 16, lineHeight: 1,
-              color: localScore?.flagged ? localFlagColor : 'var(--text-secondary)',
-              cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >⚑</button>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 3, marginBottom: 10 }}>
+          <HoverScoreInput
+            score={score}
+            scoreMin={scoreMin}
+            scoreMax={scoreMax}
+            defaultScore={Math.round((scoreMin + scoreMax) / 2)}
+            fontSize={44}
+            onScoreChange={n => onScoreChange(submissionId, n)}
+          />
+          <span style={{ fontSize: 16, color: 'var(--text-secondary)', marginLeft: 6 }}>/{scoreMax}</span>
         </div>
 
         {/* Number buttons for small ranges */}
