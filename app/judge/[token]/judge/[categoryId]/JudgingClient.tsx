@@ -514,6 +514,7 @@ export default function JudgingClient({
   // Rank mode — drag-to-order the thumbnail grid, then apply as scores
   const [rankMode,      setRankMode]      = useState(false)
   const [rankOrder,     setRankOrder]     = useState<string[]>([])
+  const [hasReordered,  setHasReordered]  = useState(false)
   const [rankActiveDnd, setRankActiveDnd] = useState<string | null>(null)
 
   // Grid ordering mode: 'drag' = drag & drop (rank mode), 'score' = sort by score
@@ -557,12 +558,13 @@ export default function JudgingClient({
   }
 
   function enterRankMode() {
-    // Start rank order from the current display order filtered to the active filters
-    const base = filtered.filter(() => true) // already computed below, but filtered is derived — use displayOrder filtered
-    const orderedIds = displayOrder.filter(id => filtered.some(s => s.id === id))
-    // also include any filtered items not yet in displayOrder
-    for (const s of filtered) { if (!orderedIds.includes(s.id)) orderedIds.push(s.id) }
-    setRankOrder(orderedIds)
+    // Build initial order: scored images sorted by score descending, then unscored.
+    // This ensures the view makes sense on re-entry and avoids a spurious "Update scores" prompt.
+    const scored   = filtered.filter(s => (localScores[s.id]?.score ?? null) !== null)
+      .sort((a, b) => (localScores[b.id]?.score ?? 0) - (localScores[a.id]?.score ?? 0))
+    const unscored = filtered.filter(s => (localScores[s.id]?.score ?? null) === null)
+    setRankOrder([...scored.map(s => s.id), ...unscored.map(s => s.id)])
+    setHasReordered(false)
     setRankMode(true)
   }
 
@@ -710,8 +712,9 @@ export default function JudgingClient({
   const scoredCount = submissions.filter(s => localScores[s.id]?.score !== null).length
   const pct         = submissions.length > 0 ? (scoredCount / submissions.length) * 100 : 0
 
-  // Show "Update scores" button in D&D mode when any unscored image is ranked ahead of a scored one
-  const showUpdateScores = rankMode && gridOrderMode === 'drag' && rankOrder.some((id, i) =>
+  // Show "Update scores" only after the judge has manually dragged something AND
+  // an unscored image is ranked ahead of a scored one.
+  const showUpdateScores = rankMode && gridOrderMode === 'drag' && hasReordered && rankOrder.some((id, i) =>
     (localScores[id]?.score ?? null) === null &&
     rankOrder.slice(i + 1).some(j => (localScores[j]?.score ?? null) !== null)
   )
@@ -2054,6 +2057,7 @@ export default function JudgingClient({
                           const { active, over } = e
                           setRankActiveDnd(null)
                           if (!over || active.id === over.id) return
+                          setHasReordered(true)
                           const activeId = active.id as string
                           setRankOrder(prev => {
                             const oldIdx = prev.indexOf(activeId)
@@ -2788,18 +2792,22 @@ function RankModeCard({
   isDragging: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: sub.id })
+  const [hovered, setHovered] = useState(false)
 
   return (
     <div
       ref={setNodeRef}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       style={{
         borderRadius: 10, overflow: 'hidden',
-        border: '2px solid var(--border-default)',
+        border: `2px solid ${hovered ? 'var(--border-strong)' : 'var(--border-default)'}`,
         background: 'var(--surface-2)',
         opacity: isDragging ? 0 : 1,
         transform: transform ? `translate3d(${transform.x}px,${transform.y}px,0) scale(${transform.scaleX ?? 1},${transform.scaleY ?? 1})` : undefined,
-        transition,
+        transition: `${transition ?? ''}, border-color 0.12s`,
         userSelect: 'none',
+        boxShadow: hovered ? '0 4px 12px rgba(0,0,0,0.12)' : 'none',
       }}
     >
       {/* Drag handle = image area */}
