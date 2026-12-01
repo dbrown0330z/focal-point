@@ -712,12 +712,22 @@ export default function JudgingClient({
   const scoredCount = submissions.filter(s => localScores[s.id]?.score !== null).length
   const pct         = submissions.length > 0 ? (scoredCount / submissions.length) * 100 : 0
 
-  // Show "Update scores" only after the judge has manually dragged something AND
-  // an unscored image is ranked ahead of a scored one.
-  const showUpdateScores = rankMode && gridOrderMode === 'drag' && hasReordered && rankOrder.some((id, i) =>
-    (localScores[id]?.score ?? null) === null &&
-    rankOrder.slice(i + 1).some(j => (localScores[j]?.score ?? null) !== null)
-  )
+  // Show "Update scores" after a drag whenever the rank order is inconsistent
+  // with the current scores: a lower-scored image ranked above a higher-scored one,
+  // or an unscored image ranked above any scored image.
+  const showUpdateScores = rankMode && gridOrderMode === 'drag' && hasReordered && (() => {
+    let lastScore = Infinity
+    for (const id of rankOrder) {
+      const s = localScores[id]?.score ?? null
+      if (s !== null) {
+        if (s > lastScore) return true  // higher score appearing below a lower one
+        lastScore = s
+      } else if (lastScore < Infinity) {
+        return true  // unscored image ranked below at least one scored image
+      }
+    }
+    return false
+  })()
 
   // 4 equidistant quick-score values
   const quickScores = [
