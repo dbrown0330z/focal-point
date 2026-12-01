@@ -282,9 +282,44 @@ export default function JudgeGuideModal() {
               padding:     '16px 28px',
               borderTop:   '1px solid var(--border-subtle)',
               display:     'flex',
-              justifyContent:'flex-end',
+              justifyContent:'space-between',
+              alignItems:  'center',
               flexShrink:  0,
+              gap:         12,
             }}>
+              <button
+                onClick={() => {
+                  const text = SECTIONS.map(s =>
+                    `Step ${s.step} — ${s.title}\n\n` +
+                    s.body.join('\n\n') +
+                    (s.tips.length > 0 ? '\n\nTips:\n' + s.tips.map(t => `• ${t}`).join('\n') : '')
+                  ).join('\n\n---\n\n')
+                  const blob = new Blob([`How judging works\n${'='.repeat(40)}\n\n${text}`], { type: 'text/plain' })
+                  const url  = URL.createObjectURL(blob)
+                  const a    = document.createElement('a')
+                  a.href = url; a.download = 'judging-guide.txt'; a.click()
+                  URL.revokeObjectURL(url)
+                }}
+                style={{
+                  padding:     '9px 16px',
+                  borderRadius: 8,
+                  border:      '1px solid var(--border-default)',
+                  background:  'transparent',
+                  color:       'var(--text-secondary)',
+                  fontSize:    13,
+                  fontWeight:  500,
+                  cursor:      'pointer',
+                  fontFamily:  'inherit',
+                  display:     'flex',
+                  alignItems:  'center',
+                  gap:         6,
+                }}
+              >
+                <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M8 2v9M4 7l4 4 4-4"/><rect x="2" y="12" width="12" height="2" rx="1"/>
+                </svg>
+                Download guide
+              </button>
               <button
                 onClick={() => setOpen(false)}
                 style={{
@@ -299,7 +334,7 @@ export default function JudgeGuideModal() {
                   fontFamily:  'inherit',
                 }}
               >
-                Got it, let's judge
+                Got it, let&apos;s judge
               </button>
             </div>
           </div>

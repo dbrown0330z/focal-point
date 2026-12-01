@@ -136,7 +136,7 @@ export default function CategoryCard({
                 textOverflow:  'ellipsis',
                 whiteSpace:    'nowrap',
               }}>
-                {name}
+                {name}{total > 0 && <span style={{ fontWeight: 400, color: 'var(--text-secondary)', marginLeft: 4 }}>({total})</span>}
               </h3>
               <StatusBadge status={status} />
             </div>

@@ -38,7 +38,7 @@ export default async function JudgeLayout({
       }}
     >
       <JudgeTopbar
-        clubName={club?.club_name ?? 'Focal Point'}
+        clubName={club?.club_name ?? ''}
         judgeName={judgeToken?.judge_name ?? null}
         competitionTitle={competition?.title ?? null}
       />
