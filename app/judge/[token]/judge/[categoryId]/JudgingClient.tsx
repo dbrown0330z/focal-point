@@ -2004,11 +2004,23 @@ export default function JudgingClient({
                           const { active, over } = e
                           setRankActiveDnd(null)
                           if (!over || active.id === over.id) return
+                          const activeId = active.id as string
                           setRankOrder(prev => {
-                            const oldIdx = prev.indexOf(active.id as string)
+                            const oldIdx = prev.indexOf(activeId)
                             const newIdx = prev.indexOf(over.id as string)
                             if (oldIdx === -1 || newIdx === -1) return prev
-                            return arrayMove(prev, oldIdx, newIdx)
+                            const next = arrayMove(prev, oldIdx, newIdx)
+                            // If the dragged image is unscored and the image immediately
+                            // below it in the new order is scored, assign that score.
+                            const movedScore = localScores[activeId]?.score ?? null
+                            if (movedScore === null) {
+                              const belowId    = next[newIdx + 1]
+                              const belowScore = belowId ? (localScores[belowId]?.score ?? null) : null
+                              if (belowScore !== null) {
+                                setTimeout(() => handleScoreChange(activeId, belowScore), 0)
+                              }
+                            }
+                            return next
                           })
                         }}
                       >
@@ -2023,9 +2035,7 @@ export default function JudgingClient({
                                 key={sub.id}
                                 sub={sub}
                                 position={idx + 1}
-                                total={rankSubs.length}
-                                scoreMin={scoreMin}
-                                scoreMax={scoreMax}
+                                localScore={localScores[sub.id]}
                                 panelBg={panelBg}
                                 isDragging={rankActiveDnd === sub.id}
                               />
@@ -2719,20 +2729,15 @@ function ExifGrid({ exifData }: { exifData: Record<string, unknown> }) {
 // ─── RankRow (sortable, used in score-order list) ──────────────────────────────
 // ── RankModeCard: sortable thumbnail card used in drag-to-rank mode ───────────
 function RankModeCard({
-  sub, position, total, scoreMin, scoreMax, panelBg, isDragging,
+  sub, position, localScore, panelBg, isDragging,
 }: {
-  sub:      SubmissionForJudge
-  position: number
-  total:    number
-  scoreMin: number
-  scoreMax: number
-  panelBg:  string
+  sub:        SubmissionForJudge
+  position:   number
+  localScore: LocalScore
+  panelBg:    string
   isDragging: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: sub.id })
-  const previewScore = total === 1
-    ? scoreMax
-    : Math.round((scoreMax - ((scoreMax - scoreMin) * (position - 1) / (total - 1))) * 2) / 2
 
   return (
     <div
@@ -2762,13 +2767,15 @@ function RankModeCard({
           fontSize: 12, fontWeight: 700, borderRadius: 3, padding: '2px 7px',
           fontVariantNumeric: 'tabular-nums',
         }}>#{position}</span>
-        {/* Preview score badge */}
-        <span style={{
-          position: 'absolute', top: 5, right: 5,
-          background: 'var(--action-primary)', color: '#fff',
-          fontSize: 12, fontWeight: 700, borderRadius: 3, padding: '2px 7px',
-          opacity: 0.88,
-        }}>{previewScore}</span>
+        {/* Actual score badge — only shown if a score has been set */}
+        {localScore.score !== null && (
+          <span style={{
+            position: 'absolute', top: 5, right: 5,
+            background: 'rgba(0,0,0,0.65)', color: '#fff',
+            fontSize: 12, fontWeight: 700, borderRadius: 3, padding: '2px 7px',
+            fontVariantNumeric: 'tabular-nums',
+          }}>{localScore.score}</span>
+        )}
       </div>
       <div style={{ padding: '8px 12px', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
         {sub.imageTitle}
