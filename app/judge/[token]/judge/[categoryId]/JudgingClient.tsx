@@ -1839,7 +1839,7 @@ export default function JudgingClient({
                             ) : (
                               <button
                                 onClick={() => { setDqModalId(currentSub?.id ?? null); setDqReason('') }}
-                                style={{ background: 'none', border: 'none', padding: 0, fontSize: 14, color: 'var(--text-tertiary)', cursor: 'pointer', fontFamily: 'inherit' }}
+                                style={{ background: 'none', border: 'none', padding: 0, fontSize: 14, color: 'var(--status-error)', cursor: 'pointer', fontFamily: 'inherit', opacity: 0.75 }}
                               >Disqualify this image…</button>
                             )}
                           </div>
@@ -1851,36 +1851,86 @@ export default function JudgingClient({
 
                 {/* Filmstrip */}
                 {!zoom && (
-                  <div ref={filmstripRef} style={{
-                    height: 84, flexShrink: 0,
-                    display: 'flex', gap: 6, overflowX: 'auto',
-                    padding: '8px 12px',
+                  <div style={{
+                    position: 'relative', flexShrink: 0,
                     background: 'var(--surface-2)', borderTop: '1px solid var(--border-default)',
-                    scrollbarWidth: 'none',
                   }}>
-                    {filtered.map((sub, i) => {
-                      const ls      = localScores[sub.id]
-                      const active  = i === currentIdx
-                      const flagged = ls?.flagged
-                      return (
-                        <button key={sub.id} onClick={() => setCurrentIdx(i)} style={{
-                          flexShrink: 0, width: 64, height: 64, borderRadius: 6, overflow: 'hidden',
-                          border: `2px solid ${active ? 'var(--action-primary)' : flagged ? flagColor : 'transparent'}`,
-                          padding: 0, cursor: 'pointer', position: 'relative',
-                          background: panelBg, outline: 'none',
-                        }}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img src={sub.thumbUrl} alt={sub.imageTitle} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                          {ls?.score !== null && (
-                            <div style={{
-                              position: 'absolute', bottom: 2, right: 2,
-                              background: 'rgba(0,0,0,0.60)', color: '#fff', fontSize: 12, fontWeight: 700,
-                              borderRadius: 3, padding: '1px 4px', lineHeight: 1.4,
-                            }}>{ls.score}</div>
-                          )}
-                        </button>
-                      )
-                    })}
+                    {/* Scrollable thumbnail strip */}
+                    <div ref={filmstripRef} style={{
+                      height: 84,
+                      display: 'flex', gap: 6, overflowX: 'auto',
+                      padding: '8px 12px',
+                      paddingRight: 148,
+                      scrollbarWidth: 'none',
+                    }}>
+                      {filtered.map((sub, i) => {
+                        const ls      = localScores[sub.id]
+                        const active  = i === currentIdx
+                        const flagged = ls?.flagged
+                        return (
+                          <button key={sub.id} onClick={() => setCurrentIdx(i)} style={{
+                            flexShrink: 0, width: 64, height: 64, borderRadius: 6, overflow: 'hidden',
+                            border: `2px solid ${active ? 'var(--action-primary)' : flagged ? flagColor : 'transparent'}`,
+                            padding: 0, cursor: 'pointer', position: 'relative',
+                            background: panelBg, outline: 'none',
+                          }}>
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={sub.thumbUrl} alt={sub.imageTitle} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                            {ls?.score !== null && (
+                              <div style={{
+                                position: 'absolute', bottom: 2, right: 2,
+                                background: 'rgba(0,0,0,0.60)', color: '#fff', fontSize: 12, fontWeight: 700,
+                                borderRadius: 3, padding: '1px 4px', lineHeight: 1.4,
+                              }}>{ls.score}</div>
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    {/* Sort dropdown — fixed to the right edge, sits above the scrolling strip */}
+                    <div style={{
+                      position: 'absolute', top: 0, right: 0, bottom: 0,
+                      display: 'flex', alignItems: 'center', gap: 6,
+                      padding: '0 12px',
+                      background: 'linear-gradient(to right, transparent 0%, var(--surface-2) 28px)',
+                      pointerEvents: 'none',
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, pointerEvents: 'auto' }}>
+                        <div style={{ position: 'relative', display: 'inline-block' }}>
+                          <select
+                            value={listSort}
+                            onChange={e => { setListSort(e.target.value as typeof listSort); setSortStale(true) }}
+                            style={{
+                              appearance: 'none', WebkitAppearance: 'none',
+                              padding: '4px 22px 4px 8px', borderRadius: 6, fontSize: 12,
+                              border: '1px solid var(--border-default)',
+                              background: 'var(--surface-2)', color: 'var(--text-secondary)',
+                              cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
+                            }}
+                          >
+                            <option value="score-desc">Score ↓</option>
+                            <option value="score-asc">Score ↑</option>
+                            <option value="name-asc">Name A–Z</option>
+                            <option value="name-desc">Name Z–A</option>
+                          </select>
+                          <span style={{
+                            position: 'absolute', right: 5, top: '50%', transform: 'translateY(-50%)',
+                            pointerEvents: 'none', color: 'var(--text-tertiary)', fontSize: 10, lineHeight: 1,
+                          }}>▾</span>
+                        </div>
+                        {sortStale && (
+                          <button
+                            onClick={() => applySort()}
+                            style={{
+                              padding: '4px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600,
+                              cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap',
+                              border: '1.5px solid var(--action-primary)',
+                              background: 'var(--action-primary)', color: '#fff',
+                            }}
+                          >Sort ↕</button>
+                        )}
+                      </div>
+                    </div>
                   </div>
                 )}
               </>
