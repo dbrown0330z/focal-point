@@ -2248,8 +2248,8 @@ export default function JudgingClient({
                               step={allowHalfPoints ? 0.5 : 1}
                               value={ls?.score ?? Math.round((scoreMin + scoreMax) / 2)}
                               onChange={e => handleScoreChange(sub.id, Number(e.target.value))}
-                              className="judge-slider"
-                              style={{ flex: 1, cursor: 'pointer', opacity: ls?.score === null ? 0.4 : 1 }}
+                              className={`judge-slider${ls?.score === null ? ' judge-slider-dim' : ''}`}
+                              style={{ flex: 1, cursor: 'pointer', '--slider-fill': ls?.score !== null ? `${((ls.score - scoreMin) / (scoreMax - scoreMin)) * 100}%` : '0%' } as React.CSSProperties}
                             />
                             <HoverScoreInput
                               score={ls?.score ?? null}
@@ -2288,12 +2288,11 @@ export default function JudgingClient({
                             ))}
                           </div>
 
-                          {(ls?.saving || ls?.saved) && (
-                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
-                              {ls?.saving && <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Saving…</span>}
-                              {ls?.saved  && <span style={{ fontSize: 11, color: 'var(--status-success-text)' }}>Saved ✓</span>}
-                            </div>
-                          )}
+                          {/* Fixed-height row so card never jumps when saving state changes */}
+                          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4, height: 15 }}>
+                            {ls?.saving && <span style={{ fontSize: 11, lineHeight: '15px', color: 'var(--text-secondary)' }}>Saving…</span>}
+                            {ls?.saved  && <span style={{ fontSize: 11, lineHeight: '15px', color: 'var(--status-success-text)' }}>Saved ✓</span>}
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -2618,7 +2617,7 @@ function ScorePanel({
           value={score ?? Math.round((scoreMin + scoreMax) / 2)}
           onChange={e => onScoreChange(submissionId, Number(e.target.value))}
           className="judge-slider"
-          style={{ width: '100%', marginBottom: 10, opacity: score === null ? 0.45 : 1 }}
+          style={{ width: '100%', marginBottom: 10, '--slider-fill': score !== null ? `${((score - scoreMin) / (scoreMax - scoreMin)) * 100}%` : '0%' } as React.CSSProperties}
         />
 
         {/* Number buttons for small ranges */}

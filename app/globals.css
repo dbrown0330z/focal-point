@@ -184,10 +184,28 @@
   -webkit-appearance: none;
   appearance: none;
   height: 3px;
-  background: var(--border-default);
+  /* Left-of-thumb fill driven by --slider-fill CSS variable (set inline per-element) */
+  background: linear-gradient(
+    to right,
+    var(--action-primary) 0%,
+    var(--action-primary) var(--slider-fill, 0%),
+    var(--border-default) var(--slider-fill, 0%),
+    var(--border-default) 100%
+  );
   border-radius: 2px;
   outline: none;
   cursor: pointer;
+}
+/* Firefox track + left-side progress fill */
+.judge-slider::-moz-range-track {
+  background: var(--border-default);
+  height: 3px;
+  border-radius: 2px;
+}
+.judge-slider::-moz-range-progress {
+  background: var(--action-primary);
+  height: 3px;
+  border-radius: 2px;
 }
 .judge-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -208,6 +226,14 @@
   cursor: pointer;
   border: 2px solid var(--surface-2);
   box-shadow: 0 1px 4px rgba(0,0,0,0.20);
+}
+/* Dimmed state for unscored slider — brightens fully on hover */
+.judge-slider-dim {
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+.judge-slider-dim:hover {
+  opacity: 1;
 }
 
 /* ─── Animations ─────────────────────────────────────────────────────────────── */
