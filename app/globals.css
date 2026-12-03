@@ -42,6 +42,20 @@
   --status-success:      #2E7D32;
   --status-success-bg:   #EDFAF0;
   --status-success-text: #174A1A;
+
+  /* Judgment rating buckets (judge portal triage) */
+  --judgment-strong:        #0F6E56;
+  --judgment-strong-bg:     rgba(15,110,86,0.12);
+  --judgment-strong-border: rgba(15,110,86,0.55);
+  --judgment-maybe:         #854F0B;
+  --judgment-maybe-bg:      rgba(133,79,11,0.12);
+  --judgment-maybe-border:  rgba(133,79,11,0.55);
+  --judgment-weak:          #A32D2D;
+  --judgment-weak-bg:       rgba(163,45,45,0.12);
+  --judgment-weak-border:   rgba(163,45,45,0.55);
+  --judgment-flag:          #5B21B6;
+  --judgment-flag-bg:       rgba(91,33,182,0.12);
+  --judgment-flag-border:   rgba(91,33,182,0.55);
 }
 
 /* Dark Mode — toggled by .dark class on <html> via ThemeProvider */

@@ -122,7 +122,7 @@ type LocalScore = {
 
 // ─── DraggableCard (triage mode) ──────────────────────────────────────────────
 function DraggableCard({
-  sub, localScore, bucketId, scoreMin, scoreMax, isDragOverlay, onView, onReturn, rank, isDQ, cardSize = 'L',
+  sub, localScore, bucketId, scoreMin, scoreMax, isDragOverlay, onView, onReturn, rank, isDQ, cardSize = 'L', showBadge = true,
 }: {
   sub:            SubmissionForJudge
   localScore:     LocalScore
@@ -135,6 +135,7 @@ function DraggableCard({
   rank?:          number
   isDQ?:          boolean
   cardSize?:      'S' | 'L'
+  showBadge?:     boolean
 }) {
   const { theme: cardTheme } = useTheme()
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: sub.id })
@@ -175,14 +176,16 @@ function DraggableCard({
           style={{ width: sz, height: sz, objectFit: 'cover', borderRadius: 6, display: 'block', pointerEvents: 'none' }}
         />
         {/* Entry number badge */}
-        <span style={{
-          position: 'absolute', top: 3, left: 3,
-          background: 'rgba(0,0,0,0.60)', color: '#fff',
-          fontSize: 12, fontWeight: 700, borderRadius: 3,
-          padding: '1px 5px', lineHeight: 1.5, pointerEvents: 'none',
-        }}>
-          #{rank ?? sub.entryNumber}
-        </span>
+        {showBadge && (
+          <span style={{
+            position: 'absolute', top: 3, left: 3,
+            background: 'rgba(0,0,0,0.60)', color: '#fff',
+            fontSize: 12, fontWeight: 700, borderRadius: 3,
+            padding: '1px 5px', lineHeight: 1.5, pointerEvents: 'none',
+          }}>
+            #{rank ?? sub.entryNumber}
+          </span>
+        )}
         {/* Flag badge */}
         {localScore.flagged && (
           <span style={{
@@ -424,6 +427,7 @@ function UnsortedPool({
                 key={id} sub={sub} localScore={localScores[id]}
                 bucketId={null} scoreMin={scoreMin} scoreMax={scoreMax}
                 rank={rankMap[id]} isDQ={!!dqMap[id]} cardSize={cardSize}
+                showBadge={false}
               />
             )
           })}
@@ -2122,6 +2126,7 @@ export default function JudgingClient({
                                 localScore={localScores[sub.id]}
                                 panelBg={panelBg}
                                 isDragging={rankActiveDnd === sub.id}
+                                bucketId={bucketMap[sub.id] ?? null}
                                 onView={() => {
                                   const fIdx = filtered.findIndex(s => s.id === sub.id)
                                   switchToScoreView('single', fIdx >= 0 ? fIdx : 0)
@@ -2816,7 +2821,7 @@ function ExifGrid({ exifData }: { exifData: Record<string, unknown> }) {
 // ─── RankRow (sortable, used in score-order list) ──────────────────────────────
 // ── RankModeCard: sortable thumbnail card used in drag-to-rank mode ───────────
 function RankModeCard({
-  sub, position, localScore, panelBg, isDragging, onView,
+  sub, position, localScore, panelBg, isDragging, onView, bucketId,
 }: {
   sub:        SubmissionForJudge
   position:   number
@@ -2824,9 +2829,16 @@ function RankModeCard({
   panelBg:    string
   isDragging: boolean
   onView?:    () => void
+  bucketId?:  BucketId | null
 }) {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: sub.id })
+  const { theme: cardTheme } = useTheme()
   const [hovered, setHovered] = useState(false)
+  const rawBucket = bucketId ? (SORT_BUCKETS.find(b => b.id === bucketId) ?? null) : null
+  const assignedBucket = rawBucket ? themedBucket(rawBucket, cardTheme) : null
+  const borderColor = assignedBucket
+    ? assignedBucket.border
+    : hovered ? 'var(--border-strong)' : 'var(--border-default)'
 
   return (
     <div
@@ -2835,7 +2847,7 @@ function RankModeCard({
       onMouseLeave={() => setHovered(false)}
       style={{
         borderRadius: 10, overflow: 'hidden',
-        border: `2px solid ${hovered ? 'var(--border-strong)' : 'var(--border-default)'}`,
+        border: `2px solid ${borderColor}`,
         background: 'var(--surface-2)',
         opacity: isDragging ? 0 : 1,
         transform: transform ? `translate3d(${transform.x}px,${transform.y}px,0) scale(${transform.scaleX ?? 1},${transform.scaleY ?? 1})` : undefined,
