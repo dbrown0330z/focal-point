@@ -178,6 +178,38 @@
   --font-mono:    var(--font-code);
 }
 
+/* ─── Judge Portal Slider ───────────────────────────────────────────────────── */
+/* Thin track with a full-size circular grab handle */
+.judge-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 3px;
+  background: var(--border-default);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+.judge-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--action-primary);
+  cursor: pointer;
+  border: 2px solid var(--surface-2);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.20);
+  margin-top: -8px;
+}
+.judge-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--action-primary);
+  cursor: pointer;
+  border: 2px solid var(--surface-2);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.20);
+}
+
 /* ─── Animations ─────────────────────────────────────────────────────────────── */
 
 @keyframes scaleIn {

@@ -2218,81 +2218,82 @@ export default function JudgingClient({
                         )}
                       </div>
 
-                      <div style={{ padding: '10px 14px 14px' }}>
-                        <p style={{
-                          fontFamily: 'var(--font-primary)',
-                          fontSize: 14, fontWeight: 600, color: 'var(--text-primary)',
-                          margin: '0 0 10px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                        }}>{sub.imageTitle}</p>
-
-                        <div onClick={e => e.stopPropagation()}>
-                          {ls?.score === null ? (
-                            /* Unscored — show quick-pick buttons; no misleading slider position */
-                            <div style={{ marginBottom: 8 }}>
-                              <p style={{
-                                fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)',
-                                textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 5px',
-                              }}>Score</p>
-                              <div style={{ display: 'flex', gap: 4 }}>
-                                {quickScores.map(qs => (
-                                  <button key={qs} onClick={() => handleScoreChange(sub.id, qs)} style={{
-                                    flex: 1, padding: '5px 0', borderRadius: 6, fontSize: 13, fontWeight: 600,
-                                    border: '1.5px solid var(--border-default)',
-                                    background: 'transparent', color: 'var(--text-secondary)',
-                                    cursor: 'pointer', fontFamily: 'inherit',
-                                    transition: 'background 0.1s, color 0.1s, border-color 0.1s',
-                                  }}
-                                    onMouseEnter={e => {
-                                      const el = e.currentTarget as HTMLButtonElement
-                                      el.style.background = 'var(--action-primary)'
-                                      el.style.color = '#fff'
-                                      el.style.borderColor = 'var(--action-primary)'
-                                    }}
-                                    onMouseLeave={e => {
-                                      const el = e.currentTarget as HTMLButtonElement
-                                      el.style.background = 'transparent'
-                                      el.style.color = 'var(--text-secondary)'
-                                      el.style.borderColor = 'var(--border-default)'
-                                    }}
-                                  >{qs}</button>
-                                ))}
-                              </div>
-                            </div>
-                          ) : (
-                            /* Scored — show slider + editable number */
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                              <input
-                                type="range" min={scoreMin} max={scoreMax}
-                                step={allowHalfPoints ? 0.5 : 1}
-                                value={ls.score}
-                                onChange={e => handleScoreChange(sub.id, Number(e.target.value))}
-                                style={{ flex: 1, accentColor: 'var(--action-primary)', cursor: 'pointer' }}
-                              />
-                              <HoverScoreInput
-                                score={ls.score}
-                                scoreMin={scoreMin}
-                                scoreMax={scoreMax}
-                                defaultScore={ls.score}
-                                fontSize={15}
-                                onScoreChange={n => handleScoreChange(sub.id, n)}
-                              />
-                            </div>
-                          )}
-
-                          {/* Flag + status */}
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <button onClick={() => handleFlagChange(sub.id, !ls?.flagged)} style={{
+                      <div style={{ padding: '10px 14px 12px' }}>
+                        {/* Title row: image name + flag icon */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+                          <p style={{
+                            fontFamily: 'var(--font-primary)',
+                            fontSize: 14, fontWeight: 600, color: 'var(--text-primary)',
+                            margin: 0, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                          }}>{sub.imageTitle}</p>
+                          <button
+                            onClick={e => { e.stopPropagation(); handleFlagChange(sub.id, !ls?.flagged) }}
+                            title={ls?.flagged ? 'Remove flag' : 'Flag for review'}
+                            style={{
                               background: ls?.flagged ? flagBg : 'none',
                               border: `1px solid ${ls?.flagged ? flagBorder : 'var(--border-default)'}`,
-                              borderRadius: 6, padding: '4px 10px', fontSize: 14,
+                              borderRadius: 5, width: 26, height: 26, fontSize: 13, lineHeight: 1,
                               color: ls?.flagged ? flagColor : 'var(--text-secondary)',
-                              cursor: 'pointer', fontWeight: ls?.flagged ? 600 : 400, fontFamily: 'inherit',
-                            }}>⚑ {ls?.flagged ? 'Flagged' : 'Flag'}</button>
-                            <div style={{ marginLeft: 'auto' }}>
-                              {ls?.saving && <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>Saving…</span>}
-                              {ls?.saved  && <span style={{ fontSize: 14, color: 'var(--status-success-text)' }}>Saved ✓</span>}
-                            </div>
+                              cursor: 'pointer', flexShrink: 0,
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            }}
+                          >⚑</button>
+                        </div>
+
+                        <div onClick={e => e.stopPropagation()}>
+                          {/* Slider row — always visible */}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 7 }}>
+                            <input
+                              type="range" min={scoreMin} max={scoreMax}
+                              step={allowHalfPoints ? 0.5 : 1}
+                              value={ls?.score ?? Math.round((scoreMin + scoreMax) / 2)}
+                              onChange={e => handleScoreChange(sub.id, Number(e.target.value))}
+                              className="judge-slider"
+                              style={{ flex: 1, cursor: 'pointer', opacity: ls?.score === null ? 0.4 : 1 }}
+                            />
+                            <HoverScoreInput
+                              score={ls?.score ?? null}
+                              scoreMin={scoreMin}
+                              scoreMax={scoreMax}
+                              defaultScore={Math.round((scoreMin + scoreMax) / 2)}
+                              fontSize={15}
+                              onScoreChange={n => handleScoreChange(sub.id, n)}
+                            />
                           </div>
+
+                          {/* Quick-pick buttons */}
+                          <div style={{ display: 'flex', gap: 4 }}>
+                            {quickScores.map(qs => (
+                              <button key={qs} onClick={() => handleScoreChange(sub.id, qs)} style={{
+                                flex: 1, padding: '5px 0', borderRadius: 6, fontSize: 13, fontWeight: 600,
+                                border: `1.5px solid ${ls?.score === qs ? 'var(--action-primary)' : 'var(--border-default)'}`,
+                                background: ls?.score === qs ? 'var(--action-primary)' : 'transparent',
+                                color: ls?.score === qs ? '#fff' : 'var(--text-secondary)',
+                                cursor: 'pointer', fontFamily: 'inherit',
+                                transition: 'background 0.1s, color 0.1s, border-color 0.1s',
+                              }}
+                                onMouseEnter={e => { if (ls?.score !== qs) {
+                                  const el = e.currentTarget as HTMLButtonElement
+                                  el.style.background = 'var(--action-primary)'
+                                  el.style.color = '#fff'
+                                  el.style.borderColor = 'var(--action-primary)'
+                                }}}
+                                onMouseLeave={e => { if (ls?.score !== qs) {
+                                  const el = e.currentTarget as HTMLButtonElement
+                                  el.style.background = 'transparent'
+                                  el.style.color = 'var(--text-secondary)'
+                                  el.style.borderColor = 'var(--border-default)'
+                                }}}
+                              >{qs}</button>
+                            ))}
+                          </div>
+
+                          {(ls?.saving || ls?.saved) && (
+                            <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 4 }}>
+                              {ls?.saving && <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Saving…</span>}
+                              {ls?.saved  && <span style={{ fontSize: 11, color: 'var(--status-success-text)' }}>Saved ✓</span>}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -2598,7 +2599,7 @@ function ScorePanel({
             {localScore?.saved  && <span style={{ fontSize: 11, color: 'var(--status-success-text)' }}>saved ✓</span>}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'baseline', gap: 3, marginBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 3, marginBottom: 6 }}>
           <HoverScoreInput
             score={score}
             scoreMin={scoreMin}
@@ -2609,6 +2610,16 @@ function ScorePanel({
           />
           <span style={{ fontSize: 16, color: 'var(--text-secondary)', marginLeft: 6 }}>/{scoreMax}</span>
         </div>
+
+        {/* Score slider */}
+        <input
+          type="range" min={scoreMin} max={scoreMax}
+          step={allowHalfPoints ? 0.5 : 1}
+          value={score ?? Math.round((scoreMin + scoreMax) / 2)}
+          onChange={e => onScoreChange(submissionId, Number(e.target.value))}
+          className="judge-slider"
+          style={{ width: '100%', marginBottom: 10, opacity: score === null ? 0.45 : 1 }}
+        />
 
         {/* Number buttons for small ranges */}
         {showNumberButtons && (
