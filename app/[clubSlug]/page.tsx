@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId, getClubContext } from '@/lib/club-context'
 import { redirect } from 'next/navigation'
+import { ensureProfile } from '@/lib/ensure-profile'
 import MemberNav from '@/components/layout/MemberNav'
 import GuestNav from '@/components/layout/GuestNav'
 import GuestWelcomeBlock from '@/components/home/GuestWelcomeBlock'
@@ -68,7 +69,7 @@ export default async function ClubHomePage({
   // Auth is already verified above via supabase.auth.getUser().
   const admin = createServiceClient()
 
-  const [{ data: membership }, { data: profile }, { data: clubSettings }, { data: club }, { count: pendingCount }, { count: publishedPostsCount }] = await Promise.all([
+  const [{ data: membership }, { data: profileRow }, { data: clubSettings }, { data: club }, { count: pendingCount }, { count: publishedPostsCount }] = await Promise.all([
     admin
       .from('club_memberships')
       .select('role, membership_status')
@@ -102,7 +103,13 @@ export default async function ClubHomePage({
       .not('published_at', 'is', null),
   ])
 
-  if (!profile || !membership) redirect(`/${clubSlug}/login`)
+  if (!membership) redirect(`/${clubSlug}/login`)
+
+  // Signed-in member whose profile row is missing (e.g. a club creator whose
+  // auth account pre-dated the club). Recreate it rather than bouncing a valid
+  // session to the login page.
+  const profile = profileRow ?? await ensureProfile(user)
+  if (!profile) redirect(`/${clubSlug}/login`)
 
   // Member just approved but hasn't completed onboarding
   if (membership.membership_status === 'approved') redirect('/onboarding/profile')
