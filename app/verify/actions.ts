@@ -59,10 +59,23 @@ export async function confirmVerification(token: string) {
     const lastName   = club.admin_last_name  ?? ''
     const displayName = [firstName, lastName].filter(Boolean).join(' ') || club.contact_email!
 
+    // Upsert, not update: if the email already had an auth account whose
+    // profile row is gone, an update silently matches nothing and the admin
+    // ends up with no profile — which bounces them to login on the member side.
     await admin
       .from('profiles')
-      .update({ role: 'admin', membership_status: 'active', display_name: displayName, first_name: firstName, last_name: lastName || null })
-      .eq('id', userId)
+      .upsert(
+        {
+          id:                userId,
+          email:             club.contact_email!,
+          role:              'admin',
+          membership_status: 'active',
+          display_name:      displayName,
+          first_name:        firstName,
+          last_name:         lastName || null,
+        },
+        { onConflict: 'id' },
+      )
 
     // Create the club membership so the club homepage doesn't bounce them to login
     await admin

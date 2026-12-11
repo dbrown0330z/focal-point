@@ -1,5 +1,6 @@
 import { unstable_noStore as noStore } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { ensureProfile } from '@/lib/ensure-profile'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId } from '@/lib/club-context'
@@ -29,7 +30,7 @@ export default async function MemberLayout({
 
   const [
     { data: membership },
-    { data: profile },
+    { data: profileRow },
     { data: clubSettings },
     { data: club },
     { data: customPages },
@@ -77,6 +78,9 @@ export default async function MemberLayout({
       .eq('club_id', clubId)
       .eq('membership_status', 'pending'),
   ])
+
+  // Recreate a missing profile row so a valid session isn't treated as signed out.
+  const profile = profileRow ?? await ensureProfile(user)
 
   const ALLOWED_STATUSES = ['active', 'complimentary']
   if (!ALLOWED_STATUSES.includes(membership?.membership_status ?? '')) redirect(`/${clubSlug}`)

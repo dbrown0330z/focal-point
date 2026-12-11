@@ -158,7 +158,7 @@ export default function AdminSidebar({ clubSlug }: { clubSlug: string }) {
         <span className="block text-[17px] font-bold leading-tight tracking-[-0.01em] text-admin-nav-text">Admin</span>
       </div>
 
-      {/* Back to member site */}
+      {/* Go to member portal */}
       <div className="px-3 pb-3">
         <button
           onClick={() => navigate(base)}
@@ -167,7 +167,7 @@ export default function AdminSidebar({ clubSlug }: { clubSlug: string }) {
           <svg className="h-4 w-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
           </svg>
-          Back to member site
+          Go to Member Portal
         </button>
       </div>
 
