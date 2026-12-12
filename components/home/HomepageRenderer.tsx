@@ -1169,7 +1169,7 @@ export default async function HomepageRenderer({
           case 'large-image':
             return (
               <div key={block.id} className="mx-auto w-full max-w-6xl px-4 pt-4">
-                <HeroSlideshow clubName={clubName} slides={heroSlides.length > 0 ? heroSlides : undefined} />
+                <HeroSlideshow clubName={clubName} slides={heroSlides.length > 0 ? heroSlides : undefined} sample={block.largeImageSettings?.gallerySource === 'generic'} />
               </div>
             )
 

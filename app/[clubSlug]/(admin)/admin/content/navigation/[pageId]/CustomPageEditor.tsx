@@ -167,6 +167,7 @@ export default function CustomPageEditor({
   const [title,       setTitle]       = useState(initialTitle)
   const [visibility,  setVisibility]  = useState<Visibility>(initialVisibility)
   const [saveState,   setSaveState]   = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [saveError,   setSaveError]   = useState<string | null>(null)
   const [isDirty, setIsDirty] = useState(false)
   // Refs so auto-save callback always reads latest values without stale closure
   const titleRef      = useRef(title)
@@ -240,8 +241,9 @@ export default function CustomPageEditor({
       })
       .eq('id', pageId)
     setSaveState(error ? 'error' : 'saved')
+    setSaveError(error?.message ?? null)
     if (!error) setIsDirty(false)
-    setTimeout(() => setSaveState('idle'), 2500)
+    setTimeout(() => setSaveState('idle'), error ? 8000 : 2500)
   }, [pageId])
 
   const triggerAutoSave = useCallback(() => {
@@ -534,7 +536,7 @@ export default function CustomPageEditor({
       </Box>
     )
     if (saveState === 'error') return (
-      <Typography sx={{ fontSize: 12, color: 'error.main' }}>Save failed</Typography>
+      <Typography sx={{ fontSize: 12, color: 'error.main', maxWidth: 320 }}>{saveError ? `Save failed: ${saveError}` : 'Save failed'}</Typography>
     )
     return null
   }

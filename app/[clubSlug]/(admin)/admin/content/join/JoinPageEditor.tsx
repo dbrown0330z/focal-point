@@ -203,6 +203,7 @@ export default function JoinPageEditor({
 
   const [, startSave]  = useTransition()
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const [styleAnchor, setStyleAnchor] = useState<HTMLElement | null>(null)
   const [activeStyle, setActiveStyle] = useState('Normal text')
@@ -234,12 +235,13 @@ export default function JoinPageEditor({
       const res = await saveJoinPageContent(pageId, html)
       if (res.error) {
         setSaveStatus('error')
+        setSaveError(res.error)
       } else {
         setSaveStatus('saved')
         setIsDirty(false)
         if (res.newPageId) setPageId(res.newPageId)
       }
-      setTimeout(() => setSaveStatus('idle'), 2500)
+      setTimeout(() => setSaveStatus('idle'), res.error ? 8000 : 2500)
     })
   }
 
@@ -251,7 +253,7 @@ export default function JoinPageEditor({
       headerRight={
         <>
           {saveStatus === 'saved' && <Typography sx={{ fontSize: 13, color: 'success.main' }}>Saved</Typography>}
-          {saveStatus === 'error' && <Typography sx={{ fontSize: 13, color: 'error.main' }}>Save failed</Typography>}
+          {saveStatus === 'error' && <Typography sx={{ fontSize: 13, color: 'error.main', maxWidth: 360 }}>{saveError ? `Save failed: ${saveError}` : 'Save failed'}</Typography>}
           <Button variant="outlined" color="secondary" size="small"
             onClick={() => router.push(`/${clubSlug}/admin/content/navigation`)}>
             Cancel

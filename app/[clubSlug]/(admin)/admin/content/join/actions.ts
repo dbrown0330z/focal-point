@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId, requireClubSlug } from '@/lib/club-context'
+import { markSetupStep } from '@/lib/setup-progress'
 
 export async function saveJoinPageContent(
   pageId: string | null,
@@ -19,6 +20,7 @@ export async function saveJoinPageContent(
       .from('pages')
       .update({ content: html, updated_at: new Date().toISOString() })
       .eq('id', pageId)
+      .eq('club_id', clubId)
     if (error) return { error: (error as { message: string }).message }
   } else {
     const { data, error } = await adminAny
@@ -27,11 +29,14 @@ export async function saveJoinPageContent(
       .select('id')
       .single()
     if (error) return { error: (error as { message: string }).message }
+    await markSetupStep('join')
     revalidatePath(`/${clubSlug}/admin/content/join`)
     revalidatePath('/', 'layout')
     return { newPageId: (data as { id: string }).id }
   }
 
+  await markSetupStep('join')
   revalidatePath(`/${clubSlug}/our-club/join`)
+  revalidatePath('/', 'layout')
   return {}
 }

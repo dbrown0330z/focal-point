@@ -39,13 +39,14 @@ export default async function AdminLayout({
     admin.from('posts').select('id', { count: 'exact', head: true }).eq('club_id', clubId),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (admin as any).from('club_settings')
-      .select('club_name, club_location, contact_email, page_visibility, homepage_blocks')
+      .select('club_name, club_location, contact_email, page_visibility, homepage_blocks, setup_touched')
       .eq('club_id', clubId).maybeSingle() as Promise<{ data: {
         club_name: string | null
         club_location: string | null
         contact_email: string | null
         page_visibility: Record<string, unknown> | null
         homepage_blocks: unknown[] | null
+        setup_touched: string[] | null
       } | null }>,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (admin as any).from('pages').select('slug, content')
@@ -59,8 +60,9 @@ export default async function AdminLayout({
   // ── Setup checklist completion, derived from saved data ──────────────────────
   const hasText      = (v: string | null | undefined) => !!v && v.trim().length > 0
   const pageSaved    = (slug: string) => (contentPages ?? []).some(p => p.slug === slug && hasText(p.content))
-  const hasBasics    = hasText(settings?.club_name) && hasText(settings?.club_location) && hasText(settings?.contact_email)
-  const hasSitePages = (customPageCount ?? 0) > 0
+  const touched      = (step: string) => (settings?.setup_touched ?? []).includes(step)
+  const hasBasics    = touched('basics') || (hasText(settings?.club_name) && hasText(settings?.club_location) && hasText(settings?.contact_email))
+  const hasSitePages = touched('site-pages') || (customPageCount ?? 0) > 0
     || (customTabCount ?? 0) > 0
     || Object.keys(settings?.page_visibility ?? {}).length > 0
     || settings?.homepage_blocks != null
@@ -73,8 +75,8 @@ export default async function AdminLayout({
       hasPost:        (postCount ?? 0) > 0,
       hasBasics,
       hasSitePages,
-      hasAboutPage:   pageSaved('about'),
-      hasJoinPage:    pageSaved('join-renew'),
+      hasAboutPage:   touched('about') || pageSaved('about'),
+      hasJoinPage:    touched('join') || pageSaved('join-renew'),
     }} />
   ) : null
 
