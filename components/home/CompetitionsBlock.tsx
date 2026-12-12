@@ -357,7 +357,7 @@ export default async function CompetitionsBlock({
       {!hasAnything ? (
         /* Empty state */
         <div style={{ textAlign: 'center', padding: '32px 0' }}>
-          <p style={{ fontSize: 13, color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
+          <p style={{ fontSize: 15, color: 'var(--text-secondary)', fontStyle: 'italic', lineHeight: 1.6, margin: 0 }}>
             No competitions yet. Check back once the first competition is set up — this block will fill in automatically.
           </p>
         </div>

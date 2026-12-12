@@ -46,7 +46,7 @@ function SlideLayer({
         className="object-cover hero-blur-bg"
         priority={priority}
         sizes="(max-width: 1152px) 100vw, 1152px"
-        style={{ transform: 'scale(1.08)' }}
+        style={{ transform: 'scale(1.15)', filter: 'blur(28px) brightness(0.35)' }}
       />
       {/* Sharp image — never cropped */}
       <Image

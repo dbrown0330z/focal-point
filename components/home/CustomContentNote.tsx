@@ -222,7 +222,7 @@ export default function CustomContentNote({ heading, body, previewLines }: Props
             )}
           </>
         ) : (
-          <p style={{ fontSize: 13, color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
+          <p style={{ fontSize: 15, color: 'var(--text-secondary)', fontStyle: 'italic', lineHeight: 1.6, margin: 0 }}>
             No content yet.
           </p>
         )}
