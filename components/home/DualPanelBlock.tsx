@@ -474,8 +474,8 @@ export default async function DualPanelBlock({ clubSlug, clubId }: { clubSlug: s
           </div>
 
           {cards.length === 0 ? (
-            <div style={{ padding: '20px 0' }}>
-              <p style={{ fontSize: 13, color: 'var(--text-tertiary)', fontStyle: 'italic' }}>
+            <div>
+              <p style={{ fontSize: 15, color: 'var(--text-secondary)', fontStyle: 'italic', lineHeight: 1.6, margin: 0 }}>
                 Competition activity will appear here once the first competition is underway.
                 {nextUp && nextUp.opens_at && (
                   <> {dn(nextUp)} opens {fmtDate(nextUp.opens_at)}.</>

@@ -50,19 +50,6 @@ function pickGreeting(date: Date, tz: string): string {
 
 // ─── Stat card ────────────────────────────────────────────────────────────────
 
-function TrophyIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      style={{ width: 20, height: 20, flexShrink: 0, color: '#C9A84C' }}
-      aria-hidden="true"
-    >
-      <path d="M19 5h-2V3H7v2H5C3.9 5 3 5.9 3 7v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0011 15.9V18H9v2h6v-2h-2v-2.1a5.01 5.01 0 003.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zm-2 3.82V7h2v1c0 1.49-.96 2.74-2.28 3.2L17 10.82zM5 8V7h2v1.82l-.28.18A3.01 3.01 0 015 8z" />
-    </svg>
-  )
-}
-
 function StatCard({
   label,
   value,
@@ -134,7 +121,6 @@ function StatCard({
 
 export default async function WelcomeHeader({
   firstName,
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   userId,
   clubId,
 }: {
@@ -151,6 +137,12 @@ export default async function WelcomeHeader({
     .eq('club_id', clubId)
     .single()
   const tz: string = clubSettings?.timezone || 'UTC'
+  // Real submission count (active submissions only; withdrawn are excluded)
+  const { count: submissionCount } = await supabase
+    .from('submissions')
+    .select('id', { count: 'exact', head: true })
+    .eq('member_id', userId)
+    .eq('status', 'submitted')
   const now         = new Date()
   const greeting    = pickGreeting(now, tz)
 
@@ -185,20 +177,11 @@ export default async function WelcomeHeader({
 
         {/* ── Right: stat cards ──────────────────────────────────────────── */}
         <div className="flex gap-3 self-center flex-shrink-0">
+          {/* Benchmark and POY Rank are hidden: no per-club feature flag exists yet */}
           <StatCard
             label="Submissions"
-            value="23"
+            value={String(submissionCount ?? 0)}
             href="/library?tab=submitted"
-          />
-          <StatCard
-            label="Benchmark"
-            value="BM3"
-            icon={<TrophyIcon />}
-          />
-          <StatCard
-            label="POY Rank"
-            value="12"
-            valueSuffix="of 38"
           />
         </div>
 

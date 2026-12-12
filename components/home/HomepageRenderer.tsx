@@ -143,7 +143,7 @@ function Grid8Block({ images, block }: { images: GalleryImage[]; block: ContentB
     <Section>
       <SectionHeading>Gallery Snapshot</SectionHeading>
       <div style={tintedBox}>
-        <p style={{ fontSize: 13, color: 'var(--text-tertiary)', fontStyle: 'italic', margin: 0 }}>No images in the library yet.</p>
+        <p style={{ fontSize: 15, color: 'var(--text-secondary)', fontStyle: 'italic', lineHeight: 1.6, margin: 0 }}>No images in the library yet.</p>
       </div>
     </Section>
   )
@@ -162,7 +162,7 @@ function Strip8Block({ images }: { images: GalleryImage[] }) {
   if (images.length === 0) return (
     <Section>
       <SectionHeading>Member photos</SectionHeading>
-      <p style={{ fontSize: 13, color: 'var(--text-tertiary)', fontStyle: 'italic' }}>No images in the library yet.</p>
+      <p style={{ fontSize: 15, color: 'var(--text-secondary)', fontStyle: 'italic', lineHeight: 1.6, margin: 0 }}>No images in the library yet.</p>
     </Section>
   )
 
@@ -390,7 +390,7 @@ function MemberSpotlightBlock({
                   </div>
                 )}
                 {!hasAbout && (
-                  <p style={{ fontSize: 12, color: 'var(--text-tertiary)', fontStyle: 'italic', margin: 0 }}>—</p>
+                  <p style={{ fontSize: 14, color: 'var(--text-secondary)', fontStyle: 'italic', margin: 0 }}>—</p>
                 )}
               </div>
 
@@ -419,7 +419,7 @@ function MemberSpotlightBlock({
                     </div>
                   </div>
                 ) : (
-                  <p style={{ fontSize: 12, color: 'var(--text-tertiary)', fontStyle: 'italic', margin: 0 }}>No entries yet</p>
+                  <p style={{ fontSize: 14, color: 'var(--text-secondary)', fontStyle: 'italic', margin: 0 }}>No entries yet</p>
                 )}
               </div>
 
@@ -462,7 +462,7 @@ function MemberSpotlightBlock({
                     </div>
                   </div>
                 ) : (
-                  <p style={{ fontSize: 12, color: 'var(--text-tertiary)', fontStyle: 'italic', margin: 0 }}>No results yet</p>
+                  <p style={{ fontSize: 14, color: 'var(--text-secondary)', fontStyle: 'italic', margin: 0 }}>No results yet</p>
                 )}
               </div>
 
@@ -555,7 +555,7 @@ function AffiliationsBlock({ settings }: { settings: AffiliationsSettings }) {
   if (affiliations.length === 0) {
     return (
       <Section>
-        <p style={{ fontSize: 13, color: 'var(--text-tertiary)', fontStyle: 'italic', textAlign: 'center' }}>
+        <p style={{ fontSize: 15, color: 'var(--text-secondary)', fontStyle: 'italic', lineHeight: 1.6, margin: 0, textAlign: 'center' }}>
           No affiliations configured yet.
         </p>
       </Section>
@@ -694,7 +694,7 @@ function ClubGalleriesBlock({
     <Section>
       <SectionHeading>Gallery showcase</SectionHeading>
       <div style={tintedBox}>
-        <p style={{ fontSize: 13, color: 'var(--text-tertiary)', fontStyle: 'italic', margin: 0 }}>No galleries configured yet.</p>
+        <p style={{ fontSize: 15, color: 'var(--text-secondary)', fontStyle: 'italic', lineHeight: 1.6, margin: 0 }}>No galleries configured yet.</p>
       </div>
     </Section>
   )
