@@ -119,8 +119,10 @@ export default async function ClubHomePage({
   // ── Active member: render the club homepage ───────────────────────────────
   if (membership.membership_status === 'active' && membership.role) {
     const setupComplete = clubSettings?.setup_complete ?? true
-    // Show coming-soon for clubs that haven't completed setup OR have no published content yet
-    const hasContent = (publishedPostsCount ?? 0) > 0
+    // Show coming-soon only until setup completes and the admin has saved/published a homepage
+    // (or there are published posts). Once homepage_blocks exist, render them.
+    const hasHomepage = Array.isArray(clubSettings?.homepage_blocks) && (clubSettings!.homepage_blocks as unknown[]).length > 0
+    const hasContent = hasHomepage || (publishedPostsCount ?? 0) > 0
     const showComingSoon = !setupComplete || !hasContent
 
     // New club — setup not yet completed. Redirect admin to finish setup.

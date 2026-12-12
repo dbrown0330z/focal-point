@@ -40,7 +40,7 @@ function AddAccountForm({
   onCancel,
 }: {
   onAdded:  (a: SocialAccount) => void
-  onCancel: () => void
+  onCancel?: () => void
 }) {
   const [platform, setPlatform] = useState<SocialPlatform>('instagram')
   const [url, setUrl]           = useState('')
@@ -77,7 +77,9 @@ function AddAccountForm({
         <Button variant="contained" size="small" onClick={handleAdd} disabled={!url.trim() || pending}>
           {pending ? 'Adding…' : 'Add'}
         </Button>
-        <Button variant="outlined" color="secondary" size="small" onClick={onCancel}>Cancel</Button>
+        {onCancel && (
+          <Button variant="outlined" color="secondary" size="small" onClick={onCancel}>Cancel</Button>
+        )}
       </Box>
     </Box>
   )
@@ -187,12 +189,6 @@ function PickBody({
 
   return (
     <Box>
-      {localAccounts.length === 0 && !adding && (
-        <Typography sx={{ fontSize: 13, color: 'text.secondary', py: 1 }}>
-          No social accounts configured yet.
-        </Typography>
-      )}
-
       {localAccounts.map(acct => (
         <Box key={acct.id} sx={{
           display: 'flex', alignItems: 'center', gap: 1.5, py: 1,
@@ -215,8 +211,8 @@ function PickBody({
         </Box>
       ))}
 
-      {/* Add inline */}
-      {adding ? (
+      {/* Add inline — shown directly when there are no accounts yet */}
+      {adding || localAccounts.length === 0 ? (
         <AddAccountForm
           onAdded={acct => {
             setLocalAccounts(prev => [...prev, acct])
@@ -224,7 +220,7 @@ function PickBody({
             onChange([...selectedIds, acct.id])
             setAdding(false)
           }}
-          onCancel={() => setAdding(false)}
+          onCancel={localAccounts.length > 0 ? () => setAdding(false) : undefined}
         />
       ) : (
         <Button
