@@ -12,7 +12,7 @@ export interface WelcomeContent {
   templateVars?: Record<string, string>
 }
 export interface LargeImageSettings {
-  // gallerySource is a GallerySource OR 'club:<galleryId>' for a specific club gallery
+  // gallerySource: '' (placeholder), 'generic' (sample photos), or 'club:<galleryId>' for a club gallery
   gallerySource: string; intervalSeconds: number
 }
 export interface Grid6Settings {
@@ -160,7 +160,7 @@ export const DEFAULT_BLOCKS: ContentBlock[] = [
   },
   {
     id: 'large-image', name: 'Hero slideshow', type: 'large-image', enabled: true,
-    largeImageSettings: { gallerySource: 'competition-winners', intervalSeconds: 5 },
+    largeImageSettings: { gallerySource: '', intervalSeconds: 5 },
   },
   {
     id: 'dual-panel', name: 'Events & competitions', type: 'dual-panel', enabled: true,

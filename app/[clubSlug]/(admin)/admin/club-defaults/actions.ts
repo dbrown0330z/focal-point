@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId } from '@/lib/club-context'
+import { markSetupStep } from '@/lib/setup-progress'
 
 const PATH = '/admin/club-defaults'
 
@@ -14,6 +15,7 @@ export async function saveMemberClassesEnabled(enabled: boolean): Promise<{ erro
     .update({ member_classes_enabled: enabled, updated_at: new Date().toISOString() })
     .eq('club_id', clubId)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return {}
 }
@@ -43,6 +45,7 @@ export async function saveClubSettings(data: {
   // Keep clubs.name in sync — middleware reads this for the browser tab title
   await supabase.from('clubs').update({ name: data.club_name }).eq('id', clubId)
 
+  await markSetupStep('basics')
   revalidatePath(PATH)
   revalidatePath('/')
   revalidatePath('/', 'layout')
@@ -57,6 +60,7 @@ export async function updateDefaultLocation(id: string | null): Promise<{ error?
     .update({ default_meeting_location_id: id })
     .eq('club_id', clubId)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return {}
 }
@@ -83,6 +87,7 @@ export async function uploadClubLogo(formData: FormData): Promise<{ error?: stri
     .eq('club_id', clubId)
   if (dbErr) return { error: dbErr.message }
 
+  await markSetupStep('basics')
   revalidatePath(PATH)
   revalidatePath('/', 'layout')
   return { url: publicUrl }
@@ -96,6 +101,7 @@ export async function removeClubLogo(): Promise<{ error?: string }> {
     .update({ logo_path: null })
     .eq('club_id', clubId)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   revalidatePath('/', 'layout')
   return {}
@@ -110,6 +116,7 @@ export async function addMeetingLocation(name: string, address: string | null): 
     .select('id')
     .single()
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return { id: data.id }
 }
@@ -121,6 +128,7 @@ export async function updateMeetingLocation(id: string, name: string, address: s
     .update({ name: name.trim(), address: address?.trim() || null })
     .eq('id', id)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return {}
 }
@@ -129,6 +137,7 @@ export async function deleteMeetingLocation(id: string): Promise<{ error?: strin
   const supabase = createServiceClient()
   const { error } = await supabase.from('meeting_locations').delete().eq('id', id)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return {}
 }
@@ -142,6 +151,7 @@ export async function addMemberClass(name: string, description: string): Promise
     .select('id')
     .single()
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return { id: data.id }
 }
@@ -150,6 +160,7 @@ export async function deleteMemberClass(id: string): Promise<{ error?: string }>
   const supabase = createServiceClient()
   const { error } = await supabase.from('member_classes').delete().eq('id', id)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return {}
 }
@@ -161,6 +172,7 @@ export async function updateMemberClass(id: string, name: string, description: s
     .update({ name: name.trim(), description: description.trim() || null })
     .eq('id', id)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return {}
 }
@@ -182,6 +194,7 @@ export async function addCompetitionDefaultCategory(name: string): Promise<{ err
     .select('id')
     .single()
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return { id: data.id }
 }
@@ -190,6 +203,7 @@ export async function deleteCompetitionDefaultCategory(id: string): Promise<{ er
   const supabase = createServiceClient()
   const { error } = await supabase.from('competition_default_categories').delete().eq('id', id)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return {}
 }
@@ -201,6 +215,7 @@ export async function renameCompetitionDefaultCategory(id: string, name: string)
     .update({ name: name.trim() })
     .eq('id', id)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return {}
 }
@@ -281,6 +296,7 @@ export async function createDefaultMemberClasses(): Promise<{ error?: string; cl
     .insert(defaults)
     .select('id, name')
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return { classes: data }
 }
@@ -299,6 +315,7 @@ export async function acceptDefaultTerms(): Promise<{ error?: string }> {
     })
     .eq('club_id', clubId)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   return {}
 }
@@ -316,6 +333,7 @@ export async function saveTermsContent(content: string): Promise<{ error?: strin
     })
     .eq('club_id', clubId)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   revalidatePath('/terms')
   return {}
@@ -361,6 +379,7 @@ export async function uploadTermsFile(
     .eq('club_id', clubId)
   if (error) return { error: error.message }
 
+  await markSetupStep('basics')
   revalidatePath(PATH)
   revalidatePath('/terms')
   return { filePath: publicUrl, fileName: file.name }
@@ -381,6 +400,7 @@ export async function removeTermsFile(): Promise<{ error?: string }> {
     })
     .eq('club_id', clubId)
   if (error) return { error: error.message }
+  await markSetupStep('basics')
   revalidatePath(PATH)
   revalidatePath('/terms')
   return {}

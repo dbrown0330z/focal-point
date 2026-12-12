@@ -1,7 +1,7 @@
 'use client'
 
-import { Fragment, useMemo, useRef, useState, useTransition } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { useParams, usePathname, useRouter } from 'next/navigation'
 import {
   Box,
   Button,
@@ -43,8 +43,9 @@ import {
   type CompetitionsSettings,
   type NewsPostsSettings,
 } from '@/lib/homepage/types'
-import { addSocialAccount } from '@/lib/social-accounts/actions'
-import { PLATFORM_LIST, type SocialPlatform } from '@/lib/social-accounts/types'
+import { getSocialAccounts } from '@/lib/social-accounts/actions'
+import { platformLabel, type SocialAccount } from '@/lib/social-accounts/types'
+import SocialAccountsModal from '@/components/admin/SocialAccountsModal'
 import type { AdminGalleryData, ClubMember } from '@/app/[clubSlug]/(admin)/admin/content/galleries/ClubGalleriesTab'
 import { WelcomeTemplatePicker } from '@/components/setup/WelcomeTemplatePicker'
 
@@ -239,8 +240,6 @@ const GALLERY_OPTIONS: { value: GallerySource; label: string }[] = [
   { value: 'competition-winners', label: 'Competition winners' },
   { value: 'recent-uploads',      label: 'Recent uploads' },
   { value: 'member-picks',        label: 'Member picks' },
-  { value: 'portrait',            label: 'Portrait collection' },
-  { value: 'landscape',           label: 'Landscape collection' },
 ]
 
 const inputSx = { '& .MuiInputBase-root': { fontSize: 13 }, '& .MuiInputBase-input': { py: '7px', px: '10px' } }
@@ -277,31 +276,32 @@ function LargeImageGallerySelect({
   galleries: AdminGalleryData[]
 }) {
   const clubGalleries = galleries.filter(g => g.visibility !== 'draft')
+  const known = value === '' || value === 'generic' || clubGalleries.some(g => `club:${g.id}` === value)
   return (
-    <FormControl size="small" fullWidth>
-      <InputLabel sx={{ fontSize: 13 }}>Gallery source</InputLabel>
-      <Select value={value} label="Gallery source" onChange={e => onChange(e.target.value)} sx={{ fontSize: 13 }}>
-        <MenuItem disabled sx={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary', opacity: '1 !important', py: 0.5 }}>
-          Abstract sources
-        </MenuItem>
-        {GALLERY_OPTIONS.map(o => (
-          <MenuItem key={o.value} value={o.value} sx={{ fontSize: 13, pl: 2.5 }}>{o.label}</MenuItem>
-        ))}
-        {clubGalleries.length > 0 && [
-          <MenuItem key="__sep" disabled sx={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary', opacity: '1 !important', py: 0.5, mt: 0.5 }}>
-            Club galleries
-          </MenuItem>,
-          ...clubGalleries.map(g => (
-            <MenuItem key={g.id} value={`club:${g.id}`} sx={{ fontSize: 13, pl: 2.5 }}>
+    <>
+      <FormControl size="small" fullWidth>
+        <InputLabel sx={{ fontSize: 13 }}>Gallery source</InputLabel>
+        <Select value={known ? value : ''} label="Gallery source" onChange={e => onChange(e.target.value)} sx={{ fontSize: 13 }}>
+          <MenuItem value="" sx={{ fontSize: 13 }}>Placeholder (until galleries exist)</MenuItem>
+          {clubGalleries.length === 0 && (
+            <MenuItem value="generic" sx={{ fontSize: 13 }}>Use generic images</MenuItem>
+          )}
+          {clubGalleries.map(g => (
+            <MenuItem key={g.id} value={`club:${g.id}`} sx={{ fontSize: 13 }}>
               {g.name}
-              <Typography component="span" sx={{ fontSize: 11, color: 'text.tertiary', ml: 1 }}>
+              <Typography component="span" sx={{ fontSize: 11, color: 'text.secondary', ml: 1 }}>
                 ({g.imageCount} photos)
               </Typography>
             </MenuItem>
-          )),
-        ]}
-      </Select>
-    </FormControl>
+          ))}
+        </Select>
+      </FormControl>
+      {clubGalleries.length === 0 && (
+        <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 1 }}>
+          No galleries yet. Galleries you create under Site pages &amp; nav → Galleries will appear here.
+        </Typography>
+      )}
+    </>
   )
 }
 
@@ -690,34 +690,32 @@ const AFFILIATION_TYPE_LABELS: Record<string, string> = {
 
 function AffiliationsModalBody({ block, onChange }: { block: ContentBlock; onChange: (u: Partial<ContentBlock>) => void }) {
   const s = block.affiliationsSettings!
-  const [addPlatform, setAddPlatform] = useState<SocialPlatform>('instagram')
-  const [addUrl, setAddUrl]           = useState('')
-  const [addLabel, setAddLabel]       = useState('')
-  const [addSaving, setAddSaving]     = useState(false)
-  const [addError, setAddError]       = useState<string | null>(null)
-  const [showInlineAdd, setShowInlineAdd] = useState(false)
+  const [accounts, setAccounts]   = useState<SocialAccount[]>([])
+  const [modalOpen, setModalOpen] = useState(false)
+  const params   = useParams<{ clubSlug: string }>()
+  useEffect(() => { getSocialAccounts().then(setAccounts) }, [])
+
+  // Accounts already shown here are matched by URL
+  const selectedIds = accounts.filter(a => s.affiliations.some(x => x.url === a.url)).map(a => a.id)
+
+  const applySelection = (ids: string[]) => {
+    const keep = s.affiliations.filter(x => {
+      const acct = accounts.find(a => a.url === x.url)
+      return !acct || ids.includes(acct.id)
+    })
+    const added = accounts
+      .filter(a => ids.includes(a.id) && !keep.some(x => x.url === a.url))
+      .map(a => ({ id: crypto.randomUUID(), type: 'other' as AffiliationType, name: platformLabel(a.platform, a.label), url: a.url }))
+    const merged = [...keep, ...added]
+    onChange({ affiliationsSettings: { ...s, affiliations: merged, maxColumns: Math.min(6, Math.max(s.maxColumns, merged.length)) } })
+    setModalOpen(false)
+  }
 
   const setItem = (id: string, updates: Partial<Affiliation>) =>
     onChange({ affiliationsSettings: { ...s, affiliations: s.affiliations.map(a => a.id === id ? { ...a, ...updates } : a) } })
 
   const removeItem = (id: string) =>
     onChange({ affiliationsSettings: { ...s, affiliations: s.affiliations.filter(a => a.id !== id) } })
-
-  const handleAddSocialAccount = async () => {
-    if (!addUrl.trim()) return
-    setAddSaving(true); setAddError(null)
-    const result = await addSocialAccount(addPlatform, addUrl.trim(), addPlatform === 'custom' ? (addLabel.trim() || null) : null)
-    setAddSaving(false)
-    if (result.error) { setAddError(result.error); return }
-    if (result.account) {
-      const a = result.account
-      const name = a.platform === 'custom' ? (a.label || 'Custom') : a.platform.charAt(0).toUpperCase() + a.platform.slice(1)
-      const newEntry = { id: crypto.randomUUID(), type: 'other' as AffiliationType, name, url: a.url }
-      const merged = [...s.affiliations, newEntry]
-      onChange({ affiliationsSettings: { ...s, affiliations: merged, maxColumns: Math.min(6, Math.max(s.maxColumns, merged.length)) } })
-    }
-    setAddUrl(''); setAddLabel(''); setAddPlatform('instagram'); setShowInlineAdd(false)
-  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
@@ -783,38 +781,21 @@ function AffiliationsModalBody({ block, onChange }: { block: ContentBlock; onCha
             )
           })}
 
-          {showInlineAdd ? (
-            <Box sx={{ p: 1.5, mt: 0.5, background: '#EDF0F5', borderRadius: '6px', border: '1px solid #D8DDE7', display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <Select size="small" value={addPlatform} onChange={e => setAddPlatform(e.target.value as SocialPlatform)}
-                  sx={{ fontSize: 13, flex: '0 0 140px', background: '#fff' }}>
-                  {PLATFORM_LIST.map(p => <MenuItem key={p.value} value={p.value} sx={{ fontSize: 13 }}>{p.label}</MenuItem>)}
-                </Select>
-                <TextField size="small" value={addUrl} onChange={e => setAddUrl(e.target.value)}
-                  placeholder="https://…" sx={{ flex: 1, '& .MuiInputBase-root': { background: '#fff', fontSize: 13 } }} />
-              </Box>
-              {addPlatform === 'custom' && (
-                <TextField size="small" value={addLabel} onChange={e => setAddLabel(e.target.value)}
-                  placeholder="Display name" fullWidth sx={{ '& .MuiInputBase-root': { background: '#fff', fontSize: 13 } }} />
-              )}
-              {addError && <Typography sx={{ fontSize: 12, color: 'error.main' }}>{addError}</Typography>}
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button size="small" variant="contained" onClick={handleAddSocialAccount} disabled={addSaving || !addUrl.trim()}
-                  sx={{ textTransform: 'none', fontSize: 12 }}>
-                  {addSaving ? 'Adding…' : 'Add account'}
-                </Button>
-                <Button size="small" variant="outlined" color="secondary" onClick={() => { setShowInlineAdd(false); setAddUrl(''); setAddLabel(''); setAddPlatform('instagram') }}
-                  sx={{ textTransform: 'none', fontSize: 12 }}>
-                  Cancel
-                </Button>
-              </Box>
-            </Box>
-          ) : (
-            <Button startIcon={<AddIcon />} size="small" variant="outlined" color="secondary"
-              onClick={() => setShowInlineAdd(true)} sx={{ alignSelf: 'flex-start', textTransform: 'none', fontSize: 13, mt: 0.5 }}>
-              Add social account
-            </Button>
-          )}
+          <Button startIcon={<AddIcon />} size="small" variant="outlined" color="secondary"
+            onClick={() => setModalOpen(true)} sx={{ alignSelf: 'flex-start', textTransform: 'none', fontSize: 13, mt: 0.5 }}>
+            Choose social accounts
+          </Button>
+          <SocialAccountsModal
+            open={modalOpen}
+            onClose={() => setModalOpen(false)}
+            mode="pick"
+            persistSelection={false}
+            accounts={accounts}
+            clubSlug={params.clubSlug}
+            selectedIds={selectedIds}
+            onSelectionSave={applySelection}
+            onAccountsChange={setAccounts}
+          />
         </Box>
       </Box>
     </Box>

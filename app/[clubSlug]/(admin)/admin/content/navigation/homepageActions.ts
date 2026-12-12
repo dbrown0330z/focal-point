@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId } from '@/lib/club-context'
+import { markSetupStep } from '@/lib/setup-progress'
 import type { ContentBlock } from '@/lib/homepage/types'
 import type { Json } from '@/types/database'
 
@@ -29,6 +30,7 @@ export async function saveHomepageBlocks(
 
   if (error) return { error: error.message }
 
+  await markSetupStep('site-pages')
   revalidatePath(`/${clubSlug}/admin/content/navigation`)
 
   if (publish) {

@@ -42,8 +42,8 @@ import { Popover }            from '@mui/material'
 import { saveAboutPanelFields, saveAboutPageContent, type AboutPanelFields } from './actions'
 import PageEditorSheet        from '@/components/admin/PageEditorSheet'
 import SocialAccountsModal    from '@/components/admin/SocialAccountsModal'
-import { updatePanelShownSocials, addSocialAccount } from '@/lib/social-accounts/actions'
-import { platformLabel, PLATFORM_LIST, type SocialAccount, type SocialPlatform } from '@/lib/social-accounts/types'
+import { updatePanelShownSocials } from '@/lib/social-accounts/actions'
+import { platformLabel, type SocialAccount } from '@/lib/social-accounts/types'
 
 // ── Font stacks ───────────────────────────────────────────────────────────────
 const EXEC_FONT_LORA   = 'Lora'
@@ -189,6 +189,7 @@ export default function AboutPageEditor({
   const [, startSave]  = useTransition()
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [isDirty, setIsDirty] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [socialAccounts, setSocialAccounts] = useState<SocialAccount[]>(initialSocialAccounts)
   const [socialModalOpen, setSocialModalOpen] = useState(false)
   const [panelShownIds, setPanelShownIds] = useState<string[]>(clubInfo?.panel_shown_social_ids ?? [])
@@ -209,28 +210,6 @@ export default function AboutPageEditor({
   const [panelForm, setPanelForm] = useState<AboutPanelFields>({})
   const [panelSaving, setPanelSaving] = useState(false)
   const [panelSaveError, setPanelSaveError] = useState<string | null>(null)
-  const [addSocialPlatform, setAddSocialPlatform] = useState<SocialPlatform>('instagram')
-  const [addSocialUrl, setAddSocialUrl]           = useState('')
-  const [addSocialLabel, setAddSocialLabel]       = useState('')
-  const [addSocialSaving, setAddSocialSaving]     = useState(false)
-  const [addSocialError, setAddSocialError]       = useState<string | null>(null)
-  const [showSocialAddForm, setShowSocialAddForm] = useState(false)
-
-  const handleAddSocialInPanel = async () => {
-    if (!addSocialUrl.trim()) return
-    setAddSocialSaving(true); setAddSocialError(null)
-    const result = await addSocialAccount(
-      addSocialPlatform, addSocialUrl.trim(),
-      addSocialPlatform === 'custom' ? (addSocialLabel.trim() || null) : null,
-    )
-    setAddSocialSaving(false)
-    if (result.error) { setAddSocialError(result.error); return }
-    if (result.account) {
-      setSocialAccounts(prev => [...prev, result.account!])
-      setPanelShownIds(prev => [...prev, result.account!.id])
-    }
-    setAddSocialUrl(''); setAddSocialLabel(''); setAddSocialPlatform('instagram'); setShowSocialAddForm(false)
-  }
 
   const [styleAnchor, setStyleAnchor] = useState<HTMLElement | null>(null)
   const [fontAnchor,  setFontAnchor]  = useState<HTMLElement | null>(null)
@@ -355,11 +334,12 @@ export default function AboutPageEditor({
     startSave(async () => {
       const res = await saveAboutPageContent(pageId, html)
       setSaveStatus(res.error ? 'error' : 'saved')
+      setSaveError(res.error ?? null)
       if (!res.error) {
         setIsDirty(false)
         if (res.newPageId) setPageId(res.newPageId)
       }
-      setTimeout(() => setSaveStatus('idle'), 2500)
+      setTimeout(() => setSaveStatus('idle'), res.error ? 8000 : 2500)
     })
   }
 
@@ -463,7 +443,9 @@ export default function AboutPageEditor({
             <Typography sx={{ fontSize: 13, color: 'success.main' }}>Saved</Typography>
           )}
           {saveStatus === 'error' && (
-            <Typography sx={{ fontSize: 13, color: 'error.main' }}>Save failed</Typography>
+            <Typography sx={{ fontSize: 13, color: 'error.main', maxWidth: 360 }}>
+              {saveError ? `Save failed: ${saveError}` : 'Save failed'}
+            </Typography>
           )}
           <Button variant="outlined" color="secondary" size="small"
             onClick={() => router.push(`/${clubSlug}/admin/content/navigation`)}>
@@ -770,38 +752,10 @@ export default function AboutPageEditor({
                 <Typography sx={{ fontSize: 13, flex: 1 }}>{platformLabel(acct.platform, acct.label)}</Typography>
               </Box>
             ))}
-            {showSocialAddForm ? (
-              <Box sx={{ p: 1.5, mt: 1, background: '#F7F8FA', borderRadius: '6px', border: '1px solid #D8DDE7', display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Box sx={{ display: 'flex', gap: 1 }}>
-                  <FormControl size="small" sx={{ flex: '0 0 140px' }}>
-                    <Select value={addSocialPlatform} onChange={e => setAddSocialPlatform(e.target.value as SocialPlatform)}
-                      sx={{ fontSize: 13, background: '#fff' }}>
-                      {PLATFORM_LIST.map(p => <MenuItem key={p.value} value={p.value} sx={{ fontSize: 13 }}>{p.label}</MenuItem>)}
-                    </Select>
-                  </FormControl>
-                  <TextField size="small" value={addSocialUrl} onChange={e => setAddSocialUrl(e.target.value)}
-                    placeholder="https://…" sx={{ flex: 1, '& .MuiInputBase-root': { background: '#fff', fontSize: 13 } }} />
-                </Box>
-                {addSocialPlatform === 'custom' && (
-                  <TextField size="small" value={addSocialLabel} onChange={e => setAddSocialLabel(e.target.value)}
-                    placeholder="Display name" fullWidth sx={{ '& .MuiInputBase-root': { background: '#fff', fontSize: 13 } }} />
-                )}
-                {addSocialError && <Typography sx={{ fontSize: 12, color: 'error.main' }}>{addSocialError}</Typography>}
-                <Box sx={{ display: 'flex', gap: 1 }}>
-                  <Button size="small" variant="contained" onClick={handleAddSocialInPanel} disabled={addSocialSaving || !addSocialUrl.trim()}
-                    sx={{ textTransform: 'none', fontSize: 12 }}>
-                    {addSocialSaving ? 'Adding…' : 'Add account'}
-                  </Button>
-                  <Button size="small" variant="outlined" color="secondary" onClick={() => setShowSocialAddForm(false)}
-                    sx={{ textTransform: 'none', fontSize: 12 }}>Cancel</Button>
-                </Box>
-              </Box>
-            ) : (
-              <Button size="small" variant="outlined" color="secondary" sx={{ mt: 1 }}
-                onClick={() => setShowSocialAddForm(true)}>
-                + Add social account
-              </Button>
-            )}
+            <Button size="small" variant="outlined" color="secondary" sx={{ mt: 1 }}
+              onClick={() => setSocialModalOpen(true)}>
+              + Add social account
+            </Button>
             {panelSaveError && (
               <Typography sx={{ fontSize: 13, color: 'error.main', mt: 1.5 }}>{panelSaveError}</Typography>
             )}

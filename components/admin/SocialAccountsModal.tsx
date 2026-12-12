@@ -32,6 +32,57 @@ import {
   type SocialPlatform,
 } from '@/lib/social-accounts/types'
 
+// ─── Shared add form ──────────────────────────────────────────────────────────
+// One form, used by both manage and pick modes, so fields and limits match.
+
+function AddAccountForm({
+  onAdded,
+  onCancel,
+}: {
+  onAdded:  (a: SocialAccount) => void
+  onCancel: () => void
+}) {
+  const [platform, setPlatform] = useState<SocialPlatform>('instagram')
+  const [url, setUrl]           = useState('')
+  const [label, setLabel]       = useState('')
+  const [error, setError]       = useState<string | null>(null)
+  const [pending, start]        = useTransition()
+  const placeholder = PLATFORM_LIST.find(p => p.value === platform)?.placeholder ?? 'https://...'
+
+  const handleAdd = () => {
+    if (!url.trim()) return
+    setError(null)
+    start(async () => {
+      const res = await addSocialAccount(platform, url.trim(), platform === 'custom' ? (label.trim() || null) : null)
+      if (res.error || !res.account) { setError(res.error ?? 'Could not add account'); return }
+      onAdded(res.account)
+    })
+  }
+
+  return (
+    <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+      <Select size="small" value={platform} onChange={e => setPlatform(e.target.value as SocialPlatform)} sx={{ fontSize: 13 }}>
+        {PLATFORM_LIST.map(p => (
+          <MenuItem key={p.value} value={p.value} sx={{ fontSize: 13 }}>{p.label}</MenuItem>
+        ))}
+      </Select>
+      {platform === 'custom' && (
+        <TextField size="small" label="Display name" value={label}
+          onChange={e => setLabel(e.target.value)} placeholder="e.g. Our Photo Gallery" />
+      )}
+      <TextField size="small" label="URL" value={url}
+        onChange={e => setUrl(e.target.value)} placeholder={placeholder} />
+      {error && <Typography sx={{ fontSize: 12, color: 'error.main' }}>{error}</Typography>}
+      <Box sx={{ display: 'flex', gap: 1 }}>
+        <Button variant="contained" size="small" onClick={handleAdd} disabled={!url.trim() || pending}>
+          {pending ? 'Adding…' : 'Add'}
+        </Button>
+        <Button variant="outlined" color="secondary" size="small" onClick={onCancel}>Cancel</Button>
+      </Box>
+    </Box>
+  )
+}
+
 // ─── Manage mode ──────────────────────────────────────────────────────────────
 // Full CRUD for the club's master social account list.
 // Used by Club Basics.
@@ -43,29 +94,8 @@ function ManageBody({
   accounts:         SocialAccount[]
   onAccountsChange: (a: SocialAccount[]) => void
 }) {
-  const [adding, setAdding]     = useState(false)
-  const [platform, setPlatform] = useState<SocialPlatform>('instagram')
-  const [url, setUrl]           = useState('')
-  const [label, setLabel]       = useState('')
-  const [addError, setAddError] = useState<string | null>(null)
-  const [, startAdd]            = useTransition()
-  const [, startDel]            = useTransition()
-
-  const placeholder = PLATFORM_LIST.find(p => p.value === platform)?.placeholder ?? 'https://...'
-
-  const handleAdd = () => {
-    if (!url.trim()) return
-    setAddError(null)
-    startAdd(async () => {
-      const res = await addSocialAccount(platform, url.trim(), label.trim() || null)
-      if (res.error) { setAddError(res.error); return }
-      onAccountsChange([...accounts, res.account!])
-      setAdding(false)
-      setUrl('')
-      setLabel('')
-      setPlatform('instagram')
-    })
-  }
+  const [adding, setAdding] = useState(false)
+  const [, startDel]        = useTransition()
 
   const handleDelete = (id: string) => {
     startDel(async () => {
@@ -111,24 +141,10 @@ function ManageBody({
 
       {/* Add form */}
       {adding ? (
-        <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Select size="small" value={platform} onChange={e => setPlatform(e.target.value as SocialPlatform)} sx={{ fontSize: 13 }}>
-            {PLATFORM_LIST.map(p => (
-              <MenuItem key={p.value} value={p.value} sx={{ fontSize: 13 }}>{p.label}</MenuItem>
-            ))}
-          </Select>
-          {platform === 'custom' && (
-            <TextField size="small" label="Display name" value={label}
-              onChange={e => setLabel(e.target.value)} placeholder="e.g. Our Photo Gallery" />
-          )}
-          <TextField size="small" label="URL" value={url}
-            onChange={e => setUrl(e.target.value)} placeholder={placeholder} />
-          {addError && <Typography sx={{ fontSize: 12, color: 'error.main' }}>{addError}</Typography>}
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button variant="contained" size="small" onClick={handleAdd} disabled={!url.trim()}>Add</Button>
-            <Button variant="outlined" color="secondary" size="small" onClick={() => { setAdding(false); setUrl(''); setLabel('') }}>Cancel</Button>
-          </Box>
-        </Box>
+        <AddAccountForm
+          onAdded={acct => { onAccountsChange([...accounts, acct]); setAdding(false) }}
+          onCancel={() => setAdding(false)}
+        />
       ) : (
         <Button
           startIcon={<AddIcon />}
@@ -154,40 +170,19 @@ function PickBody({
   selectedIds,
   onChange,
   clubSlug,
+  onAccountsChange,
 }: {
   accounts:    SocialAccount[]
   selectedIds: string[]
   onChange:    (ids: string[]) => void
   clubSlug:    string
+  onAccountsChange?: (a: SocialAccount[]) => void
 }) {
   const [localAccounts, setLocalAccounts] = useState(accounts)
-  const [adding, setAdding]     = useState(false)
-  const [platform, setPlatform] = useState<SocialPlatform>('instagram')
-  const [url, setUrl]           = useState('')
-  const [label, setLabel]       = useState('')
-  const [addError, setAddError] = useState<string | null>(null)
-  const [, startAdd]            = useTransition()
-
-  const placeholder = PLATFORM_LIST.find(p => p.value === platform)?.placeholder ?? 'https://...'
+  const [adding, setAdding] = useState(false)
 
   const toggle = (id: string) => {
     onChange(selectedIds.includes(id) ? selectedIds.filter(x => x !== id) : [...selectedIds, id])
-  }
-
-  const handleAdd = () => {
-    if (!url.trim()) return
-    setAddError(null)
-    startAdd(async () => {
-      const res = await addSocialAccount(platform, url.trim(), label.trim() || null)
-      if (res.error) { setAddError(res.error); return }
-      const newAcct = res.account!
-      setLocalAccounts(prev => [...prev, newAcct])
-      onChange([...selectedIds, newAcct.id])
-      setAdding(false)
-      setUrl('')
-      setLabel('')
-      setPlatform('instagram')
-    })
   }
 
   return (
@@ -222,24 +217,15 @@ function PickBody({
 
       {/* Add inline */}
       {adding ? (
-        <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-          <Select size="small" value={platform} onChange={e => setPlatform(e.target.value as SocialPlatform)} sx={{ fontSize: 13 }}>
-            {PLATFORM_LIST.map(p => (
-              <MenuItem key={p.value} value={p.value} sx={{ fontSize: 13 }}>{p.label}</MenuItem>
-            ))}
-          </Select>
-          {platform === 'custom' && (
-            <TextField size="small" label="Display name" value={label}
-              onChange={e => setLabel(e.target.value)} placeholder="e.g. Our Photo Gallery" />
-          )}
-          <TextField size="small" label="URL" value={url}
-            onChange={e => setUrl(e.target.value)} placeholder={placeholder} />
-          {addError && <Typography sx={{ fontSize: 12, color: 'error.main' }}>{addError}</Typography>}
-          <Box sx={{ display: 'flex', gap: 1 }}>
-            <Button variant="contained" size="small" onClick={handleAdd} disabled={!url.trim()}>Add</Button>
-            <Button variant="outlined" color="secondary" size="small" onClick={() => { setAdding(false); setUrl(''); setLabel('') }}>Cancel</Button>
-          </Box>
-        </Box>
+        <AddAccountForm
+          onAdded={acct => {
+            setLocalAccounts(prev => [...prev, acct])
+            onAccountsChange?.([...localAccounts, acct])
+            onChange([...selectedIds, acct.id])
+            setAdding(false)
+          }}
+          onCancel={() => setAdding(false)}
+        />
       ) : (
         <Button
           startIcon={<AddIcon />}
@@ -281,6 +267,8 @@ export interface SocialAccountsModalProps {
   // pick mode
   selectedIds?:      string[]
   onSelectionSave?:  (ids: string[]) => void
+  /** Save selection to the About panel setting (default true). Homepage passes false. */
+  persistSelection?: boolean
 }
 
 export default function SocialAccountsModal({
@@ -288,6 +276,7 @@ export default function SocialAccountsModal({
   onAccountsChange,
   selectedIds = [],
   onSelectionSave,
+  persistSelection = true,
 }: SocialAccountsModalProps) {
   const [localAccounts, setLocalAccounts] = useState(accounts)
   const [localSelected, setLocalSelected] = useState(selectedIds)
@@ -306,14 +295,14 @@ export default function SocialAccountsModal({
 
   const handleSavePick = () => {
     startSave(async () => {
-      await updatePanelShownSocials(localSelected)
+      if (persistSelection) await updatePanelShownSocials(localSelected)
       onSelectionSave?.(localSelected)
       onClose()
     })
   }
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
+    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth slotProps={{ transition: { onEnter: handleEnter } }}>
       <DialogTitle sx={{ fontSize: 15, fontWeight: 600 }}>
         {mode === 'manage' ? 'Social accounts' : 'Show social accounts'}
       </DialogTitle>
@@ -326,6 +315,7 @@ export default function SocialAccountsModal({
             selectedIds={localSelected}
             onChange={setLocalSelected}
             clubSlug={clubSlug}
+            onAccountsChange={handleAccountsChange}
           />
         )}
       </DialogContent>

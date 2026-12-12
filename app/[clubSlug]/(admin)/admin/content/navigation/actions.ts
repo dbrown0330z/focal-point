@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId } from '@/lib/club-context'
+import { markSetupStep } from '@/lib/setup-progress'
 
 export async function saveNavPageVisibility(
   visibility: Record<string, unknown>
@@ -25,6 +26,7 @@ export async function saveNavPageVisibility(
     .eq('club_id', clubId)
 
   if (error) return { error: error.message }
+  await markSetupStep('site-pages')
   revalidatePath('/', 'layout')
   return {}
 }

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId } from '@/lib/club-context'
+import { markSetupStep } from '@/lib/setup-progress'
 
 export type AboutPanelFields = {
   club_location?:           string | null
@@ -29,11 +30,13 @@ export type AboutPanelFields = {
 
 export async function saveAboutPanelFields(data: AboutPanelFields): Promise<{ error?: string }> {
   const supabase = createServiceClient()
+  const clubId   = await requireClubId()
   const { error } = await supabase
     .from('club_settings')
     .update({ ...(data as any), updated_at: new Date().toISOString() })
-    .neq('id', '00000000-0000-0000-0000-000000000000')
+    .eq('club_id', clubId)
   if (error) return { error: error.message }
+  await markSetupStep('about')
   revalidatePath('/our-club/about')
   revalidatePath('/', 'layout')
   return {}
@@ -66,6 +69,7 @@ export async function saveAboutPageContent(
     newPageId = (data as { id: string }).id
   }
 
+  await markSetupStep('about')
   revalidatePath('/our-club/about')
   // Refresh the admin layout so the setup banner can mark "About our club" done
   revalidatePath('/', 'layout')

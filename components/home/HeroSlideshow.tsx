@@ -11,16 +11,10 @@ export type Slide = {
   lens?:   string
 }
 
-const SLIDES: Slide[] = [
-  { src: '/hero/image-1.jpg', title: 'Ritual Motion',         maker: 'Marcus Okafor',   camera: 'Sony A7 IV',        lens: 'FE 35mm f/1.8'              },
-  { src: '/hero/image-2.jpg', title: 'Sparrows, Rush Hour',    maker: 'Ingrid Larsen',   camera: 'Nikon Z6 III',      lens: 'Nikkor Z 24mm f/1.8 S'      },
-  { src: '/hero/image-3.jpg', title: 'San Polo, Venice',      maker: 'James Whitfield', camera: 'Nikon Z8',          lens: 'Nikkor Z 24-70mm f/4 S'     },
-  { src: '/hero/image-4.jpg', title: 'First Light, December', maker: 'Sarah Chen',      camera: 'Canon EOS R5',      lens: 'RF 50mm f/1.2L USM'         },
-  { src: '/hero/image-5.jpg', title: 'Platform No. 7',        maker: 'Yuki Tanaka',     camera: 'Sony A7R V',        lens: 'FE 200-600mm f/5.6-6.3 G'   },
-  { src: '/hero/image-6.jpg', title: 'Quiet Shore',           maker: 'Priya Nambiar',   camera: 'OM System OM-1',    lens: 'M.Zuiko 12-40mm f/2.8'      },
-  { src: '/hero/image-7.jpg', title: 'After the Rain',        maker: 'Daniel Ferreira', camera: 'Panasonic S5 II',   lens: 'Lumix S 85mm f/1.8'         },
-  { src: '/hero/image-8.jpg', title: 'Green Eyes',             maker: 'Aoife Brennan',   camera: 'Olympus OM-D E-M1', lens: 'M.Zuiko 60mm f/2.8 Macro'   },
-]
+// Royalty-free sample photos (not member generated), shown when an admin picks "Use generic images"
+const SAMPLE_SLIDES: Slide[] = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({
+  src: `/hero/image-${n}.jpg`, title: 'Sample image', maker: '',
+}))
 
 const INTERVAL_MS      = 7000  // time between advances
 const FADE_MS          = 1100  // cross-fade duration
@@ -85,9 +79,11 @@ function SlideLayer({
         <p style={{ fontFamily: 'var(--font-lora, Georgia, serif)', fontSize: 18, fontWeight: 400, color: 'rgba(255,255,255,0.97)', lineHeight: 1.3 }}>
           {slide.title}
         </p>
-        <p style={{ fontSize: 13, fontWeight: 500, color: 'rgba(255,255,255,0.90)', marginTop: 3, lineHeight: 1.4 }}>
-          {slide.maker}
-        </p>
+        {slide.maker && (
+          <p style={{ fontSize: 13, fontWeight: 500, color: 'rgba(255,255,255,0.90)', marginTop: 3, lineHeight: 1.4 }}>
+            {slide.maker}
+          </p>
+        )}
         {slide.camera && (
           <p style={{ fontSize: 11, fontWeight: 400, color: 'rgba(255,255,255,0.60)', marginTop: 2, lineHeight: 1.4 }}>
             {slide.camera}
@@ -107,8 +103,31 @@ function SlideLayer({
 
 // clubName prop kept for API compatibility
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-export default function HeroSlideshow({ clubName, slides: propSlides }: { clubName: string; slides?: Slide[] }) {
-  const activeSlides = (propSlides && propSlides.length > 0) ? propSlides : SLIDES
+export default function HeroSlideshow({ clubName, slides: propSlides, sample = false }: { clubName: string; slides?: Slide[]; sample?: boolean }) {
+  // No club gallery images and no sample request → show the placeholder
+  if (!sample && (!propSlides || propSlides.length === 0)) return <HeroPlaceholder />
+  return <HeroSlides slides={sample ? SAMPLE_SLIDES : propSlides!} />
+}
+
+export function HeroPlaceholder() {
+  return (
+    <div
+      className="relative w-full overflow-hidden rounded-lg flex flex-col items-center justify-center text-center gap-3 px-6"
+      style={{ aspectRatio: '21/8', minHeight: 220, maxHeight: 480, background: 'var(--surface-1)', border: '1px solid var(--border-subtle)' }}
+    >
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="var(--text-hint)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <circle cx="8.5" cy="8.5" r="1.5" />
+        <path d="M21 15l-5-5L5 21" />
+      </svg>
+      <p style={{ fontSize: 14, color: 'var(--text-secondary)', maxWidth: 360 }}>
+        Image galleries will be shown here once competitions begin.
+      </p>
+    </div>
+  )
+}
+
+function HeroSlides({ slides: activeSlides }: { slides: Slide[] }) {
   const [activeIdx,      setActiveIdx]      = useState(0)
   const [incomingIdx,    setIncomingIdx]    = useState<number | null>(null)
   const [isFading,       setIsFading]       = useState(false)
