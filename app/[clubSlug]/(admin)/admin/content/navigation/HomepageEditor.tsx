@@ -266,6 +266,8 @@ function GallerySelect({ value, onChange }: { value: GallerySource; onChange: (v
   )
 }
 
+const PLACEHOLDER_SOURCE = '__placeholder__'
+
 function LargeImageGallerySelect({
   value,
   onChange,
@@ -276,16 +278,16 @@ function LargeImageGallerySelect({
   galleries: AdminGalleryData[]
 }) {
   const clubGalleries = galleries.filter(g => g.visibility !== 'draft')
-  const known = value === '' || value === 'generic' || clubGalleries.some(g => `club:${g.id}` === value)
+  const known = !value || value === 'generic' || clubGalleries.some(g => `club:${g.id}` === value)
+  // MUI renders an empty-string value as blank, so use a sentinel for the placeholder option
+  const selectValue = !value || !known ? PLACEHOLDER_SOURCE : value
   return (
     <>
       <FormControl size="small" fullWidth>
         <InputLabel sx={{ fontSize: 13 }}>Gallery source</InputLabel>
-        <Select value={known ? value : ''} label="Gallery source" onChange={e => onChange(e.target.value)} sx={{ fontSize: 13 }}>
-          <MenuItem value="" sx={{ fontSize: 13 }}>Placeholder (until galleries exist)</MenuItem>
-          {clubGalleries.length === 0 && (
-            <MenuItem value="generic" sx={{ fontSize: 13 }}>Use generic images</MenuItem>
-          )}
+        <Select value={selectValue} label="Gallery source" onChange={e => onChange(e.target.value === PLACEHOLDER_SOURCE ? '' : e.target.value)} sx={{ fontSize: 13 }}>
+          <MenuItem value={PLACEHOLDER_SOURCE} sx={{ fontSize: 13 }}>Placeholder (until galleries exist)</MenuItem>
+          <MenuItem value="generic" sx={{ fontSize: 13 }}>Use generic images</MenuItem>
           {clubGalleries.map(g => (
             <MenuItem key={g.id} value={`club:${g.id}`} sx={{ fontSize: 13 }}>
               {g.name}
@@ -359,11 +361,13 @@ function LargeImageModalBody({ block, onChange, galleries }: { block: ContentBlo
         onChange={v => onChange({ largeImageSettings: { ...s, gallerySource: v } })}
         galleries={galleries}
       />
+      {s.gallerySource !== '' && (
       <FieldRow label="Slide interval (seconds)">
         <TextField size="small" type="number" value={s.intervalSeconds}
           onChange={e => onChange({ largeImageSettings: { ...s, intervalSeconds: Number(e.target.value) } })}
           sx={{ ...inputSx, width: 110 }} slotProps={{ input: { min: 2, max: 30 } as any }} />
       </FieldRow>
+      )}
     </Box>
   )
 }
@@ -1129,7 +1133,7 @@ interface ValidationIssue {
   fix:      string
 }
 
-function getValidationIssues(blocks: ContentBlock[]): ValidationIssue[] {
+function getValidationIssues(blocks: ContentBlock[], galleries?: AdminGalleryData[]): ValidationIssue[] {
   const issues: ValidationIssue[] = []
 
   for (const b of blocks.filter(b => b.enabled)) {
@@ -1144,10 +1148,13 @@ function getValidationIssues(blocks: ContentBlock[]): ValidationIssue[] {
         break
       }
       case 'large-image': {
-        if (!b.largeImageSettings?.gallerySource)
-          issues.push({ blockId: b.id, label: lbl, severity: 'info',
-            message: 'No gallery source configured',
-            fix: 'Open block settings and select a gallery source.' })
+        // '' (placeholder) and 'generic' are valid defaults; only warn if a chosen club gallery is gone
+        const src = b.largeImageSettings?.gallerySource ?? ''
+        if (galleries && src.startsWith('club:') &&
+            !galleries.some(g => g.visibility !== 'draft' && `club:${g.id}` === src))
+          issues.push({ blockId: b.id, label: lbl, severity: 'warning',
+            message: 'Selected gallery is no longer available',
+            fix: 'Open block settings and choose another gallery source.' })
         break
       }
       case 'gallery-preview': {
@@ -1414,6 +1421,8 @@ function PreviewBlock({ block, audience, t, compact, galleries }: { block: Conte
       const s = block.largeImageSettings!
       const srcLabel = s.gallerySource.startsWith('club:')
         ? (galleries?.find(g => g.id === s.gallerySource.slice(5))?.name ?? 'Club gallery')
+        : s.gallerySource === 'generic' ? 'Generic images'
+        : s.gallerySource === '' ? 'Placeholder'
         : (GALLERY_OPTIONS.find(o => o.value === s.gallerySource)?.label ?? s.gallerySource)
       const overlay = (
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent 60%, rgba(0,0,0,0.45) 100%)', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: '12px 14px' }}>
@@ -1954,7 +1963,7 @@ function LivePreview({ blocks, fullscreen = false, galleries }: { blocks: Conten
 
   const effectiveMode: ColorMode = audience === 'visitor' ? 'dark' : colorMode
   const t       = effectiveMode === 'dark' ? MEMBER_DARK : MEMBER_LIGHT
-  const issues  = getValidationIssues(blocks)
+  const issues  = getValidationIssues(blocks, galleries)
   const compact = !fullscreen
 
   // Use individual border properties instead of the `border` shorthand so we can
@@ -2057,9 +2066,9 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
 
   const issueMap = useMemo(() => {
     const map = new Map<string, ValidationIssue>()
-    getValidationIssues(blocks).forEach(i => map.set(i.blockId, i))
+    getValidationIssues(blocks, galleries).forEach(i => map.set(i.blockId, i))
     return map
-  }, [blocks])
+  }, [blocks, galleries])
 
   const openModal = (block: ContentBlock) => {
     setEditingBlock(block)
@@ -2292,7 +2301,7 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
 
       {/* Publish dialog */}
       {(() => {
-        const pubIssues  = getValidationIssues(blocks)
+        const pubIssues  = getValidationIssues(blocks, galleries)
         const pubWarnings = pubIssues.filter(i => i.severity === 'warning')
         const hasGalleryBlocks = blocks.some(b => b.enabled && ['large-image', 'gallery-preview', 'club-galleries'].includes(b.type))
         return (
