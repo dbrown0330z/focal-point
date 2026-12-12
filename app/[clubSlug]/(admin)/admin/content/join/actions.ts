@@ -28,6 +28,7 @@ export async function saveJoinPageContent(
       .single()
     if (error) return { error: (error as { message: string }).message }
     revalidatePath(`/${clubSlug}/admin/content/join`)
+    revalidatePath('/', 'layout')
     return { newPageId: (data as { id: string }).id }
   }
 
