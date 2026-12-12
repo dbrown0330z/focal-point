@@ -9,6 +9,10 @@ export type DraftChecklist = {
   duesModeOk:      boolean
   hasCompetition:  boolean
   hasPost:         boolean
+  hasBasics:       boolean
+  hasSitePages:    boolean
+  hasAboutPage:    boolean
+  hasJoinPage:     boolean
 }
 
 // Light-mode palette — hardcoded to avoid OS dark-mode bleed into admin
@@ -16,7 +20,11 @@ const BG     = '#FEF3EB'
 const BORDER = 'rgba(195,80,0,0.18)'
 const DOT    = '#C45000'
 const TEXT   = '#5A2800'
-const MUTED  = '#8A4820'
+
+// Completed chip — admin cool gray ramp (design-tokens.md)
+const DONE_TEXT   = '#7E8EA3' // --admin-gray-400
+const DONE_BORDER = '#D8DDE7' // --admin-gray-200
+const DONE_BG     = '#EDF0F5' // --admin-gray-100
 
 function CheckIcon() {
   return (
@@ -40,28 +48,27 @@ function Item({ done, label, href }: { done: boolean; label: string; href: strin
     <button
       type="button"
       onClick={() => navigate(href)}
+      aria-label={done ? `${label} (done)` : label}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
         gap: 5,
         fontSize: 12,
         fontWeight: done ? 500 : 600,
-        color: done ? MUTED : TEXT,
-        textDecoration: 'none',
+        color: done ? DONE_TEXT : TEXT,
         padding: '3px 8px',
         borderRadius: 20,
-        border: `1px solid ${done ? 'rgba(195,80,0,0.18)' : 'rgba(195,80,0,0.35)'}`,
-        background: done ? 'rgba(195,80,0,0.06)' : 'rgba(195,80,0,0.12)',
-        opacity: done ? 0.7 : 1,
+        border: `1px solid ${done ? DONE_BORDER : 'rgba(195,80,0,0.35)'}`,
+        background: done ? DONE_BG : 'rgba(195,80,0,0.12)',
         whiteSpace: 'nowrap',
         cursor: 'pointer',
         fontFamily: 'inherit',
       }}
     >
-      <span style={{ color: done ? '#2E7D32' : DOT, flexShrink: 0 }}>
+      <span style={{ color: done ? DONE_TEXT : DOT, flexShrink: 0, display: 'inline-flex' }}>
         {done ? <CheckIcon /> : <ArrowIcon />}
       </span>
-      {label}
+      <span style={{ textDecoration: done ? 'line-through' : 'none' }}>{label}</span>
     </button>
   )
 }
@@ -241,20 +248,19 @@ function ActivateDialog({
 
 // ── Main banner ─────────────────────────────────────────────────────────────────
 
-export default function DraftBanner({ checklist: initial }: { checklist: DraftChecklist }) {
-  const [checklist] = useState(initial)
+export default function DraftBanner({ checklist }: { checklist: DraftChecklist }) {
   const [publishing, start] = useTransition()
   const [publishError, setPublishError] = useState<string | null>(null)
   const [showDialog, setShowDialog] = useState(false)
 
-  const { clubSlug, duesModeOk, hasCompetition, hasPost } = checklist
+  const { clubSlug, duesModeOk, hasCompetition, hasPost, hasBasics, hasSitePages, hasAboutPage, hasJoinPage } = checklist
 
   const items = [
     { done: duesModeOk,     label: 'Dues & payment',           href: `/${clubSlug}/admin/dues-payment` },
-    { done: false,          label: 'Club basics',              href: `/${clubSlug}/admin/club-defaults` },
-    { done: false,          label: 'Site pages & nav',         href: `/${clubSlug}/admin/content` },
-    { done: false,          label: 'About our club',           href: `/${clubSlug}/admin/content/about` },
-    { done: false,          label: 'Join / Renew page',        href: `/${clubSlug}/admin/content/join` },
+    { done: hasBasics,      label: 'Club basics',              href: `/${clubSlug}/admin/club-defaults` },
+    { done: hasSitePages,   label: 'Site pages & nav',         href: `/${clubSlug}/admin/content` },
+    { done: hasAboutPage,   label: 'About our club',           href: `/${clubSlug}/admin/content/about` },
+    { done: hasJoinPage,    label: 'Join / Renew page',        href: `/${clubSlug}/admin/content/join` },
     { done: hasCompetition, label: 'First competition',        href: `/${clubSlug}/admin/competitions/new` },
     { done: hasPost,        label: 'Welcome post (member feed)', href: `/${clubSlug}/admin/posts/new` },
   ]

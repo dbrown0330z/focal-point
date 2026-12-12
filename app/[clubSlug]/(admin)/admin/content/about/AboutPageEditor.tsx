@@ -39,8 +39,7 @@ import GroupsIcon             from '@mui/icons-material/Groups'
 import PublicIcon             from '@mui/icons-material/Public'
 import PaidOutlinedIcon       from '@mui/icons-material/PaidOutlined'
 import { Popover }            from '@mui/material'
-import { createClient }       from '@/lib/supabase/client'
-import { saveAboutPanelFields, type AboutPanelFields } from './actions'
+import { saveAboutPanelFields, saveAboutPageContent, type AboutPanelFields } from './actions'
 import PageEditorSheet        from '@/components/admin/PageEditorSheet'
 import SocialAccountsModal    from '@/components/admin/SocialAccountsModal'
 import { updatePanelShownSocials, addSocialAccount } from '@/lib/social-accounts/actions'
@@ -169,7 +168,7 @@ type ClubInfo = {
 // ── Main component ────────────────────────────────────────────────────────────
 
 export default function AboutPageEditor({
-  pageId,
+  pageId: initialPageId,
   initialContent,
   clubInfo,
   socialAccounts: initialSocialAccounts,
@@ -182,6 +181,7 @@ export default function AboutPageEditor({
   clubSlug:        string
 }) {
   const router = useRouter()
+  const [pageId, setPageId] = useState(initialPageId)
 
   const editorRef     = useRef<HTMLDivElement>(null)
   const savedRangeRef = useRef<Range | null>(null)
@@ -353,14 +353,12 @@ export default function AboutPageEditor({
     const html = editorRef.current?.innerHTML ?? ''
     setSaveStatus('saving')
     startSave(async () => {
-      const supabase = createClient()
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const sbAny = supabase as any
-      const res = pageId
-        ? await sbAny.from('pages').update({ content: html, updated_at: new Date().toISOString() }).eq('id', pageId)
-        : await sbAny.from('pages').insert({ slug: 'about', title: 'About our club', content: html })
+      const res = await saveAboutPageContent(pageId, html)
       setSaveStatus(res.error ? 'error' : 'saved')
-      if (!res.error) setIsDirty(false)
+      if (!res.error) {
+        setIsDirty(false)
+        if (res.newPageId) setPageId(res.newPageId)
+      }
       setTimeout(() => setSaveStatus('idle'), 2500)
     })
   }
