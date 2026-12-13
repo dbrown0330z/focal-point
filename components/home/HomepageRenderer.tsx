@@ -1042,12 +1042,23 @@ export default async function HomepageRenderer({
 
     // Spotlight queries use service client — profiles/images/scores are club content,
     // not accessible to non-admin members under the current RLS.
-    if (mode === 'manual' && memberName?.trim()) {
+    // Only members with an ACTIVE membership in THIS club are eligible. profiles is a
+    // global identity table, so club scoping must come from club_memberships.
+    const { data: clubMembers } = await svcSupabase
+      .from('club_memberships')
+      .select('user_id')
+      .eq('club_id', clubId)
+      .eq('membership_status', 'active')
+    const clubMemberIds = ((clubMembers ?? []) as { user_id: string }[]).map(m => m.user_id)
+
+    if (clubMemberIds.length === 0) {
+      spotlightMember = null
+    } else if (mode === 'manual' && memberName?.trim()) {
       const { data } = await svcSupabase
         .from('profiles')
         .select(profileSelect)
+        .in('id', clubMemberIds)
         .ilike('display_name', `%${memberName.trim()}%`)
-        .eq('membership_status', 'active')
         .limit(1)
         .maybeSingle()
       spotlightMember = data as SpotlightMember | null
@@ -1055,7 +1066,7 @@ export default async function HomepageRenderer({
       const { data } = await svcSupabase
         .from('profiles')
         .select(profileSelect)
-        .eq('membership_status', 'active')
+        .in('id', clubMemberIds)
         .limit(20)
       const pool = (data ?? []) as SpotlightMember[]
       if (pool.length > 0) {

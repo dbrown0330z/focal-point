@@ -49,7 +49,7 @@ export default async function AdminAboutPage() {
         ).eq('club_id', clubId).single() as unknown as Promise<{ data: ClubInfo | null }>)
       : Promise.resolve({ data: null }),
     clubId
-      ? admin.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'member')
+      ? admin.from('club_memberships').select('id', { count: 'exact', head: true }).eq('club_id', clubId).eq('role', 'member').eq('membership_status', 'active')
       : Promise.resolve({ count: null }),
     getSocialAccounts(),
   ] as const)
