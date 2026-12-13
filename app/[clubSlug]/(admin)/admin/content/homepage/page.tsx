@@ -55,6 +55,7 @@ export default async function HomepageAdminPage() {
   return (
     <HomepageEditor
       initialBlocks={homepageBlocks}
+      isFirstPublish={!Array.isArray(csBlocks?.homepage_blocks) || (csBlocks!.homepage_blocks as unknown[]).length === 0}
       galleries={galleries}
       members={members}
       clubName={clubName}

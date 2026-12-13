@@ -204,6 +204,6 @@ export const DEFAULT_BLOCKS: ContentBlock[] = [
   },
   {
     id: 'affiliations', name: 'Affiliations & links', type: 'affiliations', enabled: true,
-    affiliationsSettings: { maxColumns: 6, affiliations: [] },
+    affiliationsSettings: { maxColumns: 0, affiliations: [] },
   },
 ]
