@@ -59,8 +59,7 @@ export async function sendNotification(args: {
   if (recipientIds.length === 0) return { ok: false, error: 'No matching recipients found' }
 
   // Use service role to read auth emails
-  const { createServiceClient } = await import('@/lib/supabase/service')
-  const service = createServiceClient()
+  const service = svc
 
   // Build email list from profiles joined to auth via admin API
   const emailList: string[] = []
