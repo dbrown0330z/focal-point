@@ -1049,7 +1049,7 @@ export default async function HomepageRenderer({
       .select('user_id')
       .eq('club_id', clubId)
       .eq('membership_status', 'active')
-    const clubMemberIds = (clubMembers ?? []).map(m => m.user_id as string)
+    const clubMemberIds = ((clubMembers ?? []) as { user_id: string }[]).map(m => m.user_id)
 
     if (clubMemberIds.length === 0) {
       spotlightMember = null
