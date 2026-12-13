@@ -45,7 +45,7 @@ export async function GET(req: Request) {
 
   const { data: competitions, error } = await supabase
     .from('competitions')
-    .select('id, title, status, judging_opens_at, judging_closes_at, reminders_sent, judge_tokens(id, judge_name, judge_email, token, invitation_sent_at)')
+    .select('id, club_id, title, status, judging_opens_at, judging_closes_at, reminders_sent, judge_tokens(id, judge_name, judge_email, token, invitation_sent_at)')
     .in('status', ['open', 'judging', 'judging_on_hold'])
     .not('judging_opens_at', 'is', null)
     .is('deleted_at', null)
@@ -55,34 +55,44 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: error?.message }, { status: 500 })
   }
 
-  // ── Fetch admin profile for email personalisation ──────────────────────────
-
-  const { data: adminProfiles } = await supabase
-    .from('profiles')
-    .select('id, first_name')
-    .eq('role', 'admin')
-    .limit(1)
-    .single()
-
-  const { data: clubSettings } = await supabase
-    .from('club_settings')
-    .select('club_name')
-    .single()
-
-  // Admin email is in Supabase Auth, not the profiles table
-  let adminEmail = ''
-  let adminFirstName = 'Admin'
-  if (adminProfiles) {
-    adminFirstName = adminProfiles.first_name ?? 'Admin'
-    const { data: authUser } = await supabase.auth.admin.getUserById(adminProfiles.id)
-    adminEmail = authUser?.user?.email ?? ''
+  // ── Per-club admin + settings (cached) — never mix clubs ───────────────────
+  type ClubInfo = { adminEmail: string; adminFirstName: string; clubName: string }
+  const clubCache = new Map<string, ClubInfo>()
+  async function getClubInfo(clubId: string): Promise<ClubInfo> {
+    const cached = clubCache.get(clubId)
+    if (cached) return cached
+    const { data: adminMembership } = await supabase
+      .from('club_memberships')
+      .select('user_id')
+      .eq('club_id', clubId)
+      .eq('role', 'admin')
+      .eq('membership_status', 'active')
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle()
+    const { data: clubSettings } = await supabase
+      .from('club_settings')
+      .select('club_name')
+      .eq('club_id', clubId)
+      .maybeSingle()
+    let adminEmail = ''
+    let adminFirstName = 'Admin'
+    if (adminMembership) {
+      const { data: prof } = await supabase.from('profiles').select('first_name').eq('id', adminMembership.user_id).maybeSingle()
+      adminFirstName = prof?.first_name ?? 'Admin'
+      const { data: authUser } = await supabase.auth.admin.getUserById(adminMembership.user_id)
+      adminEmail = authUser?.user?.email ?? ''
+    }
+    const info = { adminEmail, adminFirstName, clubName: clubSettings?.club_name ?? 'your club' }
+    clubCache.set(clubId, info)
+    return info
   }
 
-  const clubName    = clubSettings?.club_name ?? 'your club'
   const origin      = process.env.NEXT_PUBLIC_APP_URL ?? 'https://focalpointapp.com'
   const results: string[] = []
 
   for (const comp of competitions) {
+    const { adminEmail, adminFirstName, clubName } = await getClubInfo(comp.club_id as string)
     const judgingOpens  = new Date(comp.judging_opens_at!)
     const judgingCloses = comp.judging_closes_at ? new Date(comp.judging_closes_at) : null
     const reminders     = comp.reminders_sent as {

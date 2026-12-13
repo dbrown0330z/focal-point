@@ -20,20 +20,36 @@ export async function sendNotification(args: {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { ok: false, error: 'Not authenticated' }
 
-  // ── Resolve recipients ───────────────────────────────────────────────────────
-  let query = supabase
-    .from('profiles')
-    .select('id, email:id, display_name, first_name, last_name')
-    .not('email', 'is', null)
+  // ── Resolve recipients (strictly this club's memberships) ────────────────────
+  const clubId = await requireClubId()
+  const svc = createServiceClient()
 
+  // Caller must be an active admin of THIS club
+  const { data: callerMembership } = await svc
+    .from('club_memberships')
+    .select('role')
+    .eq('club_id', clubId)
+    .eq('user_id', user.id)
+    .eq('membership_status', 'active')
+    .maybeSingle()
+  if (callerMembership?.role !== 'admin') return { ok: false, error: 'Not authorised' }
+
+  let mq = svc.from('club_memberships').select('user_id').eq('club_id', clubId)
   if (args.toOption === 'all_active') {
-    query = query.eq('membership_status', 'active')
+    mq = mq.eq('membership_status', 'active')
   } else if (args.toOption === 'all_members') {
-    query = query.in('membership_status', ['active', 'expired', 'paused', 'complimentary'])
+    mq = mq.in('membership_status', ['active', 'expired', 'paused', 'complimentary'])
   } else {
     if (!args.customIds?.length) return { ok: false, error: 'No recipients selected' }
-    query = query.in('id', args.customIds)
+    mq = mq.in('user_id', args.customIds)
   }
+  const { data: clubRows, error: memErr } = await mq
+  if (memErr) return { ok: false, error: memErr.message }
+
+  const query = svc
+    .from('profiles')
+    .select('id')
+    .in('id', (clubRows ?? []).map(r => r.user_id as string))
 
   const { data: profileRows, error: profileErr } = await query
   if (profileErr) return { ok: false, error: profileErr.message }
@@ -57,7 +73,6 @@ export async function sendNotification(args: {
   if (emailList.length === 0) return { ok: false, error: 'No email addresses found for recipients' }
 
   // ── Get club settings for from address ───────────────────────────────────────
-  const clubId = await requireClubId()
   const { data: settings } = await supabase
     .from('club_settings')
     .select('club_name, from_email')
@@ -94,6 +109,7 @@ export async function sendNotification(args: {
                                        `${emailList.length} selected member${emailList.length === 1 ? '' : 's'}`
 
   await service.from('sent_messages').insert({
+    club_id:          clubId,
     sent_by:          user.id,
     subject:          args.subject,
     html_body:        args.htmlBody,
