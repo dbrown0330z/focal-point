@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/service'
+import UnderConstructionIllustration from '@/components/illustrations/UnderConstructionIllustration'
 
 export default async function ComingSoonPage({
   params,
@@ -29,18 +30,9 @@ export default async function ComingSoonPage({
         fontFamily: 'var(--font-primary)',
       }}
     >
-      {/* Camera shutter SVG */}
-      <svg
-        width="52" height="52" viewBox="0 0 52 52" fill="none"
-        style={{ marginBottom: 20, opacity: 0.35 }}
-      >
-        <circle cx="26" cy="26" r="25" stroke="currentColor" strokeWidth="2" />
-        <circle cx="26" cy="26" r="13" stroke="currentColor" strokeWidth="2" />
-        <path d="M26 13 L30 20 L22 20 Z" fill="currentColor" opacity="0.6" />
-        <path d="M38.5 19.5 L35 26 L38.5 32.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M13.5 19.5 L17 26 L13.5 32.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        <path d="M26 39 L30 32 L22 32 Z" fill="currentColor" opacity="0.6" />
-      </svg>
+      <div style={{ marginBottom: 16, maxWidth: '100%' }}>
+        <UnderConstructionIllustration width={340} />
+      </div>
 
       <h1
         style={{
