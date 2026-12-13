@@ -27,6 +27,15 @@ export async function addSocialAccount(
   const ctx = await getClubContext()
   if (!ctx?.clubId) return { error: 'Not authenticated' }
 
+  const trimmed = url.trim()
+  try {
+    const u = new URL(trimmed)
+    if (!['http:', 'https:'].includes(u.protocol) || !u.hostname.includes('.')) throw new Error()
+  } catch {
+    return { error: 'Please enter a full web address, like https://instagram.com/yourclub' }
+  }
+  url = trimmed
+
   const { data: existing } = await db()
     .from('club_social_accounts')
     .select('sort_order')

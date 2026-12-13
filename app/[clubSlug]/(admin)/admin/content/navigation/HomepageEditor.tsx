@@ -106,7 +106,7 @@ const MODAL_META: Record<string, { title: string; description: string }> = {
 
 const REMOVED_BLOCK_TYPES = ['grid-6', 'strip-8']
 
-function useHomepageEditor(initialBlocks: ContentBlock[], clubSlug: string, router: ReturnType<typeof useRouter>) {
+function useHomepageEditor(initialBlocks: ContentBlock[], clubSlug: string, isFirstPublish: boolean, router: ReturnType<typeof useRouter>) {
   const [blocks,      setBlocks]      = useState<ContentBlock[]>(() => {
     const filtered = initialBlocks.filter(b => !REMOVED_BLOCK_TYPES.includes(b.type))
     // Ensure enabled blocks always precede disabled blocks (sort by enabled desc, fixed first)
@@ -287,7 +287,7 @@ function LargeImageGallerySelect({
         <InputLabel sx={{ fontSize: 13 }}>Gallery source</InputLabel>
         <Select value={selectValue} label="Gallery source" onChange={e => onChange(e.target.value === PLACEHOLDER_SOURCE ? '' : e.target.value)} sx={{ fontSize: 13 }}>
           <MenuItem value={PLACEHOLDER_SOURCE} sx={{ fontSize: 13 }}>Placeholder (until galleries exist)</MenuItem>
-          <MenuItem value="generic" sx={{ fontSize: 13 }}>Use generic images</MenuItem>
+          <MenuItem value="generic" sx={{ fontSize: 13 }}>Rotating gallery of sample images</MenuItem>
           {clubGalleries.map(g => (
             <MenuItem key={g.id} value={`club:${g.id}`} sx={{ fontSize: 13 }}>
               {g.name}
@@ -711,7 +711,7 @@ function AffiliationsModalBody({ block, onChange }: { block: ContentBlock; onCha
       .filter(a => ids.includes(a.id) && !keep.some(x => x.url === a.url))
       .map(a => ({ id: crypto.randomUUID(), type: 'other' as AffiliationType, name: platformLabel(a.platform, a.label), url: a.url }))
     const merged = [...keep, ...added]
-    onChange({ affiliationsSettings: { ...s, affiliations: merged, maxColumns: Math.min(6, Math.max(s.maxColumns, merged.length)) } })
+    onChange({ affiliationsSettings: { ...s, affiliations: merged, maxColumns: s.maxColumns ? Math.min(6, Math.max(s.maxColumns, merged.length)) : 0 } })
     setModalOpen(false)
   }
 
@@ -739,7 +739,7 @@ function AffiliationsModalBody({ block, onChange }: { block: ContentBlock; onCha
 
       <Box>
         <Typography sx={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase', color: 'text.secondary', mb: 1.5 }}>
-          Entries ({s.affiliations.length} / {s.maxColumns})
+          Entries ({s.affiliations.length}{s.maxColumns ? ` / ${s.maxColumns}` : ''})
         </Typography>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
           {s.affiliations.map((a, i) => {
@@ -1421,7 +1421,7 @@ function PreviewBlock({ block, audience, t, compact, galleries }: { block: Conte
       const s = block.largeImageSettings!
       const srcLabel = s.gallerySource.startsWith('club:')
         ? (galleries?.find(g => g.id === s.gallerySource.slice(5))?.name ?? 'Club gallery')
-        : s.gallerySource === 'generic' ? 'Generic images'
+        : s.gallerySource === 'generic' ? 'Rotating gallery of sample images'
         : s.gallerySource === '' ? 'Placeholder'
         : (GALLERY_OPTIONS.find(o => o.value === s.gallerySource)?.label ?? s.gallerySource)
       const overlay = (
@@ -1796,7 +1796,7 @@ function PreviewBlock({ block, audience, t, compact, galleries }: { block: Conte
         { id: 'p2', type: 'instagram' as AffiliationType, name: 'Instagram', url: '' },
         { id: 'p3', type: 'facebook' as AffiliationType,  name: 'Facebook',  url: '' },
         { id: 'p4', type: 'twitter' as AffiliationType,   name: 'X / Twitter', url: '' },
-      ].slice(0, s.maxColumns)
+      ].slice(0, s.maxColumns || 6)
 
       return (
         <PbSection t={t} noBorder>
@@ -2047,7 +2047,7 @@ function LivePreview({ blocks, fullscreen = false, galleries }: { blocks: Conten
 
 // ── Main HomepageEditor ────────────────────────────────────────────────────────
 
-export default function HomepageEditor({ initialBlocks, galleries = [], members = [], clubName = '' }: { initialBlocks?: ContentBlock[]; galleries?: AdminGalleryData[]; members?: ClubMember[]; clubName?: string }) {
+export default function HomepageEditor({ initialBlocks, galleries = [], members = [], clubName = '', isFirstPublish = false }: { isFirstPublish?: boolean; initialBlocks?: ContentBlock[]; galleries?: AdminGalleryData[]; members?: ClubMember[]; clubName?: string }) {
   const pathname = usePathname()
   const router   = useRouter()
   const clubSlug = pathname?.split('/')[1] ?? ''
@@ -2058,7 +2058,7 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
     toggleBlock, updateBlock, reorderBlocks,
     addCustomContent, removeBlock, customContentCount,
     publish,
-  } = useHomepageEditor(initialBlocks ?? DEFAULT_BLOCKS, clubSlug, router)
+  } = useHomepageEditor(initialBlocks ?? DEFAULT_BLOCKS, clubSlug, isFirstPublish, router)
 
   const [editingBlock,    setEditingBlock]    = useState<ContentBlock | null>(null)
   const [editOriginal,    setEditOriginal]    = useState<ContentBlock | null>(null)
@@ -2309,6 +2309,16 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
             <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>Publish homepage?</DialogTitle>
             <DialogContent>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 0.5 }}>
+                {isFirstPublish && (
+                  <Box sx={{ p: 2, borderRadius: '6px', background: '#FFFBE6', border: '1px solid rgba(166,124,0,0.22)' }}>
+                    <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#6B5000', mb: 0.5 }}>
+                      This is your first publish
+                    </Typography>
+                    <Typography sx={{ fontSize: 13, color: '#6B5000', lineHeight: 1.55 }}>
+                      Members will stop seeing the welcome page and see your homepage instead, including any blocks that are still empty. You can't switch back to the welcome page.
+                    </Typography>
+                  </Box>
+                )}
                 <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.6 }}>
                   Your current layout and configured content will become visible on the public-facing portal immediately.
                 </Typography>
@@ -2348,7 +2358,7 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
             </DialogContent>
             <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
               <Button variant="outlined" color="secondary" onClick={() => setShowPublish(false)} sx={{ textTransform: 'none', fontSize: 13 }}>Cancel</Button>
-              <Button variant="contained" onClick={() => publish(blocks)} sx={{ textTransform: 'none', fontSize: 13 }}>Publish now</Button>
+              <Button variant="contained" onClick={() => publish(blocks)} sx={{ textTransform: 'none', fontSize: 13 }}>{isFirstPublish ? 'Publish and replace welcome page' : 'Publish now'}</Button>
             </DialogActions>
           </Dialog>
         )
