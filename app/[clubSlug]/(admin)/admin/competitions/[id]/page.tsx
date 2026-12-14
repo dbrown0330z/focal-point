@@ -17,6 +17,7 @@ import { ScheduleSection }   from './ScheduleSection'
 import { InlineTitle }       from './InlineTitle'
 import { JudgeSection }      from './JudgeSection'
 import { GroupSelect }       from './GroupSelect'
+import { FinalsPanel }       from './FinalsPanel'
 import { headers } from 'next/headers'
 import { displayStatus } from '@/lib/competition-status'
 
@@ -286,6 +287,16 @@ export default async function CompetitionDetailPage({
 
       {(groupRows?.length ?? 0) > 0 && (
         <GroupSelect competitionId={id} groupId={currentGroupId} groups={groupRows ?? []} />
+      )}
+
+      {(competition as { judging_rounds?: number }).judging_rounds === 2 &&
+        ['judging', 'results_pending'].includes(competition.status) && (
+        <FinalsPanel
+          competitionId={id}
+          currentRound={((competition as { current_round?: number }).current_round ?? 1) as 1 | 2}
+          finalistsPerCategory={(competition as { finalists_per_category?: number }).finalists_per_category ?? 3}
+          canAdvance={true}
+        />
       )}
 
       {/* Status banner */}

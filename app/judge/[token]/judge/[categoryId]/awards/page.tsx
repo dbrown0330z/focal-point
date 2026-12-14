@@ -1,3 +1,4 @@
+import { isFinalsRound } from '@/lib/judging/rounds'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -74,13 +75,15 @@ export default async function AwardsPage({
     .order('created_at')
 
   // Submissions for this category
-  const { data: submissions } = await supabase
+  const finalsOnly = await isFinalsRound(supabase, judgeToken.competition_id)
+  let subsQuery = supabase
     .from('submissions')
     .select('id, member_id, images(title, storage_path), profiles!member_id(display_name)')
     .eq('competition_id', judgeToken.competition_id)
     .eq('category_id', categoryId)
     .eq('status', 'submitted')
-    .order('submitted_at')
+  if (finalsOnly) subsQuery = (subsQuery as unknown as { eq: (c: string, v: boolean) => typeof subsQuery }).eq('is_finalist', true) // column from migration 20261214000008
+  const { data: submissions } = await subsQuery.order('submitted_at')
 
   // Scores for this judge in this category (for score display + award_id)
   const submissionIds = submissions?.map(s => s.id) ?? []

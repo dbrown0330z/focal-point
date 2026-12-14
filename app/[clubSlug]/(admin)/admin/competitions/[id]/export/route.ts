@@ -45,6 +45,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     .from('competitions').select('number_of_judges').eq('id', id).maybeSingle() as { data: { number_of_judges: number | null } | null }
   const numberOfJudges = Math.max(1, nj?.number_of_judges ?? 1)
 
+  // Two-round judging (migration 20261214000008): finalists rank above everyone else.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: finalistRows } = await (admin as any)
+    .from('submissions').select('id').eq('competition_id', id).eq('is_finalist', true) as { data: { id: string }[] | null }
+  const finalistIds = new Set((finalistRows ?? []).map(r => r.id))
+
   const { data: subs } = await admin
     .from('submissions')
     .select(`id, category_id, images(title), profiles(display_name, first_name, last_name),
@@ -55,7 +61,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const awards = new Map(((comp.award_types ?? []) as unknown as AwardTier[]).map(a => [a.id, a.label]))
   const cats = (comp.competition_categories ?? []) as { id: string; name: string }[]
 
-  type Row = { cat: string; title: string; member: string; judgeScores: number[]; total: number | null; award: string; notes: string }
+  type Row = { finalist: boolean; cat: string; title: string; member: string; judgeScores: number[]; total: number | null; award: string; notes: string }
   const byCat = new Map<string, Row[]>()
   for (const sub of subs ?? []) {
     const img = sub.images as unknown as { title: string } | null
@@ -63,6 +69,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const scores = (sub.scores as unknown as { score: number | null; award_id: string | null; notes: string | null }[]) ?? []
     const nums = scores.filter(s => s.score !== null).map(s => s.score as number)
     const row: Row = {
+      finalist: finalistIds.has(sub.id),
       cat: cats.find(c => c.id === sub.category_id)?.name ?? '',
       title: img?.title ?? 'Untitled',
       member: p?.display_name || [p?.first_name, p?.last_name].filter(Boolean).join(' ') || 'Unknown',
@@ -76,10 +83,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
   const lines = [['Category', 'Rank', 'Image title', 'Member', 'Judge scores', 'Final score', 'Award', 'Judge comments'].map(cell).join(',')]
   for (const cat of cats) {
-    const rows = (byCat.get(cat.id) ?? []).sort((a, b) => (b.total ?? -Infinity) - (a.total ?? -Infinity))
+    const rows = (byCat.get(cat.id) ?? []).sort((a, b) => Number(b.finalist) - Number(a.finalist) || (b.total ?? -Infinity) - (a.total ?? -Infinity))
     let rank = 1
     rows.forEach((r, i) => {
-      if (i > 0 && r.total !== rows[i - 1].total) rank = i + 1
+      if (i > 0 && (r.total !== rows[i - 1].total || r.finalist !== rows[i - 1].finalist)) rank = i + 1
       lines.push([r.cat, r.total === null ? '' : rank, r.title, r.member, r.judgeScores.join('; '),
         r.total === null ? '' : Math.round(r.total * 100) / 100, r.award, r.notes].map(cell).join(','))
     })

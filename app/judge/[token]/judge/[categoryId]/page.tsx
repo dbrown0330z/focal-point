@@ -1,3 +1,4 @@
+import { isFinalsRound } from '@/lib/judging/rounds'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -90,14 +91,16 @@ export default async function JudgeCategoryPage({
     .eq('competition_id', judgeToken.competition_id)
     .order('created_at')
 
-  // Submissions for this category
-  const { data: submissions } = await supabase
+  // Submissions for this category (finalists only once a two-round competition reaches round 2)
+  const finalsOnly = await isFinalsRound(supabase, judgeToken.competition_id)
+  let subsQuery = supabase
     .from('submissions')
     .select('id, member_id, images(title, description, storage_path, exif_data), profiles!member_id(display_name)')
     .eq('competition_id', judgeToken.competition_id)
     .eq('category_id', categoryId)
     .eq('status', 'submitted')
-    .order('submitted_at')
+  if (finalsOnly) subsQuery = (subsQuery as unknown as { eq: (c: string, v: boolean) => typeof subsQuery }).eq('is_finalist', true) // column from migration 20261214000008
+  const { data: submissions } = await subsQuery.order('submitted_at')
 
   // Existing scores from this judge for these submissions
   const { data: scores } = await supabase
