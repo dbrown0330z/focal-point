@@ -439,6 +439,20 @@ export async function createCompetitionFromSchedule(args: {
     }).eq('id', competition.id)
   }
 
+  // Club vote rules — column added in migration 20261214000011. Separate so a missing migration can't drop the settings above.
+  if (config.judgingPreset === 'member-vote') {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase as any).from('competitions').update({
+      vote_settings: {
+        voter_eligibility: config.voterEligibility,
+        self_vote_blocked: config.selfVoteBlocked,
+        hide_names:        config.blindHideName,
+        tie_handling:      config.tieHandling,
+        votes_per_category: 1,
+      },
+    }).eq('id', competition.id)
+  }
+
   // Skill levels — column added in migration 20261214000010. Separate so a missing migration can't drop the settings above.
   if (config.useLevels) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

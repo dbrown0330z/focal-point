@@ -502,7 +502,7 @@ function Step1({ name, onName, showFriendly, onShowFriendly, friendlyName, onFri
         </Band>
       )}
 
-      <Band label="Starting point" subLine="Sets the next three steps">
+      <Band label="Starting point" subLine="Sets the next four steps">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <OptionCard
@@ -663,6 +663,64 @@ function Step2({ config, onChange, clubCategories, includedCats, onIncludedCats,
   )
 }
 
+// ─── Competition type (derived from the stored judging preset) ───────────────
+
+type CompKind = 'judged' | 'awards' | 'vote'
+const kindOf = (p: JudgingPreset): CompKind =>
+  p === 'awards-only' ? 'awards' : p === 'member-vote' ? 'vote' : 'judged'
+
+// Club vote needs a member ballot and tally screen, which are not built yet. Flip to true when they ship.
+const CLUB_VOTE_ENABLED = false
+
+function NotApplicable({ label, why }: { label: string; why: string }) {
+  const c = useContext(ThemeCtx)
+  return (
+    <Band label={label} subLine="Not applicable">
+      <div style={{ fontSize: 13.5, color: c.textMuted, lineHeight: 1.6, maxWidth: '56ch' }}>{why}</div>
+    </Band>
+  )
+}
+
+// ─── Step 2 — Competition type ────────────────────────────────────────────────
+
+function StepCompType({ config, onChange, baseline }: {
+  config: CompetitionConfig; onChange: (p: Partial<CompetitionConfig>) => void; baseline: CompetitionConfig
+}) {
+  const kind = kindOf(config.judgingPreset)
+  const choose = (k: CompKind) => {
+    if (k === kind) return
+    if (k === 'judged') {
+      onChange({
+        judgingPreset: 'simple-scored', ...PRESET_DEFAULTS['simple-scored'],
+        scoreMin: baseline.scoreMin, scoreMax: baseline.scoreMax,
+        allowDecimals: baseline.allowDecimals, scoreAggregation: baseline.scoreAggregation,
+        minimumScoreToPublish: baseline.minimumScoreToPublish,
+        minimumScoreToPublishValue: baseline.minimumScoreToPublishValue,
+      })
+    } else if (k === 'awards') {
+      onChange({ judgingPreset: 'awards-only', ...PRESET_DEFAULTS['awards-only'], awardsEnabled: true, judgingRounds: 1, countTowardPOY: false, benchmarkEnabled: false })
+    } else {
+      onChange({ judgingPreset: 'member-vote', ...PRESET_DEFAULTS['member-vote'], judgingRounds: 1, countTowardPOY: false, benchmarkEnabled: false, awardsEnabled: false })
+    }
+  }
+  return (
+    <Band label="Competition type" subLine="Decides the steps that follow">
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 12 }}>
+        <OptionCard selected={kind === 'judged'} onClick={() => choose('judged')}
+          title="Judged (scored)"
+          desc="Judges score every image. Results can feed awards and club standings. Can run a second round of finals." />
+        <OptionCard selected={kind === 'awards'} onClick={() => choose('awards')}
+          title="Judged (awards only)"
+          desc="Judges name placings and honourable mentions, with no scores. Does not count toward standings." />
+        <OptionCard selected={kind === 'vote'} onClick={() => choose('vote')}
+          unavailable={!CLUB_VOTE_ENABLED} badge={CLUB_VOTE_ENABLED ? undefined : 'Coming soon'}
+          title="Club vote"
+          desc="Members vote for their favourites. No judges, no scores, and no standings." />
+      </div>
+    </Band>
+  )
+}
+
 // ─── Step 3 — Judging & scoring ───────────────────────────────────────────────
 
 function Step3({ config, onChange, baseline, start }: {
@@ -673,7 +731,8 @@ function Step3({ config, onChange, baseline, start }: {
   const provText   = start === 'template' ? 'From template' : 'Club default'
   const customText = 'Changed for this competition'
   const preset = config.judgingPreset
-  const showScoring = preset !== 'member-vote' && preset !== 'end-of-year' && preset !== 'awards-only'
+  const kind = kindOf(preset)
+  const showScoring = kind === 'judged'
   const selectedPreset = PRESET_OPTIONS.find(p => p.value === preset) ?? PRESET_OPTIONS[0]
 
   const scoreCustom     = differs([config.scoreMin, config.scoreMax], [baseline.scoreMin, baseline.scoreMax])
@@ -693,10 +752,11 @@ function Step3({ config, onChange, baseline, start }: {
 
   return (
     <>
-      <Band label="Judging preset" subLine="Sets the scoring model">
+      {kind === 'judged' && (
+      <Band label="Scoring style" subLine="Ranked scores or accept/decline">
         <div style={{ display: 'flex', gap: 12 }}>
           <div style={{ width: 190, display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {PRESET_OPTIONS.filter(opt => (opt.value !== 'member-vote' || preset === 'member-vote') && (opt.value !== 'end-of-year' || preset === 'end-of-year')).map(opt => (
+            {PRESET_OPTIONS.filter(opt => opt.value === 'simple-scored' || opt.value === 'salon').map(opt => (
               <button key={opt.value} onClick={() => {
                 // Ranked scoring has no preset of its own: it uses the club defaults.
                 // Other presets bring their own values (e.g. salon uses a 1-5 scale).
@@ -724,6 +784,53 @@ function Step3({ config, onChange, baseline, start }: {
           </div>
         </div>
       </Band>
+      )}
+
+      {kind === 'awards' && (
+        <Band label="Judging panel" subLine="Who names the awards">
+          <Rows>
+            <Row label="Number of judges" desc="Judges give out the awards without scoring.">
+              <Sel value={String(config.numberOfJudges)}
+                onChange={v => onChange({ numberOfJudges: Number(v) })}
+                options={JUDGE_COUNT_OPTIONS} width={150} />
+            </Row>
+            <Row label="Written feedback from judges" desc="Optional notes judges can leave on images.">
+              <Sel value={config.judgeComments}
+                onChange={v => onChange({ judgeComments: v as JudgeCommentsSetting })}
+                options={COMMENT_OPTIONS} width={150} />
+            </Row>
+            <TogRow label="Hide member names from judges" on={config.blindHideName}
+              onChange={v => onChange({ blindHideName: v })}
+              onDesc="judges see images only." offDesc="judges see who took each image." />
+          </Rows>
+        </Band>
+      )}
+
+      {kind === 'vote' && (
+        <Band label="Voting rules" subLine="Who can vote and how">
+          <Rows>
+            <Row label="Who can vote" desc="Approved members only; people awaiting approval cannot vote.">
+              <Sel value={config.voterEligibility}
+                onChange={v => onChange({ voterEligibility: v as CompetitionConfig['voterEligibility'] })}
+                options={[{ value: 'active-members', label: 'Active members' }, { value: 'all-members', label: 'All members' }]} width={190} />
+            </Row>
+            <TogRow label="Block voting for your own image" on={config.selfVoteBlocked}
+              onChange={v => onChange({ selfVoteBlocked: v })}
+              onDesc="your own images are left off your ballot." offDesc="members may vote for their own images." />
+            <Row label="Votes per member" desc="One vote per category. Members can change it until voting closes.">
+              <span style={{ fontSize: 13.5, color: c.textBody }}>1 per category</span>
+            </Row>
+            <TogRow label="Hide names while voting" on={config.blindHideName}
+              onChange={v => onChange({ blindHideName: v })}
+              onDesc="photographer names are hidden until results are revealed." offDesc="photographer names are visible on the ballot." />
+            <Row label="If votes tie" desc="Live tallies are never shown. Results are revealed once voting closes.">
+              <Sel value={config.tieHandling}
+                onChange={v => onChange({ tieHandling: v as CompetitionConfig['tieHandling'] })}
+                options={[{ value: 'show-tied', label: 'Show as tied' }, { value: 'admin-decides', label: 'Admin decides' }, { value: 'reopen-voting', label: 'Reopen voting' }]} width={190} />
+            </Row>
+          </Rows>
+        </Band>
+      )}
 
       {showScoring && (
         <Band label="Judging panel" subLine="Who scores the entries">
@@ -890,6 +997,7 @@ function Step4({ config, onChange, baseline, start, benchmarkBands }: {
 
   const preset = config.judgingPreset
   const showStandings = preset === 'simple-scored' || preset === 'salon'
+  const kind = kindOf(preset)
 
   // Quick pick REPLACES the award list; confirm first if it was customised.
   const c = useContext(ThemeCtx)
@@ -908,6 +1016,9 @@ function Step4({ config, onChange, baseline, start, benchmarkBands }: {
 
   return (
     <>
+      {kind === 'vote' ? (
+        <NotApplicable label="Awards" why="The image with the most votes in each category is the winner. No named awards are given." />
+      ) : (
       <Band label="Awards" subLine="Named placings">
         <TogRow
           label="Give awards for this competition"
@@ -938,6 +1049,12 @@ function Step4({ config, onChange, baseline, start, benchmarkBands }: {
           )}
         </TogRow>
       </Band>
+      )}
+
+      {!showStandings && (
+        <NotApplicable label="Standings"
+          why={kind === 'vote' ? 'Club votes do not score images, so they do not count toward benchmarks or Photographer of the Year.' : 'Awards-only competitions have no scores, so they do not count toward benchmarks or Photographer of the Year.'} />
+      )}
 
       {showStandings && (
         <Band label="Standings" subLine="Switch on to include this competition in club rankings">
@@ -1052,8 +1169,16 @@ function Step5({ name, config, baseline, includedCats, baseCats, start, selected
 
   const catLine = includedCats.length === 1 ? '1 category' : `${includedCats.length} categories`
   const limitsLine = `${config.maxEntriesPerMember} images total, ${config.maxEntriesPerCategory ?? 1} max per category`
-  const judgingLine = `${PRESET_LABEL[preset]} · ${config.numberOfJudges} judge${config.numberOfJudges !== 1 ? 's' : ''} · scale of 1 to ${config.scoreMax}`
-  const judgeExpLine = [
+  const kind = kindOf(preset)
+  const judgesPart = `${config.numberOfJudges} judge${config.numberOfJudges !== 1 ? 's' : ''}`
+  const judgingLine = kind === 'vote' ? 'Club vote · one vote per member per category'
+    : kind === 'awards' ? `Judged (awards only) · ${judgesPart}`
+    : `Judged (${PRESET_LABEL[preset].toLowerCase()}) · ${judgesPart} · scale of 1 to ${config.scoreMax}${config.judgingRounds === 2 ? ' · two rounds' : ''}`
+  const judgeExpLine = kind === 'vote' ? [
+    config.voterEligibility === 'all-members' ? 'All members vote' : 'Active members vote',
+    config.selfVoteBlocked ? 'no self-voting' : 'self-voting allowed',
+    config.blindHideName ? 'names hidden' : 'names visible',
+  ].join(' · ') : [
     config.blindHideName ? 'Member names hidden' : 'Member names visible',
     config.judgeComments === 'none' ? 'no written feedback' : `written feedback ${config.judgeComments}`,
     config.minimumScoreToPublish ? `minimum score ${config.minimumScoreToPublishValue}` : 'all entries published',
@@ -1064,6 +1189,8 @@ function Step5({ name, config, baseline, includedCats, baseCats, start, selected
   if (config.awardsEnabled || preset === 'awards-only') recParts.push('Awards given')
   if (showStandings && config.benchmarkEnabled) recParts.push('Benchmark classification')
   if (showStandings && config.countTowardPOY) recParts.push('Current season POY standings')
+  if (kind === 'vote') { recParts.length = 0; recParts.push('Winner = most votes', 'Standings not applicable') }
+  else if (!showStandings) recParts.push('Standings not applicable')
   const recLine = recParts.join(' · ') || 'No recognition settings'
 
   const sourceLabel = start === 'template' && selectedTemplate
@@ -1082,7 +1209,7 @@ function Step5({ name, config, baseline, includedCats, baseCats, start, selected
   return (
     <>
       <Band label="Entries" gutterExtra={
-        <button onClick={() => onStep(2)} style={{ ...editLinkStyle, marginTop: 6 }}>Edit step 2</button>
+        <button onClick={() => onStep(3)} style={{ ...editLinkStyle, marginTop: 6 }}>Edit step 3</button>
       }>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <ReviewLine primary={`${catLine}: ${includedCats.join(', ') || 'none selected'}`} />
@@ -1090,8 +1217,8 @@ function Step5({ name, config, baseline, includedCats, baseCats, start, selected
         </div>
       </Band>
 
-      <Band label="Judging" gutterExtra={
-        <button onClick={() => onStep(3)} style={{ ...editLinkStyle, marginTop: 6 }}>Edit step 3</button>
+      <Band label={kind === 'vote' ? 'Voting' : 'Judging'} gutterExtra={
+        <button onClick={() => onStep(4)} style={{ ...editLinkStyle, marginTop: 6 }}>Edit step 4</button>
       }>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <ReviewLine primary={judgingLine} />
@@ -1100,7 +1227,7 @@ function Step5({ name, config, baseline, includedCats, baseCats, start, selected
       </Band>
 
       <Band label="Recognition" gutterExtra={
-        <button onClick={() => onStep(4)} style={{ ...editLinkStyle, marginTop: 6 }}>Edit step 4</button>
+        <button onClick={() => onStep(5)} style={{ ...editLinkStyle, marginTop: 6 }}>Edit step 5</button>
       }>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <ReviewLine primary={recLine} />
@@ -1218,7 +1345,7 @@ const SCORE_PUBLISH_OPTIONS = [
 function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, jugClose, onJugClose,
   judgeIds, onJudgeIds, meeting, onMeeting, eventDate, onEventDate, eventTime, onEventTime,
   eventVenue, onEventVenue, meetingLocations, audience, onAudience,
-  scorePublishTiming, onScorePublishTiming, members, numberOfJudges, offsets, onOffsets }: {
+  scorePublishTiming, onScorePublishTiming, members, numberOfJudges, isVote, offsets, onOffsets }: {
   subOpen: string; onSubOpen: (v: string) => void
   subClose: string; onSubClose: (v: string) => void
   jugOpen: string; onJugOpen: (v: string) => void
@@ -1232,6 +1359,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
   scorePublishTiming: string; onScorePublishTiming: (v: string) => void
   members: { id: string; name: string }[]
   numberOfJudges: number
+  isVote: boolean
   offsets: TimelineOffsets; onOffsets: (o: Partial<TimelineOffsets>) => void
 }) {
   const c = useContext(ThemeCtx)
@@ -1317,9 +1445,9 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
         </Rows>
       </Band>
 
-      <Band label="Judging" subLine="Internal — not shown to members">
+      <Band label={isVote ? 'Voting' : 'Judging'} subLine="Internal — not shown to members">
         <Rows>
-          {Array.from({ length: Math.max(1, numberOfJudges) }).map((_, i) => {
+          {!isVote && Array.from({ length: Math.max(1, numberOfJudges) }).map((_, i) => {
             const available = members.filter(m => m.id === judgeIds[i] || !assignedIds.includes(m.id))
             return (
               <Row key={i} label={numberOfJudges > 1 ? `Judge ${i + 1}` : 'Judge'}
@@ -1334,7 +1462,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
               </Row>
             )
           })}
-          <Row label="Judging window" desc="Starts after submissions close; these dates stay internal.">
+          <Row label={isVote ? 'Voting window' : 'Judging window'} desc={isVote ? 'Members vote between these dates; results are revealed after it closes.' : 'Starts after submissions close; these dates stay internal.'}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <DateInput value={jugOpen} onChange={onJugOpen} />
               <span style={{ fontSize: 13, color: c.textLabel }}>→</span>
@@ -1640,15 +1768,15 @@ export default function CreateCompetitionWizard({
 
   const goNext = () => {
     if (step === 1 && !name.trim()) { setNameError('Competition name is required'); return }
-    if (step === 3 && config.scoreMin >= config.scoreMax) return
+    if (step === 4 && kindOf(config.judgingPreset) === 'judged' && config.scoreMin >= config.scoreMax) return
     setNameError('')
     setCompletedSteps(prev => prev.includes(step) ? prev : [...prev, step])
-    setStep(s => Math.min(s + 1, 6))
+    setStep(s => Math.min(s + 1, 7))
   }
 
   const handleSave = (status: 'draft' | 'open') => {
     if (!name.trim()) { setStep(1); setNameError('Competition name is required'); return }
-    if (config.scoreMin >= config.scoreMax) { setStep(3); return }
+    if (kindOf(config.judgingPreset) === 'judged' && config.scoreMin >= config.scoreMax) { setStep(4); return }
     startSaving(async () => {
       try {
         const schedulePayload: CompetitionSchedule = {
@@ -1687,13 +1815,14 @@ export default function CreateCompetitionWizard({
   }
 
   const selectedTemplate = templates.find(t => t.id === selectedTplId) ?? null
-  const STEPS = 6
+  const STEPS = 7
 
-  const stepTitle = ['Basics', 'Entries & submissions', 'Judging & scoring', 'Recognition', 'Review', 'Schedule'][step - 1]
+  const stepTitle = ['Basics', 'Competition type', 'Entries & submissions', kindOf(config.judgingPreset) === 'vote' ? 'Voting' : 'Judging & scoring', 'Recognition', 'Review', 'Schedule'][step - 1]
   const stepBlurb = [
     'Name this competition and pick where its settings come from.',
+    'Pick how this competition is decided. It shapes the steps that follow.',
     'What members may enter, and what counts as a valid image.',
-    'How entries are scored, and what the judges see.',
+    kindOf(config.judgingPreset) === 'vote' ? 'Who can vote and how votes are counted.' : 'How entries are scored, and what the judges see.',
     'What this competition feeds once results are published.',
     'Check the setup before you set dates.',
     'Set the dates, the judge, and how results reach members.',
@@ -1701,7 +1830,7 @@ export default function CreateCompetitionWizard({
 
   // ── Footer strip computed from current step ────────────────────────────────────────────
   const footerForStep = (() => {
-    if (step === 2) {
+    if (step === 3) {
       const perMemberCustom = differs(config.maxEntriesPerMember, baseline.maxEntriesPerMember)
       const perCatCustom    = differs(config.maxEntriesPerCategory, baseline.maxEntriesPerCategory)
       const reuseCustom     = differs(config.imageReusePolicy, baseline.imageReusePolicy)
@@ -1712,9 +1841,9 @@ export default function CreateCompetitionWizard({
         linkHref: `/${clubSlug}/admin/competitions/competition-defaults`,
       }
     }
-    if (step === 3) {
+    if (step === 4) {
       const preset3 = config.judgingPreset
-      const showScoring3 = preset3 !== 'member-vote' && preset3 !== 'end-of-year' && preset3 !== 'awards-only'
+      const showScoring3 = kindOf(preset3) === 'judged'
       const scoreCustom    = differs([config.scoreMin, config.scoreMax], [baseline.scoreMin, baseline.scoreMax])
       const namesCustom    = differs(config.blindHideName, baseline.blindHideName)
       const commentsCustom = differs(config.judgeComments, baseline.judgeComments)
@@ -1728,14 +1857,14 @@ export default function CreateCompetitionWizard({
         linkHref: `/${clubSlug}/admin/competitions/competition-defaults`,
       }
     }
-    if (step === 4) {
+    if (step === 5) {
       return {
         note: 'Bands and standings rules are set up in Recognition & Standings, but only apply to this competition if you switch them on here.',
         linkText: 'Manage recognition settings',
         linkHref: `/${clubSlug}/admin/competitions/recognition`,
       }
     }
-    if (step === 6) {
+    if (step === 7) {
       return {
         note: 'Who can see results comes from your club defaults; dates are set per competition.',
         linkHref: `/${clubSlug}/admin/competitions/competition-defaults`,
@@ -1801,26 +1930,29 @@ export default function CreateCompetitionWizard({
             />
           )}
           {step === 2 && (
+            <StepCompType config={config} onChange={onChange} baseline={baseline} />
+          )}
+          {step === 3 && (
             <Step2
               config={config} onChange={onChange}
               clubCategories={clubCategories} includedCats={includedCats} onIncludedCats={setIncludedCats}
               baseline={baseline} start={start}
             />
           )}
-          {step === 3 && (
+          {step === 4 && (
             <Step3
               config={config} onChange={onChange}
               baseline={baseline} start={start}
             />
           )}
-          {step === 4 && (
+          {step === 5 && (
             <Step4
               config={config} onChange={onChange}
               baseline={baseline} start={start}
               benchmarkBands={benchmarkBands ?? STARTER_BANDS}
             />
           )}
-          {step === 5 && (
+          {step === 6 && (
             <Step5
               name={name} config={config} baseline={baseline}
               includedCats={includedCats} baseCats={baseCats}
@@ -1831,7 +1963,7 @@ export default function CreateCompetitionWizard({
               onStep={goTo}
             />
           )}
-          {step === 6 && (
+          {step === 7 && (
             <Step6
               subOpen={subOpen} onSubOpen={setSubOpen}
               subClose={subClose} onSubClose={setSubClose}
@@ -1846,7 +1978,7 @@ export default function CreateCompetitionWizard({
               meetingLocations={meetingLocations}
               audience={audience} onAudience={setAudience}
               scorePublishTiming={scorePublishTiming} onScorePublishTiming={setScorePublishTiming}
-              members={members} numberOfJudges={config.numberOfJudges}
+              members={members} numberOfJudges={config.numberOfJudges} isVote={kindOf(config.judgingPreset) === 'vote'}
             />
           )}
 
@@ -1896,7 +2028,7 @@ export default function CreateCompetitionWizard({
               Cancel
             </button>
 
-            {step < 6 && (
+            {step < 7 && (
               <button
                 onClick={goNext}
                 style={{
@@ -1905,11 +2037,11 @@ export default function CreateCompetitionWizard({
                   background: C.accent, border: `1px solid ${C.accentBorder}`, color: '#fff',
                 }}
               >
-                {step === 5 ? 'Continue to schedule' : 'Continue'}
+                {step === 6 ? 'Continue to schedule' : 'Continue'}
               </button>
             )}
 
-            {step === 6 && (
+            {step === 7 && (
               <>
                 <button
                   onClick={() => handleSave('draft')}
