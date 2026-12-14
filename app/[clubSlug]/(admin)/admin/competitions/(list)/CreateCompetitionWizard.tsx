@@ -315,11 +315,11 @@ function OptionCard({ selected, onClick, title, desc, unavailable, badge }: {
   )
 }
 
-const STEP_LABELS = ['Basics', 'Entries', 'Judging', 'Recognition', 'Review', 'Schedule']
+const STEP_LABELS = ['Basics', 'Type', 'Entries', 'Judging', 'Recognition', 'Review', 'Schedule']
 function BarStepper({ step, onStep }: { step: number; onStep: (s: number) => void }) {
   const c = useContext(ThemeCtx)
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6,1fr)', gap: 10, marginTop: 22 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: `repeat(${STEP_LABELS.length},1fr)`, gap: 10, marginTop: 22 }}>
       {STEP_LABELS.map((label, i) => {
         const n = i + 1
         const done    = n < step
