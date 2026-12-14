@@ -248,6 +248,23 @@ export async function savePoySettings(data: {
   return {}
 }
 
+export async function saveAwardTiers(
+  tiers: { id: string; name: string; color: string }[],
+): Promise<{ error?: string }> {
+  const supabase = createServiceClient()
+  const clubId = await requireClubId()
+  // award_tiers column added in migration 20261214000006
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any)
+    .from('club_settings')
+    .update({ award_tiers: tiers, updated_at: new Date().toISOString() })
+    .eq('club_id', clubId)
+  if (error) return { error: error.message }
+  revalidatePath('/admin/competitions/recognition')
+  revalidatePath('/admin/competitions')
+  return {}
+}
+
 export async function saveBenchmarkConfig(config: {
   bands: { id: string; name: string; color: string; minScore: number | null }[]
   bench_levels: Record<string, { imagesRequired: number; cumulative: boolean }>

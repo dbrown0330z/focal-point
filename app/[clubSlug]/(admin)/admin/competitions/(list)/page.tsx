@@ -78,11 +78,21 @@ export default async function AdminCompetitionsPage() {
       .single(),
   ])
 
+  // award_tiers column added in migration 20261214000006 — tolerate it not having run yet.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: tierRow } = await (supabase as any)
+    .from('club_settings').select('award_tiers').eq('club_id', clubId).maybeSingle() as { data: { award_tiers: { id: string; name: string }[] | null } | null }
+  const savedTiers = tierRow?.award_tiers?.length
+    ? tierRow.award_tiers.map(t => ({ id: t.id, label: t.name, fixedCount: 1 }))
+    : undefined
+
   const clubCategories = categoryRows?.map(r => r.name) ?? ['Open', 'Nature', 'Monochrome']
 
   // Build a partial CompetitionConfig from saved defaults to pre-populate the wizard
   const d = competitionDefaults
-  const clubDefaults: Partial<CompetitionConfig> = d ? {
+  const clubDefaults: Partial<CompetitionConfig> = {
+    ...(savedTiers ? { awardTiers: savedTiers } : {}),
+    ...(d ? {
     maxEntriesPerMember:         d.max_entries_per_member,
     maxEntriesPerCategory:       d.max_entries_per_category ?? undefined,
     imageLongEdgePreset:         d.image_long_edge_preset as CompetitionConfig['imageLongEdgePreset'],
@@ -104,7 +114,8 @@ export default async function AdminCompetitionsPage() {
     minimumScoreToPublish:       d.score_min_to_publish_enabled,
     minimumScoreToPublishValue:  d.score_min_to_publish,
     resultsVisibility:           d.results_visibility === 'public-same-time' ? 'public' : 'members',
-  } : {}
+  } : {}),
+  }
 
   // Band chips shown in the wizard: highest first, then the catch-all.
   const savedBands = (clubSettings?.benchmark_config as { bands?: { name: string; minScore: number | null }[] } | null)?.bands
