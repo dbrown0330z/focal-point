@@ -9,9 +9,14 @@ export const dynamic = 'force-dynamic'
 
 // ─── Score aggregation ────────────────────────────────────────────────────────
 
-function aggregateScores(scores: number[], method: string): number {
+// numberOfJudges = how many judges the competition expects. If some judges haven't
+// scored an image (or skipped it), 'sum' is scaled up to the full panel so entries
+// stay comparable. Average / drop-high-low are already independent of panel size.
+function aggregateScores(scores: number[], method: string, numberOfJudges = 1): number {
   const sum = scores.reduce((a, b) => a + b, 0)
-  if (method === 'sum') return sum
+  if (method === 'sum') {
+    return numberOfJudges > scores.length ? (sum / scores.length) * numberOfJudges : sum
+  }
   if (method === 'drop_extremes' && scores.length >= 3) {
     const sorted = [...scores].sort((a, b) => a - b)
     const trimmed = sorted.slice(1, -1)
@@ -101,6 +106,12 @@ export default async function CompetitionResultsPage({
   if (!comp) { console.error('[results-detail] no competition found for id:', id); notFound() }
   if (!['results_published', 'closed'].includes((comp as unknown as { status: string }).status)) notFound()
 
+  // Column added in migration 20261214000002 — tolerate it not having run yet.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: judgeCountRow } = await (admin as any)
+    .from('competitions').select('number_of_judges').eq('id', id).maybeSingle() as { data: { number_of_judges: number | null } | null }
+  const numberOfJudges = Math.max(1, judgeCountRow?.number_of_judges ?? 1)
+
   const { data: rawSubs } = await admin
     .from('submissions')
     .select(`
@@ -134,7 +145,7 @@ export default async function CompetitionResultsPage({
     if (validScores.length > 0) hasScores = true
 
     const aggregatedScore = validScores.length > 0
-      ? aggregateScores(validScores, comp.score_aggregation ?? 'sum')
+      ? aggregateScores(validScores, comp.score_aggregation ?? 'sum', numberOfJudges)
       : null
 
     const awardId    = resolveAwardId(scores.map(s => s.award_id))

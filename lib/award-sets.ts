@@ -1,5 +1,5 @@
 // Quick-pick award sets, modelled on common camera-club practice.
-// Picking a set only fills in names/colors; admins can edit the list afterwards.
+// Picking a set replaces the award list; admins can edit the list afterwards.
 
 export interface AwardSetItem { name: string; color: string }
 export interface AwardSet {
@@ -26,3 +26,17 @@ export const AWARD_SETS: AwardSet[] = [
   { id: 'accept',    label: 'Acceptance only',              items: [{ name: 'Accepted', color: GREEN }] },
   { id: 'peoples',   label: "People's Choice",              items: [{ name: "People's Choice", color: PURPLE }] },
 ]
+
+/** Most common club set: 1st, 2nd, 3rd + Honorable Mention. */
+export const DEFAULT_AWARD_SET_ID = 'top3-hm'
+
+export const getAwardSet = (id: string) => AWARD_SETS.find(s => s.id === id)
+
+/** True when `names` is exactly the (ordered) list of names in the given set. */
+export const matchesAwardSet = (names: string[], setId: string): boolean => {
+  const set = getAwardSet(setId)
+  if (!set) return false
+  const a = names.map(n => n.trim().toLowerCase())
+  const b = set.items.map(i => i.name.toLowerCase())
+  return a.length === b.length && a.every((n, i) => n === b[i])
+}

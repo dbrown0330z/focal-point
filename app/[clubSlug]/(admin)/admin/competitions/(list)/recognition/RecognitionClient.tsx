@@ -9,7 +9,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  Chip,
   Divider,
   FormControlLabel,
   FormHelperText,
@@ -39,7 +38,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { TrashBtn } from '@/components/ui/TrashBtn'
 import { useUnsavedChanges } from '@/components/admin/UnsavedChangesProvider'
-import { AWARD_SETS } from '@/lib/award-sets'
+import { AWARD_SETS, DEFAULT_AWARD_SET_ID, matchesAwardSet } from '@/lib/award-sets'
 import { savePoySettings, saveBenchmarkConfig } from '../../../club-defaults/actions'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -244,12 +243,8 @@ function LockedBandRow() {
 
 // ─── Defaults ─────────────────────────────────────────────────────────────────
 
-const DEFAULT_TIERS: AwardTier[] = [
-  { id: 'default-gold',   name: 'Gold',              color: '#F5C518' },
-  { id: 'default-silver', name: 'Silver',            color: '#94A3B8' },
-  { id: 'default-bronze', name: 'Bronze',            color: '#D97706' },
-  { id: 'default-hm',     name: 'Honorable Mention', color: '#0EA5E9' },
-]
+const DEFAULT_TIERS: AwardTier[] = (AWARD_SETS.find(x => x.id === DEFAULT_AWARD_SET_ID)?.items ?? [])
+  .map((i, n) => ({ id: `default-${n}`, name: i.name, color: i.color }))
 
 const DEFAULT_BANDS: ClassificationBand[] = [
   { id: 'default-band-l3', name: 'Excellence',       color: '#5B82A6', minScore: 9.5 },
@@ -392,6 +387,8 @@ export default function RecognitionClient({
   const [tierAdding,  setTierAdding] = useState(false)
   const [newTierName, setNewTierName] = useState('')
   const [tierPending, startTier]     = useTransition()
+  const [awardSetId,  setSetId]      = useState<string>(DEFAULT_AWARD_SET_ID)
+  const [pendingSetId, setPendingSetId] = useState<string | null>(null)
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
 
@@ -423,17 +420,21 @@ export default function RecognitionClient({
     })
   }
 
-  function handleAddSet(setId: string) {
+  // Choosing a set REPLACES the award list. Confirm first if the admin has customised it.
+  function applyAwardSet(setId: string) {
     const set = AWARD_SETS.find(x => x.id === setId)
     if (!set) return
-    setTiers(prev => {
-      const have = new Set(prev.map(t => t.name.trim().toLowerCase()))
-      const fresh = set.items
-        .filter(i => !have.has(i.name.toLowerCase()))
-        .map(i => ({ id: crypto.randomUUID(), name: i.name, color: i.color }))
-      return [...prev, ...fresh]
-    })
+    setTiers(set.items.map(i => ({ id: crypto.randomUUID(), name: i.name, color: i.color })))
+    setSetId(setId)
+    setPendingSetId(null)
     markDirty()
+  }
+
+  function handlePickSet(setId: string) {
+    if (setId === awardSetId) return
+    const customised = !matchesAwardSet(tiers.map(t => t.name), awardSetId)
+    if (customised && tiers.length > 0) { setPendingSetId(setId); return }
+    applyAwardSet(setId)
   }
 
   function handleDeleteTier(id: string) {
@@ -561,6 +562,15 @@ export default function RecognitionClient({
       </Typography>
       <Paper variant="outlined" sx={{ mb: 6, px: 3, py: '20px' }}>
 
+          <TextField
+            select size="small" label="Quick pick a common set" value={awardSetId}
+            onChange={e => handlePickSet(e.target.value)} disabled={tierPending}
+            helperText="Choosing a set replaces the list below. You can edit it afterwards."
+            sx={{ mb: 2.5, minWidth: 320 }}
+          >
+            {AWARD_SETS.map(set => <MenuItem key={set.id} value={set.id}>{set.label}</MenuItem>)}
+          </TextField>
+
           {tiers.length > 0 && (
             <Box sx={{ mb: 2 }}>
               <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -575,16 +585,6 @@ export default function RecognitionClient({
               <Divider sx={{ my: '20px' }} />
             </Box>
           )}
-
-          <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 0.75 }}>
-            Quick add a common set (you can edit afterwards):
-          </Typography>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
-            {AWARD_SETS.map(set => (
-              <Chip key={set.id} size="small" variant="outlined" label={`+ ${set.label}`}
-                onClick={() => handleAddSet(set.id)} disabled={tierPending} />
-            ))}
-          </Box>
 
           {tierAdding ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 480 }}>
@@ -991,6 +991,19 @@ export default function RecognitionClient({
           {saveStatus === 'error'  && <Alert severity="error"   sx={{ py: 0, px: 1.5 }}>Save failed — please try again</Alert>}
         </Box>
       </Box>
+
+      <Dialog open={pendingSetId !== null} onClose={() => setPendingSetId(null)} maxWidth="xs" fullWidth>
+        <DialogTitle>Replace your award list?</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.7 }}>
+            You have customised the awards below. Picking a new set will replace them.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
+          <Button variant="outlined" color="secondary" onClick={() => setPendingSetId(null)}>Cancel</Button>
+          <Button variant="contained" onClick={() => pendingSetId && applyAwardSet(pendingSetId)}>Replace</Button>
+        </DialogActions>
+      </Dialog>
 
       {/* ── High-risk confirmation modals ────────────────────────────────── */}
       <Dialog

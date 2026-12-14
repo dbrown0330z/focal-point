@@ -60,6 +60,11 @@ export default async function JudgeCategoryPage({
   const { data: extra } = await (supabase as any)
     .from('competitions').select('acceptance_threshold').eq('id', judgeToken?.competition_id ?? '').maybeSingle() as { data: { acceptance_threshold: number | null } | null }
 
+  // judge_comments added in migration 20261214000005 — fall back to require_feedback if it hasn't run.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: commentsRow } = await (supabase as any)
+    .from('competitions').select('judge_comments').eq('id', judgeToken?.competition_id ?? '').maybeSingle() as { data: { judge_comments: 'none' | 'optional' | 'required' } | null }
+
   // Allow submitted judges to review their scores even after the competition
   // has moved past 'judging' status.
   if (!judgeToken || (competition?.status !== 'judging' && !judgeToken.submitted_at)) {
@@ -150,7 +155,7 @@ export default async function JudgeCategoryPage({
       scoreMin={comp.score_min ?? 1}
       scoreMax={comp.score_max ?? 10}
       allowHalfPoints={comp.allow_half_points ?? false}
-      requireFeedback={comp.require_feedback ?? false}
+      feedbackMode={commentsRow?.judge_comments ?? (comp.require_feedback ? 'required' : 'optional')}
       showMemberName={!(comp.anonymise_members ?? true)}
       showExif={!(comp.anonymise_exif ?? true)}
       isSubmitted={!!judgeToken.submitted_at}

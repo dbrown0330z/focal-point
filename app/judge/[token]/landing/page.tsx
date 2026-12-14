@@ -53,6 +53,12 @@ export default async function JudgeLandingPage({
     blind_judging:      boolean
   } | null
 
+  // judge_comments added in migration 20261214000005 — fall back to require_feedback if it hasn't run.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: commentsRow } = await (supabase as any)
+    .from('competitions').select('judge_comments').eq('id', judgeToken?.competition_id ?? '').maybeSingle() as { data: { judge_comments: 'none' | 'optional' | 'required' } | null }
+  const feedbackMode = commentsRow?.judge_comments ?? (competition?.require_feedback ? 'required' : 'optional')
+
   // Let submitted judges through regardless of competition status — they need
   // to see their confirmation state even after the competition moves to results_pending.
   const alreadySubmitted = !!judgeToken?.submitted_at
@@ -303,9 +309,11 @@ export default async function JudgeLandingPage({
                   </li>
                 )}
                 <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
-                  {comp.require_feedback
+                  {feedbackMode === 'required'
                     ? <>Written feedback is <strong style={{ fontWeight: 600 }}>required</strong> for every image.</>
-                    : 'Written feedback is optional but encouraged.'}
+                    : feedbackMode === 'none'
+                      ? 'Scores only — no written feedback is needed.'
+                      : 'Written feedback is optional but encouraged.'}
                 </li>
                 <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
                   Your progress saves automatically — you can return at any time before the deadline.
