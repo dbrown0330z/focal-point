@@ -1889,6 +1889,8 @@ export default function MembersClient({
 
   const [importOpen, setImportOpen] = useState(false)
 
+  const noLevelCount = profiles.filter(p => ACTIVE_STATUSES.includes(p.membership_status) && !p.membership_class).length
+
   return (
     <>
       {/* Page heading */}
@@ -1919,6 +1921,14 @@ export default function MembersClient({
             joinedThisMonth={joinedThisMonth}
             approvalMode={enrollmentSettings?.approvalMode ?? 'email_verification'}
           />
+
+          {/* Members with no skill level can't enter competitions that are judged by level */}
+          {classesEnabled && classes.length > 0 && noLevelCount > 0 && (
+            <Alert severity="warning" sx={{ mb: 2, fontFamily: 'inherit' }}>
+              {noLevelCount} active member{noLevelCount === 1 ? ' has' : 's have'} no skill level set. They can&apos;t enter
+              competitions that are judged by level until you set one. Use the Skill level column below, or open a member to set it.
+            </Alert>
+          )}
 
           {/* Filters + search */}
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
