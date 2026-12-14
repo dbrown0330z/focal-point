@@ -100,16 +100,16 @@ export async function saveAward(
 
   const { data: tok } = await service
     .from('judge_tokens')
-    .select('competition_id, competitions(preset, award_types)')
+    .select('competition_id, competitions(preset, award_types, uses_levels)')
     .eq('id', judgeToken.id)
     .single()
-  const comp = tok?.competitions as unknown as { preset: string; award_types: AwardTier[] | null } | null
+  const comp = tok?.competitions as unknown as { preset: string; award_types: AwardTier[] | null; uses_levels?: boolean | null } | null
   if (!tok || !comp) return { error: 'Invalid token' }
   const isAwardsOnly = comp.preset === 'awards-only'
 
   const { data: sub } = await service
     .from('submissions')
-    .select('id, category_id')
+    .select('id, category_id, member_level')
     .eq('id', submissionId)
     .eq('competition_id', tok.competition_id)
     .maybeSingle()
@@ -124,11 +124,17 @@ export async function saveAward(
     // Scored competitions keep the original rule of one image per award per category.
     const limit = isAwardsOnly ? awardLimit(tier) : 1
 
-    const { data: catSubs } = await service
+    // Levels competitions give each award once per level within a category.
+    let catSubsQuery = service
       .from('submissions')
       .select('id')
       .eq('competition_id', tok.competition_id)
       .eq('category_id', sub.category_id)
+    if (comp.uses_levels) {
+      const level = (sub as { member_level?: string | null }).member_level ?? null
+      catSubsQuery = level === null ? catSubsQuery.is('member_level', null) : catSubsQuery.eq('member_level', level)
+    }
+    const { data: catSubs } = await catSubsQuery
     const catIds = (catSubs ?? []).map(s => s.id).filter(id => id !== submissionId)
     if (catIds.length > 0) {
       const { count } = await service
