@@ -106,14 +106,14 @@ function differs(a: unknown, b: unknown): boolean {
 
 function addDays(dateStr: string, days: number): string {
   if (!dateStr) return ''
-  const d = new Date(dateStr)
-  d.setDate(d.getDate() + days)
+  const d = new Date(dateStr + 'T00:00:00Z')
+  d.setUTCDate(d.getUTCDate() + days)
   return d.toISOString().split('T')[0]
 }
 
 function fmtDate(dateStr: string) {
   if (!dateStr) return ''
-  return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return new Date(dateStr + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
 function fmtTime(timeStr: string) {
@@ -306,7 +306,7 @@ function DateInput({ value, onChange, label }: {
         style={{
           background: c.inputBg, border: `1px solid ${c.inputBorder}`,
           borderRadius: 9, padding: '8px 12px', fontSize: 14,
-          color: value ? c.textBody : c.textLabel,
+          color: c.textPrimary, colorScheme: 'light',
           fontFamily: 'inherit', cursor: 'pointer',
         }}
       />
@@ -710,6 +710,11 @@ function Step3({ config, onChange, baseline, start }: {
   const commentsCustom  = differs(config.judgeComments, baseline.judgeComments)
   const minScoreCustom  = differs(config.minimumScoreToPublish, baseline.minimumScoreToPublish)
 
+  const scoreRangeInvalid = config.scoreMin >= config.scoreMax
+  const presetRange = PRESET_DEFAULTS[preset]
+  const presetOverridesRange = preset !== 'simple-scored' && presetRange?.scoreMax !== undefined &&
+    config.scoreMin === presetRange.scoreMin && config.scoreMax === presetRange.scoreMax && scoreCustom
+
   const minScoreOptions = Array.from({ length: config.scoreMax - 1 }, (_, i) => ({
     value: String(i + 2),
     label: `${i + 2} of ${config.scoreMax}`,
@@ -722,7 +727,15 @@ function Step3({ config, onChange, baseline, start }: {
           <div style={{ width: 190, display: 'flex', flexDirection: 'column', gap: 4 }}>
             {PRESET_OPTIONS.map(opt => (
               <button key={opt.value} onClick={() => {
-                onChange({ judgingPreset: opt.value, ...PRESET_DEFAULTS[opt.value] })
+                // Ranked scoring has no preset of its own: it uses the club defaults.
+                // Other presets bring their own values (e.g. salon uses a 1-5 scale).
+                const fromClub: Partial<CompetitionConfig> = opt.value === 'simple-scored' ? {
+                  scoreMin: baseline.scoreMin, scoreMax: baseline.scoreMax,
+                  allowDecimals: baseline.allowDecimals, scoreAggregation: baseline.scoreAggregation,
+                  minimumScoreToPublish: baseline.minimumScoreToPublish,
+                  minimumScoreToPublishValue: baseline.minimumScoreToPublishValue,
+                } : {}
+                onChange({ judgingPreset: opt.value, ...PRESET_DEFAULTS[opt.value], ...fromClub })
               }} style={{
                 textAlign: 'left', padding: '9px 12px', borderRadius: 8,
                 fontSize: 14, fontFamily: 'inherit', cursor: 'pointer',
@@ -772,26 +785,41 @@ function Step3({ config, onChange, baseline, start }: {
         <Band label="Judge experience" subLine="What judges see and enter">
           <Rows>
             <Row label="Score range"
-              desc={`Judges score each entry from ${config.scoreMin} to ${config.scoreMax}.`}>
+              desc={scoreRangeInvalid
+                ? 'The lowest score must be less than the highest score.'
+                : `Judges score each entry from ${config.scoreMin} to ${config.scoreMax}.`}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{
-                  background: c.inputBg, border: `1px solid ${c.inputBorder}`,
-                  borderRadius: 9, padding: '7px 12px',
-                }}>
-                  <span style={{ fontSize: 15, fontWeight: 600, color: c.textPrimary }}>1</span>
-                </div>
+                <Stepper value={config.scoreMin} min={0} max={config.scoreMax - 1}
+                  onChange={v => onChange({ scoreMin: v })} />
                 <span style={{ fontSize: 13, color: c.textLabel }}>to</span>
-                <Stepper value={config.scoreMax} min={2}
+                <Stepper value={config.scoreMax} min={config.scoreMin + 1}
                   onChange={v => {
                     const clamped = Math.min(config.minimumScoreToPublishValue || v, v)
                     onChange({ scoreMax: v, minimumScoreToPublishValue: clamped })
                   }} />
               </div>
+              {scoreRangeInvalid && (
+                <div style={{ fontSize: 12.5, color: c.error }}>Fix the score range before continuing.</div>
+              )}
+              {presetOverridesRange && (
+                <div style={{ fontSize: 12.5, color: c.textLabel }}>
+                  The {selectedPreset.label} preset uses a {config.scoreMin}–{config.scoreMax} scale. Your club default is {baseline.scoreMin}–{baseline.scoreMax}.
+                </div>
+              )}
               <ProvChip isCustom={scoreCustom}
-                resetTo={`1–${baseline.scoreMax}`}
+                resetTo={`${baseline.scoreMin}–${baseline.scoreMax}`}
                 onReset={() => onChange({ scoreMin: baseline.scoreMin, scoreMax: baseline.scoreMax })}
                 chipText={provText} customText={customText} />
             </Row>
+
+            {preset === 'salon' && (
+              <Row label="Acceptance score"
+                desc={`Images scoring ${config.acceptanceThreshold} or higher (out of ${config.scoreMax}) are accepted into the show; the rest are declined.`}>
+                <Stepper value={config.acceptanceThreshold}
+                  min={config.scoreMin} max={config.scoreMax}
+                  onChange={v => onChange({ acceptanceThreshold: v, acceptanceMethod: 'score-threshold' })} />
+              </Row>
+            )}
 
             <div>
               <TogRow
@@ -870,7 +898,7 @@ function Step4({ config, onChange, baseline, start }: {
   config: CompetitionConfig; onChange: (p: Partial<CompetitionConfig>) => void
   baseline: CompetitionConfig; start: 'template' | 'scratch'
 }) {
-  const provText   = start === 'template' ? 'From template' : 'Default for new competitions'
+  const provText   = start === 'template' ? 'From template' : 'Club default'
   const customText = 'Changed for this competition'
 
   const benchCustom = differs(config.benchmarkEnabled, baseline.benchmarkEnabled)
@@ -892,16 +920,15 @@ function Step4({ config, onChange, baseline, start }: {
       </Band>
 
       {showStandings && (
-        <Band label="Standings" subLine="How this competition affects current-season rankings">
+        <Band label="Standings" subLine="Switch on to include this competition in club rankings">
           <Rows>
             <div>
               <TogRow
                 label="Benchmark classification"
                 on={config.benchmarkEnabled}
                 onChange={v => onChange({ benchmarkEnabled: v })}
-                onDesc="images are classified against your club's bands, and member profiles update when results publish."
-                offDesc="scores from this competition are not classified against your club's bands."
-                labelExtra={<InlineChip label={provText} />}
+                onDesc="images from this competition will be included in benchmark standings, classified against your club's bands."
+                offDesc="images from this competition will NOT be included in benchmark standings."
               >
                 {config.benchmarkEnabled && benchmarkBands.length > 0 && (
                   <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
@@ -923,9 +950,8 @@ function Step4({ config, onChange, baseline, start }: {
                 label="Photographer of the Year"
                 on={config.countTowardPOY}
                 onChange={v => onChange({ countTowardPOY: v })}
-                onDesc="every score counts toward the current season standings; rankings recalculate for all members when results publish."
-                offDesc="scores from this competition do not count toward the season standings."
-                labelExtra={<InlineChip label={provText} />}
+                onDesc="images from this competition will be included in Photographer of the Year standings."
+                offDesc="images from this competition will NOT be included in Photographer of the Year standings."
               />
               {poyCustom && (
                 <div style={{ marginTop: 8 }}>
@@ -1137,6 +1163,26 @@ function Step5({ name, config, baseline, includedCats, baseCats, start, selected
 
 // ─── Step 6 — Schedule ────────────────────────────────────────────────────────
 
+export type TimelineOffsets = {
+  submissionDays:  number   // how long submissions stay open
+  gapAfterSub:     number   // submissions close -> judging opens
+  judgingDays:     number   // judging window length
+  gapAfterJudging: number   // judging closes -> results date
+}
+
+// Defaults give: opens 28 days before results, closes 14 days later, judging opens
+// 2 days after that and runs 10 days, results presented 2 days after judging closes.
+const DEFAULT_OFFSETS: TimelineOffsets = { submissionDays: 14, gapAfterSub: 2, judgingDays: 10, gapAfterJudging: 2 }
+
+/** Work backwards from the results date. Every date is an exact whole-day offset. */
+function timelineFrom(results: string, o: TimelineOffsets) {
+  const judgingClose = addDays(results, -o.gapAfterJudging)
+  const judgingOpen  = addDays(judgingClose, -o.judgingDays)
+  const subClose     = addDays(judgingOpen, -o.gapAfterSub)
+  const subOpen      = addDays(subClose, -o.submissionDays)
+  return { subOpen, subClose, jugOpen: judgingOpen, jugClose: judgingClose }
+}
+
 const AUDIENCE_OPTIONS = [
   { value: 'members-only',    label: 'Members only'               },
   { value: 'public',          label: 'Public'                     },
@@ -1152,7 +1198,7 @@ const SCORE_PUBLISH_OPTIONS = [
 function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, jugClose, onJugClose,
   judgeIds, onJudgeIds, meeting, onMeeting, eventDate, onEventDate, eventTime, onEventTime,
   eventVenue, onEventVenue, meetingLocations, audience, onAudience,
-  scorePublishTiming, onScorePublishTiming, members, numberOfJudges }: {
+  scorePublishTiming, onScorePublishTiming, members, numberOfJudges, offsets, onOffsets }: {
   subOpen: string; onSubOpen: (v: string) => void
   subClose: string; onSubClose: (v: string) => void
   jugOpen: string; onJugOpen: (v: string) => void
@@ -1166,8 +1212,17 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
   scorePublishTiming: string; onScorePublishTiming: (v: string) => void
   members: { id: string; name: string }[]
   numberOfJudges: number
+  offsets: TimelineOffsets; onOffsets: (o: Partial<TimelineOffsets>) => void
 }) {
   const c = useContext(ThemeCtx)
+  const [showTiming, setShowTiming] = useState(false)
+  const orderProblem = (() => {
+    if (subOpen && subClose && subClose < subOpen) return 'Submissions close before they open.'
+    if (subClose && jugOpen && jugOpen < subClose) return 'Judging opens before submissions close.'
+    if (jugOpen && jugClose && jugClose < jugOpen) return 'Judging closes before it opens.'
+    if (jugClose && eventDate && eventDate < jugClose) return 'The results date is before judging closes.'
+    return ''
+  })()
   const setJudgeAt = (i: number, id: string) => {
     const next = [...judgeIds]
     next[i] = id
@@ -1193,6 +1248,41 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
 
   return (
     <>
+      <Band label="Results date" subLine="Start here — other dates follow from it">
+        <Rows>
+          <Row label={meeting ? 'Results presented on' : 'Results published on'}
+            desc="Pick the date results go out. Submission and judging dates below are filled in by working backwards from it, and you can still change any of them.">
+            <DateInput value={eventDate} onChange={onEventDate} />
+            <button type="button" onClick={() => setShowTiming(v => !v)} style={{
+              border: 'none', background: 'transparent', padding: 0, cursor: 'pointer',
+              fontFamily: 'inherit', fontSize: 13, color: c.link, textAlign: 'left',
+            }}>
+              {showTiming ? 'Hide timing' : 'Adjust timing'} {showTiming ? '▲' : '▼'}
+            </button>
+          </Row>
+          {showTiming && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {([
+                ['submissionDays',  'Submissions stay open for',                  'days'],
+                ['gapAfterSub',     'Judging opens after submissions close',       'days'],
+                ['judgingDays',     'Judging window lasts',                        'days'],
+                ['gapAfterJudging', 'Results presented after judging closes',      'days'],
+              ] as [keyof TimelineOffsets, string, string][]).map(([key, label, unit]) => (
+                <div key={key} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <div style={{ width: 280, fontSize: 14, color: c.textBody }}>{label}</div>
+                  <Stepper value={offsets[key]} min={key === 'submissionDays' || key === 'judgingDays' ? 1 : 0}
+                    onChange={v => onOffsets({ [key]: v })} />
+                  <span style={{ fontSize: 13, color: c.textLabel }}>{unit}</span>
+                </div>
+              ))}
+              <div style={{ fontSize: 12.5, color: c.textLabel }}>
+                Submissions open {offsets.submissionDays + offsets.gapAfterSub + offsets.judgingDays + offsets.gapAfterJudging} days before the results date.
+              </div>
+            </div>
+          )}
+        </Rows>
+      </Band>
+
       <Band label="Submissions" subLine="Shown on the club calendar">
         <Rows>
           <Row label="Submission window" desc="When members can upload. Visible on the calendar once the competition is published.">
@@ -1203,6 +1293,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
             </div>
             {subDays > 0 && <div style={{ fontSize: 11.5, color: c.textLabel }}>{subDays} days open</div>}
           </Row>
+          {orderProblem && <div style={{ fontSize: 13, color: c.error }}>{orderProblem}</div>}
         </Rows>
       </Band>
 
@@ -1247,10 +1338,11 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
               <ChildRow>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
                   <div>
-                    <div style={{ fontSize: 14, fontWeight: 500, color: c.textBody }}>Event date &amp; time</div>
-                    <div style={{ marginTop: 3, fontSize: 12.5, color: c.textMuted }}>Members see this on the club calendar.</div>
+                    <div style={{ fontSize: 14, fontWeight: 500, color: c.textBody }}>Event time</div>
+                    <div style={{ marginTop: 3, fontSize: 12.5, color: c.textMuted }}>
+                      {eventDate ? `On ${fmtDate(eventDate)}. Members see this on the club calendar.` : 'Set the results date above. Members see this on the club calendar.'}
+                    </div>
                     <div style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <DateInput value={eventDate} onChange={onEventDate} />
                       <input
                         type="time"
                         value={eventTime}
@@ -1258,7 +1350,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
                         style={{
                           background: c.inputBg, border: `1px solid ${c.inputBorder}`,
                           borderRadius: 9, padding: '8px 12px', fontSize: 14, width: 120,
-                          color: eventTime ? c.textBody : c.textLabel, fontFamily: 'inherit',
+                          color: c.textPrimary, colorScheme: 'light', fontFamily: 'inherit',
                         }}
                       />
                     </div>
@@ -1298,7 +1390,6 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
               </>
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <DateInput value={eventDate} onChange={onEventDate} />
                 <input
                   type="time"
                   value={eventTime}
@@ -1306,7 +1397,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
                   style={{
                     background: c.inputBg, border: `1px solid ${c.inputBorder}`,
                     borderRadius: 9, padding: '8px 12px', fontSize: 14, width: 120,
-                    color: eventTime ? c.textBody : c.textLabel, fontFamily: 'inherit',
+                    color: c.textPrimary, colorScheme: 'light', fontFamily: 'inherit',
                   }}
                 />
               </div>
@@ -1385,7 +1476,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
 
 export default function CreateCompetitionWizard({
   open, onClose, templates, members, meetingLocations,
-  clubCategories = [], clubDefaults = {}, clubSlug,
+  clubCategories = [], clubDefaults = {}, defaultAudience = 'members-only', clubSlug,
 }: {
   open:             boolean
   onClose:          () => void
@@ -1394,6 +1485,7 @@ export default function CreateCompetitionWizard({
   meetingLocations: string[]
   clubCategories?:  string[]
   clubDefaults?:    Partial<CompetitionConfig>
+  defaultAudience?: 'members-only' | 'members-first' | 'public'
   clubSlug:         string
 }) {
   const router = useRouter()
@@ -1438,18 +1530,24 @@ export default function CreateCompetitionWizard({
   const [eventDate,          setEventDate]          = useState('')
   const [eventTime,          setEventTime]          = useState('19:00')
   const [eventVenue,         setEventVenue]         = useState('')
-  const [audience,           setAudience]           = useState('members-only')
+  const [audience,           setAudience]           = useState<string>(defaultAudience)
   const [scorePublishTiming, setScorePublishTiming] = useState('event-end')
 
-  const handleSubOpenChange = (date: string) => {
-    setSubOpen(date)
-    if (date) {
-      const sc = addDays(date, 14)
-      setSubClose(sc)
-      const jo = addDays(sc, 2)
-      setJugOpen(jo)
-      setJugClose(addDays(jo, 14))
-    }
+  const [offsets, setOffsets] = useState<TimelineOffsets>(DEFAULT_OFFSETS)
+
+  const applyTimeline = (results: string, o: TimelineOffsets) => {
+    if (!results) return
+    const t = timelineFrom(results, o)
+    setSubOpen(t.subOpen); setSubClose(t.subClose); setJugOpen(t.jugOpen); setJugClose(t.jugClose)
+  }
+  const handleResultsDateChange = (date: string) => {
+    setEventDate(date)
+    applyTimeline(date, offsets)
+  }
+  const handleOffsetsChange = (patch: Partial<TimelineOffsets>) => {
+    const next = { ...offsets, ...patch }
+    setOffsets(next)
+    applyTimeline(eventDate, next)
   }
 
   // ── Step 5: Reuse ──
@@ -1503,7 +1601,8 @@ export default function CreateCompetitionWizard({
     setBaseCats(firstTpl?.config.categories ?? clubCategories)
     setSubOpen(''); setSubClose(''); setJugOpen(''); setJugClose('')
     setJudgeIds([]); setMeeting(true)
-    setEventDate(''); setEventTime('19:00'); setEventVenue(''); setAudience('members-only')
+    setEventDate(''); setEventTime('19:00'); setEventVenue(''); setAudience(defaultAudience)
+    setOffsets(DEFAULT_OFFSETS)
     setScorePublishTiming('event-end')
     setSaveTpl(true); setTplAction('new'); setTplName('')
     setNameError('')
@@ -1516,6 +1615,7 @@ export default function CreateCompetitionWizard({
 
   const goNext = () => {
     if (step === 1 && !name.trim()) { setNameError('Competition name is required'); return }
+    if (step === 3 && config.scoreMin >= config.scoreMax) return
     setNameError('')
     setCompletedSteps(prev => prev.includes(step) ? prev : [...prev, step])
     setStep(s => Math.min(s + 1, 6))
@@ -1523,6 +1623,7 @@ export default function CreateCompetitionWizard({
 
   const handleSave = (status: 'draft' | 'open') => {
     if (!name.trim()) { setStep(1); setNameError('Competition name is required'); return }
+    if (config.scoreMin >= config.scoreMax) { setStep(3); return }
     startSaving(async () => {
       try {
         const schedulePayload: CompetitionSchedule = {
@@ -1604,7 +1705,7 @@ export default function CreateCompetitionWizard({
     }
     if (step === 4) {
       return {
-        note: 'Benchmark and POY settings are configured per-competition in Recognition & Standings.',
+        note: 'Bands and standings rules are set up in Recognition & Standings, but only apply to this competition if you switch them on here.',
         linkText: 'Manage recognition settings',
         linkHref: `/${clubSlug}/admin/competitions/recognition`,
       }
@@ -1705,13 +1806,14 @@ export default function CreateCompetitionWizard({
           )}
           {step === 6 && (
             <Step6
-              subOpen={subOpen} onSubOpen={handleSubOpenChange}
+              subOpen={subOpen} onSubOpen={setSubOpen}
               subClose={subClose} onSubClose={setSubClose}
               jugOpen={jugOpen} onJugOpen={setJugOpen}
               jugClose={jugClose} onJugClose={setJugClose}
               judgeIds={judgeIds} onJudgeIds={setJudgeIds}
               meeting={meeting} onMeeting={setMeeting}
-              eventDate={eventDate} onEventDate={setEventDate}
+              eventDate={eventDate} onEventDate={handleResultsDateChange}
+              offsets={offsets} onOffsets={handleOffsetsChange}
               eventTime={eventTime} onEventTime={setEventTime}
               eventVenue={eventVenue} onEventVenue={setEventVenue}
               meetingLocations={meetingLocations}

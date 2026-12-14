@@ -14,12 +14,17 @@ export default async function RecognitionPage() {
     .eq('club_id', clubId)
     .single()
 
-  // scoreMax will be read from competition_defaults table once it exists.
-  // For now, 30 matches the INITIAL.score_max default in CompetitionDefaultsClient.
-  const scoreMax = 30
+  const { data: cd } = await admin
+    .from('competition_defaults')
+    .select('score_min, score_max')
+    .eq('club_id', clubId)
+    .maybeSingle()
+  const scoreMin = cd?.score_min ?? 1
+  const scoreMax = cd?.score_max ?? 10
 
   return (
     <RecognitionClient
+      scoreMin={scoreMin}
       scoreMax={scoreMax}
       initialPoy={s ? {
         poy_categories_factor:     s.poy_categories_factor     ?? false,

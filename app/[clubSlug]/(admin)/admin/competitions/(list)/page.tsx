@@ -106,6 +106,10 @@ export default async function AdminCompetitionsPage() {
     resultsVisibility:           d.results_visibility === 'public-same-time' ? 'public' : 'members',
   } : {}
 
+  const defaultAudience: 'members-only' | 'members-first' | 'public' =
+    d?.results_visibility === 'public-same-time' ? 'public'
+    : d?.results_visibility === 'members-first' ? 'members-first' : 'members-only'
+
   // Only formally added judges appear in the judge-assignment dropdown.
   // Club members are not listed here — use Judge Directory to manage who can be assigned.
   const members = (judgeDirectory ?? []).map(j => ({
@@ -159,6 +163,7 @@ export default async function AdminCompetitionsPage() {
       meetingLocations={meetingLocations}
       clubCategories={clubCategories}
       clubDefaults={clubDefaults}
+      defaultAudience={defaultAudience}
       defaultsReviewed={!!competitionDefaults || (categoryRows?.length ?? 0) > 0}
       clubSlug={clubSlug}
       seasonStartMonth={clubSettings?.season_start_month ?? 1}

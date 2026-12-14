@@ -137,6 +137,7 @@ export default function CompetitionsListClient({
   members,
   clubCategories     = [],
   clubDefaults       = {},
+  defaultAudience,
   clubSlug,
   seasonStartMonth   = 1,
   defaultsReviewed   = true,
@@ -147,6 +148,7 @@ export default function CompetitionsListClient({
   meetingLocations?:   string[]
   clubCategories?:     string[]
   clubDefaults?:       Partial<CompetitionConfig>
+  defaultAudience?:    'members-only' | 'members-first' | 'public'
   clubSlug:            string
   seasonStartMonth?:   number
   defaultsReviewed?:   boolean
@@ -403,6 +405,7 @@ export default function CompetitionsListClient({
         meetingLocations={meetingLocations}
         clubCategories={clubCategories}
         clubDefaults={clubDefaults}
+        defaultAudience={defaultAudience}
         clubSlug={clubSlug}
       />
 
