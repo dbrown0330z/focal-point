@@ -22,6 +22,11 @@ export default async function RecognitionPage() {
   const scoreMin = cd?.score_min ?? 1
   const scoreMax = cd?.score_max ?? 10
 
+  // award_tiers column added in migration 20261214000006 — tolerate it not having run yet.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: tierRow } = await (admin as any)
+    .from('club_settings').select('award_tiers').eq('club_id', clubId).maybeSingle() as { data: { award_tiers: { id: string; name: string; color: string }[] | null } | null }
+
   const bc = s?.benchmark_config as {
     bands?: { id: string; name: string; color: string; minScore: number | null }[]
     bench_levels?: Record<string, { imagesRequired: number; cumulative: boolean }>
@@ -30,6 +35,7 @@ export default async function RecognitionPage() {
 
   return (
     <RecognitionClient
+      initialTiers={tierRow?.award_tiers ?? undefined}
       initialBands={savedBands}
       initialBenchLevels={bc?.bench_levels}
       scoreMin={scoreMin}

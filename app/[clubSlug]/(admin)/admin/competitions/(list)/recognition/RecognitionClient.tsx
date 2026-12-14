@@ -39,7 +39,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { TrashBtn } from '@/components/ui/TrashBtn'
 import { useUnsavedChanges } from '@/components/admin/UnsavedChangesProvider'
 import { AWARD_SETS, DEFAULT_AWARD_SET_ID, matchesAwardSet } from '@/lib/award-sets'
-import { savePoySettings, saveBenchmarkConfig } from '../../../club-defaults/actions'
+import { savePoySettings, saveBenchmarkConfig, saveAwardTiers } from '../../../club-defaults/actions'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -364,6 +364,8 @@ export default function RecognitionClient({
         bench_levels: s.bench_levels,
       })
       if (bandResult.error) { setSaveStatus('error'); return }
+      const tierResult = await saveAwardTiers(tiers)
+      if (tierResult.error) { setSaveStatus('error'); return }
       setSaveStatus('saved')
       markClean()
       initialBandsRef.current    = bands
@@ -387,7 +389,7 @@ export default function RecognitionClient({
   const [tierAdding,  setTierAdding] = useState(false)
   const [newTierName, setNewTierName] = useState('')
   const [tierPending, startTier]     = useTransition()
-  const [awardSetId,  setSetId]      = useState<string>(DEFAULT_AWARD_SET_ID)
+  const [awardSetId,  setSetId]      = useState<string>(() => AWARD_SETS.find(x => matchesAwardSet(tiers.map(t => t.name), x.id))?.id ?? '')
   const [pendingSetId, setPendingSetId] = useState<string | null>(null)
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
@@ -564,10 +566,12 @@ export default function RecognitionClient({
 
           <TextField
             select size="small" label="Quick pick a common set" value={awardSetId}
+            slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}
             onChange={e => handlePickSet(e.target.value)} disabled={tierPending}
             helperText="Choosing a set replaces the list below. You can edit it afterwards."
             sx={{ mb: 2.5, minWidth: 320 }}
           >
+            {awardSetId === '' && <MenuItem value="" disabled>Custom list</MenuItem>}
             {AWARD_SETS.map(set => <MenuItem key={set.id} value={set.id}>{set.label}</MenuItem>)}
           </TextField>
 
