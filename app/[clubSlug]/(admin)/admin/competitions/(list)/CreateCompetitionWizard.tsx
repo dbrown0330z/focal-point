@@ -137,16 +137,17 @@ function BandChip({ label, dim }: { label: string; dim?: boolean }) {
   )
 }
 
-function TogRow({ label, on, onChange, onDesc, offDesc, narrow, labelExtra, children }: {
+function TogRow({ label, on, onChange, onDesc, offDesc, narrow, labelExtra, locked, lockedNote, children }: {
   label: string; on: boolean; onChange: (v: boolean) => void
   onDesc: string; offDesc: string; narrow?: boolean
+  locked?: boolean; lockedNote?: string
   labelExtra?: React.ReactNode; children?: React.ReactNode
 }) {
   const c = useContext(ThemeCtx)
 
   const lc = on ? c.textBody : c.dimLabel
   const dc = on ? c.textMuted : c.dimDesc
-  const desc = (on ? 'On — ' : 'Off — ') + (on ? onDesc : offDesc)
+  const desc = locked && lockedNote ? lockedNote : (on ? 'On — ' : 'Off — ') + (on ? onDesc : offDesc)
   return (
     <div>
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 260px', gap: 24, alignItems: 'start' }}>
@@ -158,7 +159,7 @@ function TogRow({ label, on, onChange, onDesc, offDesc, narrow, labelExtra, chil
           <div style={{ marginTop: 4, fontSize: 13, lineHeight: 1.5, color: dc, maxWidth: '56ch' }}>{desc}</div>
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-start', paddingTop: 2 }}>
-          <Switch size="small" checked={on} onChange={e => onChange(e.target.checked)} />
+          <Switch size="small" checked={on} disabled={locked} onChange={e => onChange(e.target.checked)} />
         </div>
       </div>
       {children}
@@ -433,7 +434,7 @@ const COMMENT_OPTIONS: { value: JudgeCommentsSetting; label: string }[] = [
 ]
 
 const REUSE_OPTIONS: { value: ImageReusePolicy; label: string }[] = [
-  { value: 'once-per-type',   label: 'Allowed in other types' },
+  { value: 'once-per-type',   label: 'Once per competition type' },
   { value: 'once-per-season', label: 'Once per season' },
   { value: 'once-ever',       label: 'Once ever' },
   { value: 'unrestricted',    label: 'Unrestricted' },
@@ -620,7 +621,7 @@ function Step2({ config, onChange, clubCategories, includedCats, onIncludedCats,
             config.imageReusePolicy === 'once-ever'       ? 'An image can only be entered once, ever.' :
             config.imageReusePolicy === 'once-per-season' ? 'An image can only be entered once per season.' :
             config.imageReusePolicy === 'unrestricted'    ? 'Images may be re-entered freely.' :
-            'An image can only be entered into a competition once per type.'
+            'An image can be entered once in each competition type (for example once in a digital and once in a print competition), but not twice in the same type.'
           }>
             <Sel value={config.imageReusePolicy}
               onChange={v => onChange({ imageReusePolicy: v as ImageReusePolicy })}
@@ -694,7 +695,7 @@ function Step3({ config, onChange, baseline, start }: {
                   minimumScoreToPublish: baseline.minimumScoreToPublish,
                   minimumScoreToPublishValue: baseline.minimumScoreToPublishValue,
                 } : {}
-                onChange({ judgingPreset: opt.value, ...PRESET_DEFAULTS[opt.value], ...fromClub })
+                onChange({ judgingPreset: opt.value, ...PRESET_DEFAULTS[opt.value], ...fromClub, ...(opt.value === 'awards-only' ? { awardsEnabled: true } : {}) })
               }} style={{
                 textAlign: 'left', padding: '9px 12px', borderRadius: 8,
                 fontSize: 14, fontFamily: 'inherit', cursor: 'pointer',
@@ -871,11 +872,21 @@ function Step4({ config, onChange, baseline, start, benchmarkBands }: {
       <Band label="Awards" subLine="Named placings">
         <TogRow
           label="Give awards for this competition"
-          on={config.awardsEnabled}
+          on={config.awardsEnabled || preset === 'awards-only'}
           onChange={v => onChange({ awardsEnabled: v })}
-          onDesc="judges name placings alongside the scores."
+          onDesc={preset === 'awards-only' ? 'judges give out the awards below.' : 'judges name placings alongside the scores.'}
           offDesc="images are scored and ranked only, with no placings named."
-        />
+          locked={preset === 'awards-only'}
+          lockedNote="Always on — with Awards only judging, awards are the result, so this can't be turned off."
+        >
+          {(config.awardsEnabled || preset === 'awards-only') && config.awardTiers.length > 0 && (
+            <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {config.awardTiers.map(t => (
+                <BandChip key={t.id} label={`${t.label}${(t.fixedCount ?? 1) > 1 ? ` × ${t.fixedCount}` : ''}`} />
+              ))}
+            </div>
+          )}
+        </TogRow>
       </Band>
 
       {showStandings && (
