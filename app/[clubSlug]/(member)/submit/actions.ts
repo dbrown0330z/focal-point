@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
 import { checkImageReuse } from '@/lib/submissions/image-reuse'
+import { checkMemberLevel } from '@/lib/submissions/level-required'
 import type { Json } from '@/types/database'
 
 export type SubmitInput = {
@@ -76,6 +77,9 @@ export async function finalizeSubmission(input: SubmitInput): Promise<SubmitResu
       return { ok: false, error: `You've reached the limit for this category.` }
     }
   }
+
+  const levelError = await checkMemberLevel(admin, input.competitionId, user.id)
+  if (levelError) return { ok: false, error: levelError }
 
   // ── Create or resolve image record ─────────────────────────────────────────
   let imageId: string

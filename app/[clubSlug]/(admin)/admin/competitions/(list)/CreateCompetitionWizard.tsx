@@ -454,7 +454,9 @@ const STARTER_BANDS = [...(CLUB_DEFAULTS.recognitionDefaults.benchmark?.bands ??
 // ─── Step 1 — Basics ──────────────────────────────────────────────────────────
 
 function Step1({ name, onName, showFriendly, onShowFriendly, friendlyName, onFriendlyName,
-  start, onStart, templates, selectedTemplateId, onSelectTemplate, clubSlug }: {
+  start, onStart, templates, selectedTemplateId, onSelectTemplate, clubSlug,
+  levelsEnabled, useLevels, onUseLevels }: {
+  levelsEnabled: boolean; useLevels: boolean; onUseLevels: (v: boolean) => void
   name: string; onName: (v: string) => void
   showFriendly: boolean; onShowFriendly: (v: boolean) => void
   friendlyName: string; onFriendlyName: (v: string) => void
@@ -491,6 +493,14 @@ function Step1({ name, onName, showFriendly, onShowFriendly, friendlyName, onFri
           )}
         </div>
       </Band>
+
+      {levelsEnabled && (
+        <Band label="Skill levels" subLine="Uses the levels set on the Members page">
+          <TogRow label="Judge and award by skill level" on={useLevels} onChange={onUseLevels}
+            onDesc="Each member competes within their own level. Awards and results are grouped by level."
+            offDesc="Everyone competes together, as usual." />
+        </Band>
+      )}
 
       <Band label="Starting point" subLine="Sets the next three steps">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -1486,7 +1496,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
 
 export default function CreateCompetitionWizard({
   open, onClose, templates, members, meetingLocations,
-  clubCategories = [], clubDefaults = {}, defaultAudience = 'members-only', benchmarkBands, clubSlug,
+  clubCategories = [], clubDefaults = {}, defaultAudience = 'members-only', benchmarkBands, clubSlug, levelsEnabled = false,
 }: {
   open:             boolean
   onClose:          () => void
@@ -1498,6 +1508,7 @@ export default function CreateCompetitionWizard({
   defaultAudience?: 'members-only' | 'members-first' | 'public'
   benchmarkBands?:  string[]
   clubSlug:         string
+  levelsEnabled?:   boolean
 }) {
   const router = useRouter()
   const [saving, startSaving] = useTransition()
@@ -1786,6 +1797,7 @@ export default function CreateCompetitionWizard({
               start={start} onStart={handleStart}
               templates={templates} selectedTemplateId={selectedTplId} onSelectTemplate={handleSelectTemplate}
               clubSlug={clubSlug}
+              levelsEnabled={levelsEnabled} useLevels={config.useLevels} onUseLevels={v => onChange({ useLevels: v })}
             />
           )}
           {step === 2 && (

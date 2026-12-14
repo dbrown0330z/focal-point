@@ -439,6 +439,12 @@ export async function createCompetitionFromSchedule(args: {
     }).eq('id', competition.id)
   }
 
+  // Skill levels — column added in migration 20261214000010. Separate so a missing migration can't drop the settings above.
+  if (config.useLevels) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase as any).from('competitions').update({ uses_levels: true }).eq('id', competition.id)
+  }
+
   // Judging dates — columns added in migration 20260417000000.
   // Silently skipped if migration hasn't run yet.
   if (schedule.judgingOpenDate || schedule.judgingCloseDate) {

@@ -141,6 +141,7 @@ export default function CompetitionsListClient({
   defaultAudience,
   benchmarkBands,
   clubSlug,
+  levelsEnabled = false,
   seasonStartMonth   = 1,
   defaultsReviewed   = true,
 }: {
@@ -153,6 +154,7 @@ export default function CompetitionsListClient({
   defaultAudience?:    'members-only' | 'members-first' | 'public'
   benchmarkBands?:     string[]
   clubSlug:            string
+  levelsEnabled?:      boolean
   seasonStartMonth?:   number
   defaultsReviewed?:   boolean
 }) {
@@ -414,6 +416,7 @@ export default function CompetitionsListClient({
         defaultAudience={defaultAudience}
         benchmarkBands={benchmarkBands}
         clubSlug={clubSlug}
+        levelsEnabled={levelsEnabled}
       />
 
     </>

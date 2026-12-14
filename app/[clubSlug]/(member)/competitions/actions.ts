@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
 import { checkImageReuse } from '@/lib/submissions/image-reuse'
+import { checkMemberLevel } from '@/lib/submissions/level-required'
 import type { Json } from '@/types/database'
 
 async function guardOpenCompetition(supabase: Awaited<ReturnType<typeof createClient>>, competitionId: string, userId: string) {
@@ -42,6 +43,9 @@ export async function submitFromLibrary(
   } catch (e) {
     return { error: (e as Error).message }
   }
+
+  const levelError = await checkMemberLevel(admin, competitionId, user.id)
+  if (levelError) return { error: levelError }
 
   const reuseError = await checkImageReuse(admin, imageId, competitionId, ctx?.clubId ?? null)
   if (reuseError) return { error: reuseError }
@@ -83,6 +87,9 @@ export async function submitUploadedImage(data: {
   } catch (e) {
     return { error: (e as Error).message }
   }
+
+  const levelError2 = await checkMemberLevel(admin, data.competitionId, user.id)
+  if (levelError2) return { error: levelError2 }
 
   const { data: img, error: imgErr } = await admin.from('images').insert({
     owner_id:     user.id,
