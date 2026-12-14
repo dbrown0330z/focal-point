@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/service'
 import AwardsClient from './AwardsClient'
 import type { AwardTier } from '@/types/competition'
+import { resolveAwardTiers } from '@/lib/judging/awards'
 
 export type SubmissionForAwards = {
   id:          string
@@ -101,7 +102,8 @@ export default async function AwardsPage({
 
   const isAwardsOnly   = competition.preset === 'awards-only'
   const showMemberName = !(competition.anonymise_members ?? true)
-  const awardTypes     = (competition.award_types ?? []) as AwardTier[]
+  const configuredTypes = (competition.award_types ?? []) as AwardTier[]
+  const awardTypes      = isAwardsOnly ? resolveAwardTiers(configuredTypes) : configuredTypes
 
   const items: SubmissionForAwards[] = (submissions ?? []).map((sub, idx) => {
     const image   = sub.images as unknown as { title: string; storage_path: string }

@@ -7,6 +7,7 @@ import { useTheme } from '@/components/layout/ThemeProvider'
 import { saveAward, markAwardsComplete } from '../actions'
 import type { SubmissionForAwards } from './page'
 import type { AwardTier } from '@/types/competition'
+import AwardsOnlyBoard from './AwardsOnlyBoard'
 
 // How many entries to show initially in scored mode before "Show all"
 const DEFAULT_SHOW_COUNT = 10
@@ -59,9 +60,16 @@ export default function AwardsClient({
   const assignedAwardIds = Object.values(awards).filter(Boolean) as string[]
 
   const handleAwardChange = useCallback(async (submissionId: string, awardId: string | null) => {
+    const previous = awards[submissionId] ?? null
     setAwards(prev => ({ ...prev, [submissionId]: awardId }))
-    await saveAward(token, submissionId, awardId)
-  }, [token])
+    const res = await saveAward(token, submissionId, awardId)
+    if (res?.error) {
+      // Roll back so the screen matches what is saved
+      setAwards(prev => ({ ...prev, [submissionId]: previous }))
+      return { error: res.error }
+    }
+    return {}
+  }, [token, awards])
 
   async function handleComplete() {
     setCompleting(true)
@@ -137,10 +145,19 @@ export default function AwardsClient({
         {/* Instruction */}
         <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 24, lineHeight: 1.6 }}>
           {isAwardsOnly
-            ? 'Review all entries and assign awards. Each award can only be given once.'
+            ? 'Tap an image to choose an award for it. Each award can only be given as many times as shown below.'
             : `Assign awards to the top entries. Each award can only be given once per category.${!showAll && submissions.length > DEFAULT_SHOW_COUNT ? ` The top ${DEFAULT_SHOW_COUNT} entries are shown by default.` : ''}`}
         </p>
 
+        {isAwardsOnly ? (
+          <AwardsOnlyBoard
+            submissions={submissions}
+            awardTypes={awardTypes}
+            awards={awards}
+            onAssign={handleAwardChange}
+            readOnly={isSubmitted}
+          />
+        ) : (<>
         {/* Award type reference */}
         {awardTypes.length > 0 && (
           <div style={{
@@ -284,6 +301,8 @@ export default function AwardsClient({
             Show all {submissions.length} entries ({hidden} more)
           </button>
         )}
+
+        </>)}
 
         {/* Complete / Return buttons */}
         <div style={{ marginTop: 32, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>

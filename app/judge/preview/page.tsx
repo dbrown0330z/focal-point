@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import JudgingClient from '../[token]/judge/[categoryId]/JudgingClient'
+import PreviewAwardsOnly from './PreviewAwardsOnly'
 import type { SubmissionForJudge } from '../[token]/judge/[categoryId]/page'
 
 // Admin-only preview of the judge scoring screens. Uses sample images and never
@@ -11,6 +12,7 @@ import type { SubmissionForJudge } from '../[token]/judge/[categoryId]/page'
 const MODES = [
   { id: 'simple-scored', label: 'Ranked scoring',   scoreMin: 1, scoreMax: 10, accept: null as number | null },
   { id: 'salon',         label: 'Accept / decline', scoreMin: 1, scoreMax: 5,  accept: 3 },
+  { id: 'awards-only',   label: 'Awards only',      scoreMin: 1, scoreMax: 10, accept: null as number | null },
 ] as const
 const VIEWS = [
   { id: 'grid',   label: 'Grid view' },
@@ -64,14 +66,14 @@ export default async function JudgePreviewPage({
         <span style={{ display: 'flex', gap: 6 }}>
           {MODES.map(m => <Link key={m.id} href={`/judge/preview?mode=${m.id}&view=${view.id}`} style={pill(m.id === mode.id)}>{m.label}</Link>)}
         </span>
-        <span style={{ display: 'flex', gap: 6 }}>
+        {mode.id !== 'awards-only' && <span style={{ display: 'flex', gap: 6 }}>
           {VIEWS.map(v => <Link key={v.id} href={`/judge/preview?mode=${mode.id}&view=${v.id}`} style={pill(v.id === view.id)}>{v.label}</Link>)}
-        </span>
+        </span>}
         <span>
-          Awards only, member vote and end of year do not use this scoring screen.
+          Member vote and end of year do not use a judge screen.
         </span>
       </div>
-      <JudgingClient
+      {mode.id === 'awards-only' ? <PreviewAwardsOnly submissions={SAMPLE} /> : <JudgingClient
         key={`${mode.id}-${view.id}`}
         preview
         token="preview"
@@ -92,7 +94,7 @@ export default async function JudgePreviewPage({
         preset={mode.id}
         acceptanceThreshold={mode.accept}
         initialView={view.id}
-      />
+      />}
     </div>
   )
 }

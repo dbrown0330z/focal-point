@@ -105,6 +105,8 @@ export function StepJudging({ config, onChange, showPresetChangeWarning }: Props
   const isCustomCount   = config.numberOfJudges > 5
   const judgeCountValue = isCustomCount ? 'custom' : String(config.numberOfJudges)
   const selectedPreset  = PRESETS.find(p => p.key === preset)!
+  // Member vote is hidden for now; still shown if this record already uses it so existing data stays editable.
+  const visiblePresets  = PRESETS.filter(p => p.key !== 'member-vote' || preset === 'member-vote')
 
   // ── Dynamic descriptions ─────────────────────────────────────────────────
 
@@ -152,7 +154,7 @@ export function StepJudging({ config, onChange, showPresetChangeWarning }: Props
 
           {/* Left: selectable list */}
           <Box sx={{ width: 210, borderRight: '1px solid', borderColor: 'divider', flexShrink: 0 }}>
-            {PRESETS.map((p, i) => {
+            {visiblePresets.map((p, i) => {
               const selected = preset === p.key
               return (
                 <Box
@@ -166,7 +168,7 @@ export function StepJudging({ config, onChange, showPresetChangeWarning }: Props
                     px: 2.5,
                     py: 2,
                     border: 'none',
-                    borderBottom: i < PRESETS.length - 1 ? '1px solid' : 'none',
+                    borderBottom: i < visiblePresets.length - 1 ? '1px solid' : 'none',
                     borderColor: selected ? 'primary.dark' : 'divider',
                     cursor: 'pointer',
                     fontFamily: 'inherit',
