@@ -27,8 +27,8 @@ interface Props {
 }
 
 const PRESET_LABEL: Record<string, string> = {
-  'simple-scored': 'Simple scored',
-  'salon':         'Salon style',
+  'simple-scored': 'Ranked scoring',
+  'salon':         'Accept/decline salon',
   'awards-only':   'Awards only',
   'member-vote':   'Member vote',
   'end-of-year':   'End of year',

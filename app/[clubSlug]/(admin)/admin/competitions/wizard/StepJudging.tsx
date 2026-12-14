@@ -51,7 +51,7 @@ const PRESETS: {
   },
   {
     key: 'salon',
-    title: 'Salon style',
+    title: 'Accept/decline salon',
     description: 'Accepted or declined, not scored',
     bullets: [
       'A judge evaluates each image against an acceptance threshold',
