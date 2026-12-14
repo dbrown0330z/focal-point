@@ -10,7 +10,7 @@ export default async function RecognitionPage() {
 
   const { data: s } = await admin
     .from('club_settings')
-    .select('poy_categories_factor, poy_separate_per_category, poy_branch_a_counting, poy_branch_a_top_n, poy_branch_a_exclude_n, poy_b1_counting, poy_b1_top_n, poy_b1_exclude_n, poy_b2_counting, poy_b2_top_n, poy_b2_exclude_n, poy_tiebreaker, poy_eligibility, poy_eligibility_min_dur')
+    .select('poy_categories_factor, poy_separate_per_category, poy_branch_a_counting, poy_branch_a_top_n, poy_branch_a_exclude_n, poy_b1_counting, poy_b1_top_n, poy_b1_exclude_n, poy_b2_counting, poy_b2_top_n, poy_b2_exclude_n, poy_tiebreaker, poy_eligibility, poy_eligibility_min_dur, benchmark_config')
     .eq('club_id', clubId)
     .single()
 
@@ -22,8 +22,16 @@ export default async function RecognitionPage() {
   const scoreMin = cd?.score_min ?? 1
   const scoreMax = cd?.score_max ?? 10
 
+  const bc = s?.benchmark_config as {
+    bands?: { id: string; name: string; color: string; minScore: number | null }[]
+    bench_levels?: Record<string, { imagesRequired: number; cumulative: boolean }>
+  } | null
+  const savedBands = bc?.bands?.map(b => ({ ...b, minScore: b.minScore ?? '' as const }))
+
   return (
     <RecognitionClient
+      initialBands={savedBands}
+      initialBenchLevels={bc?.bench_levels}
       scoreMin={scoreMin}
       scoreMax={scoreMax}
       initialPoy={s ? {

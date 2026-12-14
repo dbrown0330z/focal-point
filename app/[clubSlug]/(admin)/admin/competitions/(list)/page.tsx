@@ -73,7 +73,7 @@ export default async function AdminCompetitionsPage() {
       .maybeSingle(),
     supabase
       .from('club_settings')
-      .select('season_start_month')
+      .select('season_start_month, benchmark_config')
       .eq('club_id', clubId)
       .single(),
   ])
@@ -105,6 +105,17 @@ export default async function AdminCompetitionsPage() {
     minimumScoreToPublishValue:  d.score_min_to_publish,
     resultsVisibility:           d.results_visibility === 'public-same-time' ? 'public' : 'members',
   } : {}
+
+  // Band chips shown in the wizard: highest first, then the catch-all.
+  const savedBands = (clubSettings?.benchmark_config as { bands?: { name: string; minScore: number | null }[] } | null)?.bands
+  const benchmarkBands: string[] | undefined = savedBands?.length
+    ? [
+        ...[...savedBands]
+          .sort((a, b) => (b.minScore ?? 0) - (a.minScore ?? 0))
+          .map(b => (b.minScore == null ? b.name : `${b.name} — ${b.minScore} or above`)),
+        'Accepted — below all thresholds',
+      ]
+    : undefined
 
   const defaultAudience: 'members-only' | 'members-first' | 'public' =
     d?.results_visibility === 'public-same-time' ? 'public'
@@ -164,6 +175,7 @@ export default async function AdminCompetitionsPage() {
       clubCategories={clubCategories}
       clubDefaults={clubDefaults}
       defaultAudience={defaultAudience}
+      benchmarkBands={benchmarkBands}
       defaultsReviewed={!!competitionDefaults || (categoryRows?.length ?? 0) > 0}
       clubSlug={clubSlug}
       seasonStartMonth={clubSettings?.season_start_month ?? 1}

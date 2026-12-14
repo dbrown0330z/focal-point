@@ -488,7 +488,7 @@ const PRESET_OPTIONS: { value: JudgingPreset; label: string; desc: string; best:
   { value: 'end-of-year',   label: 'End of year',   desc: "Entries are drawn from the season's results and judged as a final round.",        best: 'Best for annual competitions and trophy nights.' },
 ]
 
-const benchmarkBands = [...(CLUB_DEFAULTS.recognitionDefaults.benchmark?.bands ?? [])].reverse()
+const STARTER_BANDS = [...(CLUB_DEFAULTS.recognitionDefaults.benchmark?.bands ?? [])].reverse()
 
 // ─── Step 1 — Basics ──────────────────────────────────────────────────────────
 
@@ -894,9 +894,9 @@ function Step3({ config, onChange, baseline, start }: {
 
 // ─── Step 4 — Recognition ─────────────────────────────────────────────────────
 
-function Step4({ config, onChange, baseline, start }: {
+function Step4({ config, onChange, baseline, start, benchmarkBands }: {
   config: CompetitionConfig; onChange: (p: Partial<CompetitionConfig>) => void
-  baseline: CompetitionConfig; start: 'template' | 'scratch'
+  baseline: CompetitionConfig; start: 'template' | 'scratch'; benchmarkBands: string[]
 }) {
   const provText   = start === 'template' ? 'From template' : 'Club default'
   const customText = 'Changed for this competition'
@@ -1476,7 +1476,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
 
 export default function CreateCompetitionWizard({
   open, onClose, templates, members, meetingLocations,
-  clubCategories = [], clubDefaults = {}, defaultAudience = 'members-only', clubSlug,
+  clubCategories = [], clubDefaults = {}, defaultAudience = 'members-only', benchmarkBands, clubSlug,
 }: {
   open:             boolean
   onClose:          () => void
@@ -1486,6 +1486,7 @@ export default function CreateCompetitionWizard({
   clubCategories?:  string[]
   clubDefaults?:    Partial<CompetitionConfig>
   defaultAudience?: 'members-only' | 'members-first' | 'public'
+  benchmarkBands?:  string[]
   clubSlug:         string
 }) {
   const router = useRouter()
@@ -1791,6 +1792,7 @@ export default function CreateCompetitionWizard({
             <Step4
               config={config} onChange={onChange}
               baseline={baseline} start={start}
+              benchmarkBands={benchmarkBands ?? STARTER_BANDS}
             />
           )}
           {step === 5 && (
