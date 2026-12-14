@@ -28,21 +28,7 @@ export default function CompetitionsTabNav({ clubSlug }: { clubSlug: string }) {
         <Tab
           key={t.href}
           label={t.label}
-          sx={{
-            textTransform: 'none',
-            // Secondary tabs — subordinate weight and tone
-            ...(!t.primary && {
-              fontWeight: 400,
-              fontSize: 13,
-              // Large gap before the secondary group starts
-              ...(i === 1 && { ml: 8 }),
-              // Mute unselected state; active state falls through to the normal Tabs indicator
-              '&:not(.Mui-selected)': {
-                color: 'text.secondary',
-                opacity: 0.85,
-              },
-            }),
-          }}
+          sx={{ textTransform: 'none' }}
         />
       ))}
     </Tabs>

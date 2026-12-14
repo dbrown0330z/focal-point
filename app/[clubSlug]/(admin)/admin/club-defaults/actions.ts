@@ -276,10 +276,10 @@ export async function saveCompetitionDefaults(data: {
   const clubId = await requireClubId()
   const { error } = await supabase
     .from('competition_defaults')
-    .update({ ...data, updated_at: new Date().toISOString() })
-    .eq('club_id', clubId)
+    // Upsert: new clubs have no row yet, and a plain update would silently save nothing.
+    .upsert({ ...data, club_id: clubId, updated_at: new Date().toISOString() }, { onConflict: 'club_id' })
   if (error) return { error: error.message }
-  revalidatePath('/admin/competitions/competition-defaults')
+  revalidatePath('/admin/competitions', 'layout')
   return {}
 }
 

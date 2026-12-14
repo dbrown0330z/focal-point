@@ -752,6 +752,18 @@ function Step3({ config, onChange, baseline, start }: {
                 onChange={v => onChange({ numberOfJudges: Number(v) })}
                 options={JUDGE_COUNT_OPTIONS} width={150} />
             </Row>
+            {config.numberOfJudges > 1 && (
+              <Row label="How scores combine"
+                desc="With more than one judge, each image's final score is worked out from all judges' scores.">
+                <Sel value={config.scoreAggregation}
+                  onChange={v => onChange({ scoreAggregation: v as CompetitionConfig['scoreAggregation'] })}
+                  options={[
+                    { value: 'sum',           label: 'Add together' },
+                    { value: 'average',       label: 'Average' },
+                    { value: 'drop-high-low', label: 'Drop highest & lowest' },
+                  ]} width={200} />
+              </Row>
+            )}
           </Rows>
         </Band>
       )}

@@ -159,6 +159,7 @@ export default async function AdminCompetitionsPage() {
       meetingLocations={meetingLocations}
       clubCategories={clubCategories}
       clubDefaults={clubDefaults}
+      defaultsReviewed={!!competitionDefaults || (categoryRows?.length ?? 0) > 0}
       clubSlug={clubSlug}
       seasonStartMonth={clubSettings?.season_start_month ?? 1}
     />
