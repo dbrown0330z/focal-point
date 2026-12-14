@@ -99,6 +99,48 @@ function NotConfiguredCard({ feature }: { feature: string }) {
   )
 }
 
+// ── Skill level selector ───────────────────────────────────────────────────────
+
+function LevelSelector({ levels, current }: { levels: string[]; current: string | null }) {
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const [, startTransition] = useTransition()
+
+  function handleChange(value: string) {
+    startTransition(() => {
+      const p = new URLSearchParams(searchParams.toString())
+      if (value) p.set('level', value); else p.delete('level')
+      router.push(`?${p.toString()}`)
+    })
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      <span className="text-[13px] text-content-secondary">Level</span>
+      <MuiSelect
+        size="small"
+        displayEmpty
+        value={current ?? ''}
+        onChange={e => handleChange(String(e.target.value))}
+        sx={{
+          fontSize: 13, fontFamily: 'inherit', minWidth: 120,
+          background: 'var(--surface-2)',
+          color: 'var(--text-primary)',
+          '& .MuiSelect-select': { color: 'var(--text-primary)' },
+          '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border-default)' },
+          '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--border-strong)' },
+          '& .MuiSvgIcon-root': { color: 'var(--text-secondary)' },
+        }}
+      >
+        <MenuItem value="" sx={{ fontSize: 13, fontFamily: 'inherit' }}>All levels</MenuItem>
+        {levels.map(l => (
+          <MenuItem key={l} value={l} sx={{ fontSize: 13, fontFamily: 'inherit' }}>{l}</MenuItem>
+        ))}
+      </MuiSelect>
+    </div>
+  )
+}
+
 // ── Season selector ────────────────────────────────────────────────────────────
 
 function SeasonSelector({
@@ -788,6 +830,8 @@ export default function StandingsClient({
   currentProfile,
   seasonYear,
   seasonOptions,
+  levels = [],
+  activeLevel = null,
   hasCompetitionsThisSeason,
   poyConfig,
   poyStandings,
@@ -805,6 +849,8 @@ export default function StandingsClient({
   currentProfile:            CurrentProfile | null
   seasonYear:                number
   seasonOptions:             SeasonOption[]
+  levels?:                   string[]
+  activeLevel?:              string | null
   hasCompetitionsThisSeason: boolean
   poyConfig:                 PoyConfig
   poyStandings:              PoyEntry[]
@@ -853,7 +899,10 @@ export default function StandingsClient({
             </span>
           )}
         </div>
-        <SeasonSelector options={seasonOptions} current={seasonYear} tabParam={tab} />
+        <div className="flex items-center gap-4 flex-wrap">
+          {levels.length > 0 && <LevelSelector levels={levels} current={activeLevel} />}
+          <SeasonSelector options={seasonOptions} current={seasonYear} tabParam={tab} />
+        </div>
       </div>
 
       {/* Tabs — only render the bar when there are multiple tabs to switch between */}
