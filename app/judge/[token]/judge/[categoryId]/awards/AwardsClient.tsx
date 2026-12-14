@@ -24,6 +24,8 @@ export default function AwardsClient({
   nextCategoryId,
   allCategories,
   isSubmitted,
+  levels = [],
+  activeLevel = null,
 }: {
   token:           string
   categoryId:      string
@@ -36,6 +38,8 @@ export default function AwardsClient({
   nextCategoryId:  string | null
   allCategories:   { id: string; name: string }[]
   isSubmitted:     boolean
+  levels?:         string[]
+  activeLevel?:    string | null
 }) {
   const router = useRouter()
   const { theme } = useTheme()
@@ -141,6 +145,34 @@ export default function AwardsClient({
       </div>
 
       <div style={{ padding: '28px 24px 0' }}>
+
+        {/* Skill levels: awards are given within each level */}
+        {levels.length > 0 && (
+          <div style={{ marginBottom: 20 }}>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 8px' }}>
+              Awards are given within each skill level. Choose a level:
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {levels.map(l => {
+                const active = l === activeLevel
+                return (
+                  <Link
+                    key={l || 'none'}
+                    href={`/judge/${token}/judge/${categoryId}/awards?level=${encodeURIComponent(l)}`}
+                    style={{
+                      fontSize: 14, fontWeight: 500, padding: '6px 14px', borderRadius: 8, textDecoration: 'none',
+                      border: '1px solid var(--border-default)',
+                      background: active ? 'var(--toggle-selected, #556070)' : 'var(--surface-2)',
+                      color: active ? '#fff' : 'var(--text-primary)',
+                    }}
+                  >
+                    {l || 'No level'}
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Instruction */}
         <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 24, lineHeight: 1.6 }}>

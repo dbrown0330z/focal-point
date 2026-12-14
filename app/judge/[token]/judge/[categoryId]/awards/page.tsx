@@ -19,10 +19,13 @@ export type SubmissionForAwards = {
 
 export default async function AwardsPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ token: string; categoryId: string }>
+  searchParams: Promise<{ level?: string }>
 }) {
   const { token, categoryId } = await params
+  const { level: levelParam } = await searchParams
 
   // Session guard
   const cookieStore = await cookies()
@@ -35,7 +38,7 @@ export default async function AwardsPage({
   const { data: judgeToken } = await supabase
     .from('judge_tokens')
     .select(`id, judge_name, competition_id, submitted_at,
-             competitions(title, status, preset, awards_enabled, award_types, anonymise_members)`)
+             competitions(title, status, preset, awards_enabled, award_types, anonymise_members, uses_levels, club_id)`)
     .eq('token', token)
     .single()
 
@@ -46,6 +49,8 @@ export default async function AwardsPage({
     awards_enabled:    boolean
     award_types:       AwardTier[]
     anonymise_members: boolean
+    uses_levels?:      boolean | null
+    club_id?:          string | null
   } | null
 
   if (!judgeToken || competition?.status !== 'judging') {
@@ -78,7 +83,7 @@ export default async function AwardsPage({
   const finalsOnly = await isFinalsRound(supabase, judgeToken.competition_id)
   let subsQuery = supabase
     .from('submissions')
-    .select('id, member_id, images(title, storage_path), profiles!member_id(display_name)')
+    .select('id, member_id, member_level, images(title, storage_path), profiles!member_id(display_name)')
     .eq('competition_id', judgeToken.competition_id)
     .eq('category_id', categoryId)
     .eq('status', 'submitted')
@@ -108,7 +113,25 @@ export default async function AwardsPage({
   const configuredTypes = (competition.award_types ?? []) as AwardTier[]
   const awardTypes      = isAwardsOnly ? resolveAwardTiers(configuredTypes) : configuredTypes
 
-  const items: SubmissionForAwards[] = (submissions ?? []).map((sub, idx) => {
+  // Skill levels: awards are given within each level, so show one level at a time.
+  const usesLevels = !!competition.uses_levels
+  let levels: string[] = []
+  let activeLevel: string | null = null
+  let levelSubs = submissions ?? []
+  if (usesLevels) {
+    const present = new Set(levelSubs.map(s => (s as unknown as { member_level: string | null }).member_level ?? ''))
+    const { data: classRows } = await supabase
+      .from('member_classes').select('name').eq('club_id', competition.club_id ?? '').order('sort_order')
+    levels = [
+      ...(classRows ?? []).map(c => c.name).filter(n => present.has(n)),
+      ...[...present].filter(n => n && !(classRows ?? []).some(c => c.name === n)),
+      ...(present.has('') ? [''] : []),
+    ]
+    activeLevel = levelParam !== undefined && levels.includes(levelParam) ? levelParam : (levels[0] ?? '')
+    levelSubs = levelSubs.filter(s => ((s as unknown as { member_level: string | null }).member_level ?? '') === activeLevel)
+  }
+
+  const items: SubmissionForAwards[] = levelSubs.map((sub, idx) => {
     const image   = sub.images as unknown as { title: string; storage_path: string }
     const profile = sub.profiles as unknown as { display_name: string } | null
     const { data: { publicUrl } } = supabase.storage.from('images').getPublicUrl(image.storage_path)
@@ -137,6 +160,9 @@ export default async function AwardsPage({
 
   return (
     <AwardsClient
+      key={activeLevel ?? 'all'}
+      levels={usesLevels ? levels : []}
+      activeLevel={activeLevel}
       token={token}
       categoryId={categoryId}
       categoryName={category.name}
