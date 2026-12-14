@@ -284,12 +284,14 @@ export default function RecognitionClient({
   initialPoy,
   initialTiers = [],
   initialBands = [],
+  scoreMin,
   scoreMax,
 }: {
   initial?:      Settings
   initialPoy?:   PoySettings
   initialTiers?: AwardTier[]
   initialBands?: ClassificationBand[]
+  scoreMin?:     number
   scoreMax?:     number
 }) {
   const [s, setS]                   = useState<Settings>(initialPoy ? { ...initial, ...initialPoy } : initial)
@@ -426,6 +428,10 @@ export default function RecognitionClient({
   const hasBandScoreError = scoreMax !== undefined && bands.some(
     b => b.minScore !== '' && Number(b.minScore) > scoreMax
   )
+
+  const bandsAreStarterValues = JSON.stringify(bands.map(b => b.minScore)) ===
+    JSON.stringify(DEFAULT_BANDS.map(b => b.minScore))
+  const bandsLookMisaligned = scoreMax !== undefined && (hasBandScoreError || (bandsAreStarterValues && scoreMax !== 10))
 
   handleSaveRef.current = handleSave
   useEffect(() => { registerSave(() => { if (!hasBandScoreError) handleSaveRef.current() }) }, [registerSave, hasBandScoreError])
@@ -579,10 +585,18 @@ export default function RecognitionClient({
         bgcolor: t => t.palette.mode === 'dark' ? 'rgba(0,151,167,0.10)' : '#F0FAF7',
       }}>
         <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: t => t.palette.mode === 'dark' ? '#4ECDE6' : '#0A5742' }}>
-          Automatically calculated — but only <strong>images from competitions with Scoring Bands enabled</strong> count toward a member&apos;s band achievement.
+          These settings only apply to competitions where <strong>Benchmark classification</strong> is switched on in the New Competition wizard (Recognition step). Setting bands up here does nothing for a competition until you enable it there.
         </Typography>
       </Box>
         <Paper variant="outlined" sx={{ mb: 6, px: 3, py: '20px' }}>
+
+          {scoreMin !== undefined && scoreMax !== undefined && (
+            <Alert severity={bandsLookMisaligned ? 'warning' : 'info'} sx={{ mb: 2, maxWidth: 560 }}>
+              {bandsLookMisaligned
+                ? `Score range is now ${scoreMin} to ${scoreMax}; update your bands. ${bandsAreStarterValues ? 'These are still the starter values, which were set for a 1 to 10 range.' : 'One or more band minimums are outside that range.'}`
+                : `Your competition score range is ${scoreMin} to ${scoreMax}. Band minimums should fall within it.`}
+            </Alert>
+          )}
 
           <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary', mb: 0.75 }}>
             Band definitions
@@ -717,7 +731,7 @@ export default function RecognitionClient({
         bgcolor: t => t.palette.mode === 'dark' ? 'rgba(0,151,167,0.10)' : '#F0FAF7',
       }}>
         <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: t => t.palette.mode === 'dark' ? '#4ECDE6' : '#0A5742' }}>
-          Automatically calculated across the season — but only <strong>images from competitions with POY enabled</strong> count toward year-end standings.
+          These settings only apply to competitions where <strong>Photographer of the Year</strong> is switched on in the New Competition wizard (Recognition step). Images from competitions without it do not count toward standings.
         </Typography>
       </Box>
         <Paper variant="outlined" sx={{ mb: 6, px: 3, py: '20px' }}>

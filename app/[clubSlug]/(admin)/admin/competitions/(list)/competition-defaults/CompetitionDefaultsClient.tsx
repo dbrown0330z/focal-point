@@ -203,6 +203,7 @@ export default function CompetitionDefaultsClient({
   }
 
   function handleSave() {
+    if (scoreRangeError) { setSaveStatus('error'); return }
     startSave(async () => {
       const result = await saveCompetitionDefaults({
         max_entries_per_member:         s.max_entries_per_member,
@@ -275,6 +276,11 @@ export default function CompetitionDefaultsClient({
   }
 
   // ── Derived ──────────────────────────────────────────────────────────────
+  const scoreRangeError =
+    s.score_min >= s.score_max
+      ? `The lowest score (${s.score_min}) must be less than the highest score (${s.score_max}).`
+      : null
+
   const catLimitError =
     s.max_entries_per_category !== null &&
     s.max_entries_per_category > s.max_entries_per_member
@@ -528,12 +534,13 @@ export default function CompetitionDefaultsClient({
       </Typography>
       <Paper variant="outlined" sx={{ mb: 6, px: 3, py: '20px' }}>
 
-        <Row label="Score range" hint={scoreRangeHint}>
+        <Row label="Score range" hint={scoreRangeError ?? scoreRangeHint}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <TextField
               size="small" type="number" slotProps={{ input: { min: 0 } as any }}
               value={s.score_min}
               onChange={e => set('score_min', Number(e.target.value))}
+              error={!!scoreRangeError}
               sx={{ width: 70 }}
             />
             <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>to</Typography>
@@ -541,10 +548,18 @@ export default function CompetitionDefaultsClient({
               size="small" type="number" slotProps={{ input: { min: 1 } as any }}
               value={s.score_max}
               onChange={e => set('score_max', Number(e.target.value))}
+              error={!!scoreRangeError}
               sx={{ width: 70 }}
             />
           </Box>
         </Row>
+        {scoreRangeError && (
+          <Typography sx={{ fontSize: 12, color: 'error.main', mt: 0.5 }}>{scoreRangeError}</Typography>
+        )}
+        <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 1, lineHeight: 1.5 }}>
+          If you change the score range, review your scoring bands under Recognition &amp; Standings &mdash; band
+          minimums are not rescaled automatically.
+        </Typography>
         <Divider sx={{ my: '20px' }} />
         <Row label="Allow half points">
           <Switch
@@ -607,11 +622,12 @@ export default function CompetitionDefaultsClient({
         zIndex: 100, display: 'flex', alignItems: 'center', gap: 2,
       }}>
         <Box sx={{ mx: 'auto', width: '100%', maxWidth: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-          <Button variant="contained" size="small" disabled={savePending || !isDirty} onClick={handleSave} sx={{ fontSize: '18px' }}>
+          <Button variant="contained" size="small" disabled={savePending || !isDirty || !!scoreRangeError} onClick={handleSave} sx={{ fontSize: '18px' }}>
             {savePending ? 'Saving…' : 'Save changes'}
           </Button>
           {saveStatus === 'saved' && <Alert severity="success" sx={{ py: 0, px: 1.5 }}>Settings saved</Alert>}
-          {saveStatus === 'error'  && <Alert severity="error"   sx={{ py: 0, px: 1.5 }}>Save failed — please try again</Alert>}
+          {scoreRangeError && <Alert severity="error" sx={{ py: 0, px: 1.5 }}>Fix the score range before saving</Alert>}
+          {saveStatus === 'error' && !scoreRangeError && <Alert severity="error" sx={{ py: 0, px: 1.5 }}>Save failed — please try again</Alert>}
         </Box>
       </Box>
 

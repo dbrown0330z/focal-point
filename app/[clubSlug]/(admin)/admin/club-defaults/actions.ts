@@ -272,6 +272,9 @@ export async function saveCompetitionDefaults(data: {
   results_visibility:             string
   results_visibility_delay_hours: number
 }): Promise<{ error?: string }> {
+  if (!(data.score_min < data.score_max)) {
+    return { error: 'The lowest score must be less than the highest score.' }
+  }
   const supabase = createServiceClient()
   const clubId = await requireClubId()
   const { error } = await supabase
