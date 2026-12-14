@@ -9,6 +9,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  Chip,
   Divider,
   FormControlLabel,
   FormHelperText,
@@ -38,6 +39,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { TrashBtn } from '@/components/ui/TrashBtn'
 import { useUnsavedChanges } from '@/components/admin/UnsavedChangesProvider'
+import { AWARD_SETS } from '@/lib/award-sets'
 import { savePoySettings, saveBenchmarkConfig } from '../../../club-defaults/actions'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -421,6 +423,19 @@ export default function RecognitionClient({
     })
   }
 
+  function handleAddSet(setId: string) {
+    const set = AWARD_SETS.find(x => x.id === setId)
+    if (!set) return
+    setTiers(prev => {
+      const have = new Set(prev.map(t => t.name.trim().toLowerCase()))
+      const fresh = set.items
+        .filter(i => !have.has(i.name.toLowerCase()))
+        .map(i => ({ id: crypto.randomUUID(), name: i.name, color: i.color }))
+      return [...prev, ...fresh]
+    })
+    markDirty()
+  }
+
   function handleDeleteTier(id: string) {
     startTier(async () => { setTiers(prev => prev.filter(t => t.id !== id)); markDirty() })
   }
@@ -560,6 +575,16 @@ export default function RecognitionClient({
               <Divider sx={{ my: '20px' }} />
             </Box>
           )}
+
+          <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 0.75 }}>
+            Quick add a common set (you can edit afterwards):
+          </Typography>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 2 }}>
+            {AWARD_SETS.map(set => (
+              <Chip key={set.id} size="small" variant="outlined" label={`+ ${set.label}`}
+                onClick={() => handleAddSet(set.id)} disabled={tierPending} />
+            ))}
+          </Box>
 
           {tierAdding ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 480 }}>
