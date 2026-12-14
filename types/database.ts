@@ -1577,6 +1577,7 @@ export type Database = {
           id: string
           image_id: string
           member_id: string
+          member_level: string | null
           notes: string | null
           status: Database["public"]["Enums"]["submission_status"]
           submitted_at: string
@@ -1591,6 +1592,7 @@ export type Database = {
           id?: string
           image_id: string
           member_id: string
+          member_level?: string | null
           notes?: string | null
           status?: Database["public"]["Enums"]["submission_status"]
           submitted_at?: string
@@ -1605,6 +1607,7 @@ export type Database = {
           id?: string
           image_id?: string
           member_id?: string
+          member_level?: string | null
           notes?: string | null
           status?: Database["public"]["Enums"]["submission_status"]
           submitted_at?: string
