@@ -38,7 +38,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { TrashBtn } from '@/components/ui/TrashBtn'
 import { useUnsavedChanges } from '@/components/admin/UnsavedChangesProvider'
-import { savePoySettings } from '../../../club-defaults/actions'
+import { savePoySettings, saveBenchmarkConfig } from '../../../club-defaults/actions'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -284,6 +284,7 @@ export default function RecognitionClient({
   initialPoy,
   initialTiers = [],
   initialBands = [],
+  initialBenchLevels,
   scoreMin,
   scoreMax,
 }: {
@@ -291,10 +292,11 @@ export default function RecognitionClient({
   initialPoy?:   PoySettings
   initialTiers?: AwardTier[]
   initialBands?: ClassificationBand[]
+  initialBenchLevels?: Record<string, BenchmarkLevel>
   scoreMin?:     number
   scoreMax?:     number
 }) {
-  const [s, setS]                   = useState<Settings>(initialPoy ? { ...initial, ...initialPoy } : initial)
+  const [s, setS]                   = useState<Settings>({ ...(initialPoy ? { ...initial, ...initialPoy } : initial), ...(initialBenchLevels ? { bench_levels: initialBenchLevels } : {}) })
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'error'>('idle')
   const [savePending, startSave]    = useTransition()
   const { isDirty, markDirty, markClean, registerSave } = useUnsavedChanges()
@@ -305,7 +307,7 @@ export default function RecognitionClient({
 
   // Track initial values to detect high-risk changes
   const initialBandsRef    = useRef(initialBands.length ? initialBands : DEFAULT_BANDS)
-  const initialSettingsRef = useRef(initial)
+  const initialSettingsRef = useRef(s)
 
   function benchmarkChanged() {
     return (
@@ -360,6 +362,11 @@ export default function RecognitionClient({
         poy_eligibility_min_dur:   s.poy_eligibility_min_dur,
       })
       if (result.error) { setSaveStatus('error'); return }
+      const bandResult = await saveBenchmarkConfig({
+        bands: bands.map(b => ({ ...b, minScore: b.minScore === '' ? null : Number(b.minScore) })),
+        bench_levels: s.bench_levels,
+      })
+      if (bandResult.error) { setSaveStatus('error'); return }
       setSaveStatus('saved')
       markClean()
       initialBandsRef.current    = bands

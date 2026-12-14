@@ -248,6 +248,22 @@ export async function savePoySettings(data: {
   return {}
 }
 
+export async function saveBenchmarkConfig(config: {
+  bands: { id: string; name: string; color: string; minScore: number | null }[]
+  bench_levels: Record<string, { imagesRequired: number; cumulative: boolean }>
+}): Promise<{ error?: string }> {
+  const supabase = createServiceClient()
+  const clubId = await requireClubId()
+  const { error } = await supabase
+    .from('club_settings')
+    .update({ benchmark_config: config, updated_at: new Date().toISOString() })
+    .eq('club_id', clubId)
+  if (error) return { error: error.message }
+  revalidatePath('/admin/competitions/recognition')
+  revalidatePath('/', 'layout')
+  return {}
+}
+
 export async function saveCompetitionDefaults(data: {
   max_entries_per_member:         number
   max_entries_per_category:       number | null

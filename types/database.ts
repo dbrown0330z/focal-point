@@ -190,6 +190,7 @@ export type Database = {
       }
       club_settings: {
         Row: {
+          benchmark_config: Json | null
           club_id: string | null
           club_location: string | null
           club_name: string
@@ -247,6 +248,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          benchmark_config?: Json | null
           club_id?: string | null
           club_location?: string | null
           club_name?: string
@@ -304,6 +306,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          benchmark_config?: Json | null
           club_id?: string | null
           club_location?: string | null
           club_name?: string
