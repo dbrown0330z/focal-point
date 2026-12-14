@@ -86,7 +86,7 @@ export default async function SubmitPage({
       id, title, storage_path, created_at, exif_data,
       submissions!submissions_image_id_fkey(
         id, status,
-        competitions!submissions_competition_id_fkey(id, title),
+        competitions!submissions_competition_id_fkey(id, title, status),
         competition_categories!submissions_category_id_fkey(name)
       )
     `)
@@ -108,7 +108,9 @@ export default async function SubmitPage({
 
   const libraryImages: LibraryImageForSubmit[] = (rawImages ?? []).map(img => {
     const subs  = Array.isArray(img.submissions) ? img.submissions as Record<string, unknown>[] : []
-    const activeSub = subs.find(s => s.status === 'submitted') ?? null
+    // An image is only "entered" while its competition is still running
+    const activeSub = subs.find(s => s.status === 'submitted'
+      && !['cancelled', 'results_published'].includes(String((s.competitions as Record<string, unknown>)?.status))) ?? null
     const extras = imageExtrasMap[img.id] ?? {}
 
     const exifData = (img.exif_data ?? null) as Record<string, unknown> | null

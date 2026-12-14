@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
+import { checkImageReuse } from '@/lib/submissions/image-reuse'
 import type { Json } from '@/types/database'
 
 async function guardOpenCompetition(supabase: Awaited<ReturnType<typeof createClient>>, competitionId: string, userId: string) {
@@ -41,6 +42,9 @@ export async function submitFromLibrary(
   } catch (e) {
     return { error: (e as Error).message }
   }
+
+  const reuseError = await checkImageReuse(admin, imageId, competitionId, ctx?.clubId ?? null)
+  if (reuseError) return { error: reuseError }
 
   const { error } = await admin.from('submissions').insert({
     competition_id: competitionId,

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
+import { checkImageReuse } from '@/lib/submissions/image-reuse'
 
 export async function submitImage(formData: FormData) {
   const supabase = await createClient()
@@ -39,6 +40,11 @@ export async function submitImage(formData: FormData) {
 
   if ((count ?? 0) >= (competition?.submission_limit ?? 0)) {
     redirect(`/${slug}/competitions/${competitionId}?error=Submission+limit+reached`)
+  }
+
+  const reuseError = await checkImageReuse(admin, imageId, competitionId, ctx?.clubId ?? null)
+  if (reuseError) {
+    redirect(`/${slug}/competitions/${competitionId}?error=` + encodeURIComponent(reuseError))
   }
 
   const { error } = await admin.from('submissions').insert({

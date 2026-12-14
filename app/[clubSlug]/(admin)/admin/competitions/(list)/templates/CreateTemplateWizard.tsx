@@ -584,7 +584,7 @@ function Step2({ config, onChange, clubSlug }: {
         <div style={{ display: 'flex', gap: 0, border: `1px solid ${C.rule}`, borderRadius: 10, overflow: 'hidden' }}>
           {/* Left list */}
           <div style={{ width: 190, flexShrink: 0, borderRight: `1px solid ${C.rule}` }}>
-            {PRESETS.filter(p => p.key !== 'member-vote' || preset === 'member-vote').map(p => {
+            {PRESETS.filter(p => (p.key !== 'member-vote' || preset === 'member-vote') && (p.key !== 'end-of-year' || preset === 'end-of-year')).map(p => {
               const sel = preset === p.key
               return (
                 <button key={p.key} onClick={() => selectPreset(p.key)} style={{
