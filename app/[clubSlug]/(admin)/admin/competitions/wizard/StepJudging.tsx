@@ -41,7 +41,7 @@ const PRESETS: {
 }[] = [
   {
     key: 'simple-scored',
-    title: 'Simple scored',
+    title: 'Ranked scoring',
     description: 'Numeric scores from judges',
     bullets: [
       'A judge scores each image with a number',
