@@ -401,8 +401,8 @@ export async function createCompetitionFromSchedule(args: {
       blind_judging:     config.blindHideName,
       score_aggregation: config.scoreAggregation === 'drop-high-low' ? 'drop_extremes' : config.scoreAggregation,
       preset:            config.judgingPreset,
-      awards_enabled:    config.awardsEnabled,
-      award_types:       (config.awardsEnabled ? config.awardTiers : []) as unknown as import('@/types/database').Json,
+      awards_enabled:    config.awardsEnabled || config.judgingPreset === 'awards-only',
+      award_types:       (config.awardsEnabled || config.judgingPreset === 'awards-only' ? config.awardTiers : []) as unknown as import('@/types/database').Json,
     })
     .select('id')
     .single()

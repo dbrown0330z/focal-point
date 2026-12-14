@@ -265,14 +265,14 @@ function DefFooter({ note, clubSlug, linkText, linkHref }: {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 const REUSE_OPTIONS = [
-  { value: 'once-per-type',   label: 'Allowed in other types' },
+  { value: 'once-per-type',   label: 'Once per competition type' },
   { value: 'once-per-season', label: 'Once per season' },
   { value: 'once-ever',       label: 'Once ever' },
   { value: 'unrestricted',    label: 'Unrestricted' },
 ] as const
 
 const REUSE_LABEL: Record<ImageReusePolicy, string> = {
-  'once-per-type':   'Allowed in other types',
+  'once-per-type':   'Once per competition type',
   'once-per-season': 'Once per season',
   'once-ever':       'Once ever',
   'unrestricted':    'Unrestricted',
@@ -353,7 +353,7 @@ function Step1({ config, onChange, clubCategories, onAddClubCategory, clubSlug }
   const footerNote = `${defaultsOnThisStep} of 5 values on this step come from your club defaults. Editing one here affects this template only.`
 
   const reusePolicyDesc =
-    config.imageReusePolicy === 'once-per-type'   ? 'An image may be entered in a later competition, but not twice in the same type.' :
+    config.imageReusePolicy === 'once-per-type'   ? 'An image can be entered once in each competition type (for example once in a digital and once in a print competition), but not twice in the same type.' :
     config.imageReusePolicy === 'once-per-season' ? 'An image can only be entered once across all competitions this season.' :
     config.imageReusePolicy === 'once-ever'       ? 'An image can only ever be entered into a competition once.' :
                                                     'The same image can be entered into any competition multiple times.'
