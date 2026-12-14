@@ -6,7 +6,6 @@ import {
   Box,
   Button,
   Checkbox,
-  Chip,
   CircularProgress,
   Dialog,
   DialogActions,
@@ -17,7 +16,6 @@ import {
   Switch,
   Typography,
 } from '@mui/material'
-import { AWARD_SETS } from '@/lib/award-sets'
 import { AnimatedReveal, FormSection } from './shared'
 import {
   CompetitionConfig,
@@ -289,16 +287,6 @@ function AwardsSection({
     setOneOffName(''); setOneOffDesc(''); setSaveToLibrary(false); setShowOneOffForm(false)
   }
 
-  const addSet = (setId: string) => {
-    const set = AWARD_SETS.find(x => x.id === setId)
-    if (!set) return
-    const have = new Set([...libAwards, ...oneOffAwards].map(a => a.name.trim().toLowerCase()))
-    const fresh: RecognitionAward[] = set.items
-      .filter(i => !have.has(i.name.toLowerCase()))
-      .map(i => ({ id: `${Date.now()}-${i.name}`, name: i.name, contributesToPOY: false, isOneOff: true }))
-    if (fresh.length) onChange({ oneOffAwards: [...oneOffAwards, ...fresh] })
-  }
-
   const removeOneOff = (id: string) =>
     onChange({ oneOffAwards: oneOffAwards.filter(a => a.id !== id) })
 
@@ -366,19 +354,6 @@ function AwardsSection({
               onRefresh={onRetry}
             />
           ))}
-
-          {!loading && !fetchError && !showOneOffForm && (
-            <Box>
-              <Typography sx={{ fontSize: 12, color: 'text.secondary', mb: 0.75 }}>
-                Quick add a common set for this competition (you can remove any afterwards):
-              </Typography>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                {AWARD_SETS.map(set => (
-                  <Chip key={set.id} size="small" variant="outlined" label={`+ ${set.label}`} onClick={() => addSet(set.id)} />
-                ))}
-              </Box>
-            </Box>
-          )}
 
           {!loading && !fetchError && (showOneOffForm ? (
             <OneOffAwardForm

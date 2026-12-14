@@ -388,6 +388,12 @@ export async function createCompetitionFromSchedule(args: {
       title:             schedule.instanceName,
       short_title:       schedule.calendarTitle?.trim() || null,
       submission_limit:  config.maxEntriesPerMember,
+      max_entries_per_category:   config.maxEntriesPerCategory ?? null,
+      require_capture_date:       config.requireCaptureDate,
+      capture_date_window_months: config.requireCaptureDate
+        ? (config.captureDateUnit === 'years' ? config.captureDateAmount * 12 : config.captureDateAmount)
+        : null,
+      withdrawal_frees_slot:      config.allowWithdrawals,
       opens_at:          schedule.submissionsOpenDate  ? toTs(schedule.submissionsOpenDate)       : null,
       closes_at:         schedule.submissionsCloseDate ? toTs(schedule.submissionsCloseDate, true) : null,
       status,
@@ -417,6 +423,7 @@ export async function createCompetitionFromSchedule(args: {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   await (supabase as any).from('competitions').update({
     number_of_judges:     config.numberOfJudges,
+    judge_comments:       config.judgeComments,
     acceptance_threshold: config.judgingPreset === 'salon' ? config.acceptanceThreshold : null,
   }).eq('id', competition.id)
 

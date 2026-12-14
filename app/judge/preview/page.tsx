@@ -87,7 +87,7 @@ export default async function JudgePreviewPage({
         scoreMin={mode.scoreMin}
         scoreMax={mode.scoreMax}
         allowHalfPoints={false}
-        requireFeedback={false}
+        feedbackMode="optional"
         showMemberName={false}
         showExif={false}
         isSubmitted={false}

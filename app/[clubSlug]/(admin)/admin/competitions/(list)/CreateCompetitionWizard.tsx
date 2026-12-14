@@ -4,6 +4,7 @@ import { useState, useTransition, useEffect, useRef, createContext, useContext }
 import { useRouter } from 'next/navigation'
 import { Collapse, Dialog, Switch } from '@mui/material'
 import { createCompetitionFromSchedule } from '../actions'
+import { AWARD_SETS, matchesAwardSet } from '@/lib/award-sets'
 import { saveTemplate }                from './templates/actions'
 import {
   defaultConfig, defaultSchedule, CLUB_DEFAULTS, PRESET_DEFAULTS,
@@ -867,6 +868,21 @@ function Step4({ config, onChange, baseline, start, benchmarkBands }: {
   const preset = config.judgingPreset
   const showStandings = preset === 'simple-scored' || preset === 'salon'
 
+  // Quick pick REPLACES the award list; confirm first if it was customised.
+  const c = useContext(ThemeCtx)
+  const [awardSetId, setAwardSetId] = useState<string>(
+    () => AWARD_SETS.find(x => matchesAwardSet(config.awardTiers.map(t => t.label), x.id))?.id ?? '',
+  )
+  const pickAwardSet = (id: string) => {
+    const set = AWARD_SETS.find(x => x.id === id)
+    if (!set || id === awardSetId) return
+    const customised = !matchesAwardSet(config.awardTiers.map(t => t.label), awardSetId)
+    if (customised && config.awardTiers.length > 0 &&
+        !window.confirm('Replace the current awards with this set?')) return
+    setAwardSetId(id)
+    onChange({ awardTiers: set.items.map((i, n) => ({ id: `${id}-${n}`, label: i.name, fixedCount: 1 })) })
+  }
+
   return (
     <>
       <Band label="Awards" subLine="Named placings">
@@ -879,6 +895,17 @@ function Step4({ config, onChange, baseline, start, benchmarkBands }: {
           locked={preset === 'awards-only'}
           lockedNote="Always on — with Awards only judging, awards are the result, so this can't be turned off."
         >
+          {(config.awardsEnabled || preset === 'awards-only') && (
+            <div style={{ marginTop: 12 }}>
+              <div style={{ fontSize: 12, color: c.textLabel, marginBottom: 6 }}>Quick pick (replaces the list below)</div>
+              <Sel
+                value={awardSetId}
+                onChange={pickAwardSet}
+                options={AWARD_SETS.map(x => ({ value: x.id, label: x.label }))}
+                width={300} placeholder="Custom list"
+              />
+            </div>
+          )}
           {(config.awardsEnabled || preset === 'awards-only') && config.awardTiers.length > 0 && (
             <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               {config.awardTiers.map(t => (

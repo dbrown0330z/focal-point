@@ -463,7 +463,7 @@ function UnsortedPool({
 export default function JudgingClient({
   token, categoryId, categoryName, competitionTitle, submissions,
   prevCategoryId, nextCategoryId, allCategories,
-  scoreMin, scoreMax, allowHalfPoints, requireFeedback,
+  scoreMin, scoreMax, allowHalfPoints, feedbackMode,
   showMemberName, showExif, isSubmitted,
   preset, acceptanceThreshold = null, preview = false, initialView = 'triage',
 }: {
@@ -478,7 +478,7 @@ export default function JudgingClient({
   scoreMin:        number
   scoreMax:        number
   allowHalfPoints: boolean
-  requireFeedback: boolean
+  feedbackMode: 'none' | 'optional' | 'required'
   showMemberName:  boolean
   showExif:        boolean
   isSubmitted:     boolean
@@ -1776,7 +1776,7 @@ export default function JudgingClient({
                             scoreMin={scoreMin}
                             scoreMax={scoreMax}
                             allowHalfPoints={allowHalfPoints}
-                            requireFeedback={requireFeedback}
+                            feedbackMode={feedbackMode}
                             showNumberButtons={showNumberButtons}
                             acceptAt={acceptAt}
                             uploadUrl={uploadMap[currentSub.id] ?? null}
@@ -2570,7 +2570,7 @@ function FeedbackField({
 // ─── ScorePanel ────────────────────────────────────────────────────────────────
 function ScorePanel({
   submissionId, localScore, assignedBucket, onScoreChange, onNotesChange, onFlagChange,
-  scoreMin, scoreMax, allowHalfPoints, requireFeedback, showNumberButtons,
+  scoreMin, scoreMax, allowHalfPoints, feedbackMode, showNumberButtons,
   acceptAt, uploadUrl, uploading, onUpload, onRemoveUpload,
 }: {
   acceptAt:          number | null
@@ -2583,7 +2583,7 @@ function ScorePanel({
   scoreMin:          number
   scoreMax:          number
   allowHalfPoints:   boolean
-  requireFeedback:   boolean
+  feedbackMode:      'none' | 'optional' | 'required'
   showNumberButtons: boolean
   uploadUrl:         string | null
   uploading:         boolean
@@ -2596,7 +2596,9 @@ function ScorePanel({
   const localFlagBg     = panelTheme === 'dark' ? 'rgba(167,139,250,0.14)' : FLAG_BG
   const score = localScore?.score ?? null
   const notes = localScore?.notes ?? ''
-  const [feedbackOpen, setFeedbackOpen] = useState(requireFeedback || !!notes)
+  const requireFeedback = feedbackMode === 'required'
+  const noFeedback      = feedbackMode === 'none'
+  const [feedbackOpen, setFeedbackOpen] = useState(requireFeedback || (!noFeedback && !!notes))
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
@@ -2668,7 +2670,7 @@ function ScorePanel({
 
         {/* Feedback toggle (left) + paperclip upload (right of feedback) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, minHeight: 28 }}>
-          {!requireFeedback && (
+          {feedbackMode === 'optional' && (
             <button
               onClick={() => setFeedbackOpen(v => !v)}
               style={{
@@ -2756,7 +2758,7 @@ function ScorePanel({
             }}
           />
         </div>
-      ) : feedbackOpen && (
+      ) : !noFeedback && feedbackOpen && (
         <textarea
           value={notes} autoFocus={!notes}
           onChange={e => onNotesChange(submissionId, e.target.value)}
