@@ -12,7 +12,6 @@ export type PointsBasis              = 'score' | 'award' | 'custom'
 export type CustomMappingType        = 'score-range' | 'placement'
 export type JudgePermission          = 'score-only' | 'score-comments' | 'full'
 export type ResultsVisibility        = 'members' | 'public' | 'hidden'
-export type Eligibility              = 'all' | 'novice' | 'advanced' | 'custom'
 export type AcceptanceMethod         = 'score-threshold' | 'percentage' | 'panel-vote'
 export type AcceptanceRule           = 'majority' | 'unanimous' | 'any'
 export type JudgeCommentsSetting     = 'none' | 'optional' | 'required'
@@ -188,13 +187,10 @@ export interface CompetitionConfig {
   eoyQualificationSource:         EoyQualificationSource
   eoyImagesPerMember:             number
 
-  // Legacy / misc
-  eligibility:                    Eligibility
-  selectedClasses:                string[]
-  judgeSeparateClasses:           boolean
-  separateResultsByClass:         boolean
-  separateAwardsPerClass:         boolean
-  seasonPointsPerClass:           boolean
+  // Skill levels (only shown when the club has levels on)
+  useLevels:                      boolean   // judge, award and rank per member skill level
+
+  // Misc
   judgeSeparateCategories:        boolean
   showIndividualScores:           boolean
   globalJudgePermission:          JudgePermission
@@ -368,12 +364,7 @@ export const defaultConfig: CompetitionConfig = {
   peoplesChoiceVotingMethod:     'star-rating',
   peoplesChoiceVoterEligibility: 'active-members',
   peoplesChoiceHideNames:        true,
-  eligibility:                   'all',
-  selectedClasses:               [],
-  judgeSeparateClasses:          false,
-  separateResultsByClass:        false,
-  separateAwardsPerClass:        false,
-  seasonPointsPerClass:          false,
+  useLevels:                     false,
   judgeSeparateCategories:       true,
   showIndividualScores:          false,
   globalJudgePermission:         'score-comments',
