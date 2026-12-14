@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
 import TrophyIllustration from '@/components/illustrations/TrophyIllustration'
 import SeasonPicker from './SeasonPicker'
+import { findSeasonGroupId, inSeason } from '@/lib/competition-groups'
 
 export const dynamic = 'force-dynamic'
 
@@ -70,15 +71,16 @@ export default async function CompetitionResultsIndexPage({
 
   const { start, end, label: seasonLabel } = seasonBounds(startMonth, seasonYear)
 
-  const { data: compsRaw } = await admin
-    .from('competitions')
-    .select('id, title, status, closes_at, judge_tokens(judge_name)')
-    .eq('club_id', clubId)
-    .in('status', ['results_pending', 'results_published', 'closed'])
-    .is('deleted_at', null)
-    .gte('closes_at', start)
-    .lt('closes_at', end)
-    .order('closes_at', { ascending: false })
+  const seasonGroupId = await findSeasonGroupId(admin, clubId, seasonYear)
+  const { data: compsRaw } = await inSeason(
+    admin
+      .from('competitions')
+      .select('id, title, status, closes_at, judge_tokens(judge_name)')
+      .eq('club_id', clubId)
+      .in('status', ['results_pending', 'results_published', 'closed'])
+      .is('deleted_at', null),
+    seasonGroupId, start, end,
+  ).order('closes_at', { ascending: false })
 
   type JudgeToken = { judge_name: string }
   type CompRow = { id: string; title: string; status: string; closes_at: string | null; judge_tokens: JudgeToken[] | null }
