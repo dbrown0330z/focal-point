@@ -1466,7 +1466,7 @@ export type Database = {
           judge_upload_url: string | null
           notes: string | null
           rank: number | null
-          score: number
+          score: number | null
           submission_id: string
         }
         Insert: {
@@ -1479,7 +1479,7 @@ export type Database = {
           judge_upload_url?: string | null
           notes?: string | null
           rank?: number | null
-          score: number
+          score: number | null
           submission_id: string
         }
         Update: {
@@ -1492,7 +1492,7 @@ export type Database = {
           judge_upload_url?: string | null
           notes?: string | null
           rank?: number | null
-          score?: number
+          score?: number | null
           submission_id?: string
         }
         Relationships: [

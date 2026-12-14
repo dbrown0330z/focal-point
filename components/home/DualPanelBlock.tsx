@@ -386,11 +386,12 @@ export default async function DualPanelBlock({ clubSlug, clubId }: { clubSlug: s
   const subIds     = memberSubs.map(s => s.id)
   const { data: scoresRaw } = subIds.length > 0
     ? await supabase.from('scores').select('submission_id, score').in('submission_id', subIds)
-    : { data: [] as { submission_id: string; score: number }[] }
+    : { data: [] as { submission_id: string; score: number | null }[] }
 
   // Build avg score per submission
   const scoreMap: Record<string, number[]> = {}
   for (const r of (scoresRaw ?? [])) {
+    if (r.score === null) continue
     if (!scoreMap[r.submission_id]) scoreMap[r.submission_id] = []
     scoreMap[r.submission_id].push(r.score)
   }

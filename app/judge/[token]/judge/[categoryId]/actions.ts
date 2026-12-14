@@ -3,6 +3,8 @@
 import { redirect } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendAdminJudgeDQ } from '@/lib/email/send'
+import { awardLimit, resolveAwardTiers } from '@/lib/judging/awards'
+import type { AwardTier } from '@/types/competition'
 
 // ── Shared: validate token and return judge_token row ─────────────────────────
 // Service client throughout — judges have no Supabase auth session.
@@ -91,15 +93,74 @@ export async function saveAward(
   token:        string,
   submissionId: string,
   awardId:      string | null,
-): Promise<void> {
+): Promise<{ error?: string }> {
   const { judgeToken } = await getValidJudgeToken(token)
 
   const service = createServiceClient()
-  await service
+
+  const { data: tok } = await service
+    .from('judge_tokens')
+    .select('competition_id, competitions(preset, award_types)')
+    .eq('id', judgeToken.id)
+    .single()
+  const comp = tok?.competitions as unknown as { preset: string; award_types: AwardTier[] | null } | null
+  if (!tok || !comp) return { error: 'Invalid token' }
+  const isAwardsOnly = comp.preset === 'awards-only'
+
+  const { data: sub } = await service
+    .from('submissions')
+    .select('id, category_id')
+    .eq('id', submissionId)
+    .eq('competition_id', tok.competition_id)
+    .maybeSingle()
+  if (!sub) return { error: 'Image not found' }
+
+  if (awardId) {
+    const tiers = isAwardsOnly ? resolveAwardTiers(comp.award_types) : (comp.award_types ?? [])
+    const tier  = tiers.find(t => t.id === awardId)
+    if (!tier) return { error: 'Unknown award' }
+
+    // Awards-only: each tier is capped at its configured count per category.
+    // Scored competitions keep the original rule of one image per award per category.
+    const limit = isAwardsOnly ? awardLimit(tier) : 1
+
+    const { data: catSubs } = await service
+      .from('submissions')
+      .select('id')
+      .eq('competition_id', tok.competition_id)
+      .eq('category_id', sub.category_id)
+    const catIds = (catSubs ?? []).map(s => s.id).filter(id => id !== submissionId)
+    if (catIds.length > 0) {
+      const { count } = await service
+        .from('scores')
+        .select('id', { count: 'exact', head: true })
+        .eq('judge_token_id', judgeToken.id)
+        .eq('award_id', awardId)
+        .in('submission_id', catIds)
+      if ((count ?? 0) >= limit) {
+        return { error: limit === 1 ? 'That award has already been given.' : `All ${limit} of that award have been given.` }
+      }
+    }
+  }
+
+  const { data: updated } = await service
     .from('scores')
     .update({ award_id: awardId })
     .eq('submission_id', submissionId)
     .eq('judge_token_id', judgeToken.id)
+    .select('id')
+
+  // Awards-only judges never write a numeric score, so the row may not exist yet.
+  if ((!updated || updated.length === 0) && awardId && isAwardsOnly) {
+    const { error } = await service.from('scores').insert({
+      submission_id:  submissionId,
+      judge_token_id: judgeToken.id,
+      score:          null,
+      award_id:       awardId,
+    })
+    if (error) return { error: 'Could not save the award. Please try again.' }
+  }
+  return {}
 }
 
 // ── Mark the awards pass for a category as complete ───────────────────────────

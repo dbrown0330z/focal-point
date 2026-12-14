@@ -249,7 +249,7 @@ export default async function StandingsPage({
       .in('competition_id', compIds)
       .eq('status', 'submitted')
 
-    type ScoreRow = { score: number; award_id: string | null }
+    type ScoreRow = { score: number | null; award_id: string | null }
     type SubRow   = { id: string; member_id: string; competition_id: string; category_id: string; scores: ScoreRow[] }
     const submissions: SubRow[] = subsRaw ?? []
 
@@ -272,8 +272,10 @@ export default async function StandingsPage({
     const memberComps     = new Map<string, Set<string>>()
 
     for (const sub of submissions) {
-      if (!sub.scores?.length) continue
-      const avg     = sub.scores.reduce((s, sc) => s + sc.score, 0) / sub.scores.length
+      // Awards-only rows carry no numeric score — skip them for score standings
+      const numeric = (sub.scores ?? []).map(sc => sc.score).filter((n): n is number => n !== null)
+      if (numeric.length === 0) continue
+      const avg     = numeric.reduce((s, n) => s + n, 0) / numeric.length
       const catName = catIdToName.get(sub.category_id) ?? 'Other'
 
       if (!memberCatScores.has(sub.member_id)) memberCatScores.set(sub.member_id, new Map())

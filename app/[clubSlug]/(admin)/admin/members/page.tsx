@@ -116,7 +116,7 @@ export default async function MembersPage({
   const submissionScoreTotals: Record<string, SubScore> = {}
   for (const row of allScores ?? []) {
     const memberId = (row.submissions as { member_id: string } | null)?.member_id
-    if (!memberId) continue
+    if (!memberId || row.score === null) continue
     const subId = (row as { submission_id: string }).submission_id
     if (!submissionScoreTotals[subId]) submissionScoreTotals[subId] = { total: 0, memberId }
     submissionScoreTotals[subId].total += row.score
