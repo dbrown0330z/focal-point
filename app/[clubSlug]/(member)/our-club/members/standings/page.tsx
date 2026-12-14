@@ -1,3 +1,4 @@
+import { findSeasonGroupId, inSeason } from '@/lib/competition-groups'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
@@ -196,14 +197,16 @@ export default async function StandingsPage({
   } : null
 
   // Competitions with published results in this season window
-  const { data: compsRaw } = await admin
-    .from('competitions')
-    .select('id, title, awards_enabled, award_types, closes_at')
-    .eq('club_id', clubId)
-    .in('status', ['results_published', 'closed'])
-    .is('deleted_at', null)
-    .gte('closes_at', season.start)
-    .lt('closes_at', season.end)
+  const seasonGroupId = await findSeasonGroupId(admin, clubId, seasonYear)
+  const { data: compsRaw } = await inSeason(
+    admin
+      .from('competitions')
+      .select('id, title, awards_enabled, award_types, closes_at')
+      .eq('club_id', clubId)
+      .in('status', ['results_published', 'closed'])
+      .is('deleted_at', null),
+    seasonGroupId, season.start, season.end,
+  )
 
   type CompRow = {
     id: string

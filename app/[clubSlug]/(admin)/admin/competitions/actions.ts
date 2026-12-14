@@ -6,6 +6,7 @@ import { headers, cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
 import { sendJudgeInvitation, sendMemberCancellationNotification, sendJudgeCancellationNotification } from '@/lib/email/send'
+import { ensureSeasonGroupId } from '@/lib/competition-groups'
 import type { Database } from '@/types/database'
 import type { CompetitionConfig, CompetitionSchedule, CompetitionType } from '@/types/competition'
 
@@ -440,6 +441,14 @@ export async function createCompetitionFromSchedule(args: {
     // ignore error — schema may not have these columns yet
   }
 
+  // Auto-assign to the club-year group (created on demand). Silently skipped if migration 20261214000007 hasn't run.
+  try {
+    const when = schedule.submissionsCloseDate ?? schedule.submissionsOpenDate
+    const groupId = await ensureSeasonGroupId(supabase, clubId, when ? new Date(`${when}T12:00:00`) : new Date())
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    if (groupId) await (supabase as any).from('competitions').update({ group_id: groupId }).eq('id', competition.id)
+  } catch { /* groups not available yet */ }
+
   if (config.categories.length) {
     await supabase.from('competition_categories').insert(
       config.categories.map(name => ({ competition_id: competition.id, name }))
@@ -839,4 +848,25 @@ export async function createCompetitionFromTemplate(args: {
 
   revalidatePath('/admin/competitions')
   revalidatePath('/competitions')
+}
+
+
+// ─── Competition groups ───────────────────────────────────────────────────────
+
+/** Move a competition to a different group, or pass null to leave it ungrouped. */
+export async function setCompetitionGroup(competitionId: string, groupId: string | null): Promise<{ error?: string }> {
+  const supabase = createServiceClient()
+  const clubId   = await requireClubId()
+  if (groupId) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: g } = await (supabase as any).from('competition_groups').select('id').eq('id', groupId).eq('club_id', clubId).maybeSingle()
+    if (!g) return { error: 'Group not found' }
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { error } = await (supabase as any).from('competitions').update({ group_id: groupId }).eq('id', competitionId).eq('club_id', clubId)
+  if (error) return { error: error.message }
+  revalidatePath(`/admin/competitions/${competitionId}`)
+  revalidatePath('/competitions/results')
+  revalidatePath('/our-club/members/standings')
+  return {}
 }

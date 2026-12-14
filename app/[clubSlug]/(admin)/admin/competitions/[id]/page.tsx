@@ -16,6 +16,7 @@ import { StatusBanner }      from './StatusBanner'
 import { ScheduleSection }   from './ScheduleSection'
 import { InlineTitle }       from './InlineTitle'
 import { JudgeSection }      from './JudgeSection'
+import { GroupSelect }       from './GroupSelect'
 import { headers } from 'next/headers'
 import { displayStatus } from '@/lib/competition-status'
 
@@ -107,6 +108,13 @@ export default async function CompetitionDetailPage({
       .eq('club_id', clubId)
       .not('results_location_venue', 'is', null),
   ])
+
+  // Club-year groups (migration 20261214000007) — empty list if it hasn't run yet.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: groupRows } = await (admin as any)
+    .from('competition_groups').select('id, name, season_start_year')
+    .eq('club_id', clubId).order('season_start_year', { ascending: false }) as { data: { id: string; name: string }[] | null }
+  const currentGroupId = (competition as { group_id?: string | null }).group_id ?? null
 
   const headersList = await headers()
   const origin = `${headersList.get('x-forwarded-proto') ?? 'http'}://${headersList.get('host')}`
@@ -274,6 +282,10 @@ export default async function CompetitionDetailPage({
           </svg>
           View member results page →
         </Link>
+      )}
+
+      {(groupRows?.length ?? 0) > 0 && (
+        <GroupSelect competitionId={id} groupId={currentGroupId} groups={groupRows ?? []} />
       )}
 
       {/* Status banner */}
