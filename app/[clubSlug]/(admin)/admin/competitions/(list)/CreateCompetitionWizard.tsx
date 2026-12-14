@@ -481,8 +481,8 @@ const REUSE_OPTIONS: { value: ImageReusePolicy; label: string }[] = [
 ]
 
 const PRESET_OPTIONS: { value: JudgingPreset; label: string; desc: string; best: string }[] = [
-  { value: 'simple-scored', label: 'Salon style',   desc: 'A judge gives each image a number; members see their score and where it ranked.', best: 'Best for monthly salons and regular club competitions.' },
-  { value: 'salon',         label: 'Salon (panel)', desc: 'Multiple judges score independently and the scores are totalled per image.',       best: 'Best for larger salons with an invited panel.' },
+  { value: 'simple-scored', label: 'Ranked scoring', desc: 'Judges give each image a number; members see their score and where it ranked.', best: 'Best for monthly salons and regular club competitions.' },
+  { value: 'salon',         label: 'Accept/decline salon', desc: 'Judges accept or decline each image against a score threshold; accepted images make the show.', best: 'Best for traditional salons and exhibitions.' },
   { value: 'awards-only',   label: 'Awards only',   desc: 'No numeric scores — judges name placings and honourable mentions.',                best: 'Best for themed nights and end-of-season shows.' },
   { value: 'member-vote',   label: 'Member vote',   desc: 'Members rank the entries themselves; votes are tallied on close.',                  best: "Best for club choice and people's-choice rounds." },
   { value: 'end-of-year',   label: 'End of year',   desc: "Entries are drawn from the season's results and judged as a final round.",        best: 'Best for annual competitions and trophy nights.' },
@@ -752,6 +752,18 @@ function Step3({ config, onChange, baseline, start }: {
                 onChange={v => onChange({ numberOfJudges: Number(v) })}
                 options={JUDGE_COUNT_OPTIONS} width={150} />
             </Row>
+            {config.numberOfJudges > 1 && (
+              <Row label="How scores combine"
+                desc="With more than one judge, each image's final score is worked out from all judges' scores.">
+                <Sel value={config.scoreAggregation}
+                  onChange={v => onChange({ scoreAggregation: v as CompetitionConfig['scoreAggregation'] })}
+                  options={[
+                    { value: 'sum',           label: 'Add together' },
+                    { value: 'average',       label: 'Average' },
+                    { value: 'drop-high-low', label: 'Drop highest & lowest' },
+                  ]} width={200} />
+              </Row>
+            )}
           </Rows>
         </Band>
       )}
@@ -944,7 +956,7 @@ function ReviewLine({ primary, secondary }: { primary?: string; secondary?: stri
 }
 
 const PRESET_LABEL: Record<JudgingPreset, string> = {
-  'simple-scored': 'Salon style', 'salon': 'Salon (panel)',
+  'simple-scored': 'Ranked scoring', 'salon': 'Accept/decline salon',
   'awards-only': 'Awards only', 'member-vote': 'Member vote', 'end-of-year': 'End of year',
 }
 

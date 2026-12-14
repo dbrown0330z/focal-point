@@ -50,8 +50,8 @@ interface SectionSharedProps {
 // ─── Info banner ───────────────────────────────────────────────────────────────
 
 const BANNER_TEXT: Record<JudgingPreset, string> = {
-  'simple-scored': 'These settings are suggested based on your choice of Simple scored judging. You can change anything here — adjustments apply to this competition only and won\'t affect your club defaults.',
-  'salon':         'These settings are suggested based on your choice of Salon style judging. You can change anything here — adjustments apply to this competition only and won\'t affect your club defaults.',
+  'simple-scored': 'These settings are suggested based on your choice of Ranked scoring judging. You can change anything here — adjustments apply to this competition only and won\'t affect your club defaults.',
+  'salon':         'These settings are suggested based on your choice of Accept/decline salon judging. You can change anything here — adjustments apply to this competition only and won\'t affect your club defaults.',
   'awards-only':   'Awards are required for this judging preset. Benchmark and POY are not shown — they rely on numeric scores which Awards only doesn\'t produce.',
   'member-vote':   'These settings are suggested based on Member vote. Benchmark and POY are not shown — community votes don\'t produce the numeric scores they rely on.',
   'end-of-year':   'End of year draws from existing season results — no new scoring happens. Benchmark and POY are not shown as this competition type doesn\'t produce new scores.',

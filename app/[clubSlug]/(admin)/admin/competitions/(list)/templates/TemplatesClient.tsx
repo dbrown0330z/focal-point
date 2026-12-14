@@ -49,8 +49,8 @@ const EDIT_STEPS         = ['Entries & submissions', 'Judging & scoring', 'Recog
 const TOTAL_EDIT_STEPS   = 3
 
 const PRESET_LABEL: Record<string, string> = {
-  'simple-scored': 'Simple scored',
-  'salon':         'Salon style',
+  'simple-scored': 'Ranked scoring',
+  'salon':         'Accept/decline salon',
   'awards-only':   'Awards only',
   'member-vote':   'Member vote',
   'end-of-year':   'End of year',

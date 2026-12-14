@@ -503,7 +503,7 @@ const PRESETS: { key: JudgingPreset; label: string; desc: string; bestFor: strin
   },
   {
     key:     'salon',
-    label:   'Salon style',
+    label:   'Accept/decline salon',
     desc:    'Multiple judges score independently and the scores are totalled per image.',
     bestFor: 'Best for larger salons with an invited panel.',
   },
@@ -772,8 +772,8 @@ function Step3({ config, onChange, clubSlug }: {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 const PRESET_LABEL: Record<JudgingPreset, string> = {
-  'simple-scored': 'Simple scored',
-  'salon':         'Salon style',
+  'simple-scored': 'Ranked scoring',
+  'salon':         'Accept/decline salon',
   'awards-only':   'Awards only',
   'member-vote':   'Member vote',
   'end-of-year':   'End of year',

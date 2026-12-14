@@ -6,6 +6,10 @@ import {
   Box,
   Button,
   Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   MenuItem,
   Paper,
   Select,
@@ -135,6 +139,7 @@ export default function CompetitionsListClient({
   clubDefaults       = {},
   clubSlug,
   seasonStartMonth   = 1,
+  defaultsReviewed   = true,
 }: {
   competitions:        Competition[]
   templates:           Template[]
@@ -144,6 +149,7 @@ export default function CompetitionsListClient({
   clubDefaults?:       Partial<CompetitionConfig>
   clubSlug:            string
   seasonStartMonth?:   number
+  defaultsReviewed?:   boolean
 }) {
   // ── Club year options ──────────────────────────────────────────────────────
   const currentYearLabel = clubYearLabel(new Date(), seasonStartMonth)
@@ -162,6 +168,8 @@ export default function CompetitionsListClient({
   const [filter,     setFilter]     = useState<Filter>('active')
   const [yearFilter, setYearFilter] = useState<string>(currentYearLabel)
   const [createOpen, setCreateOpen] = useState(false)
+  const [setupPromptOpen, setSetupPromptOpen] = useState(false)
+  const startCreate = () => (defaultsReviewed ? setCreateOpen(true) : setSetupPromptOpen(true))
   const [,           startTransition] = useTransition()
 
 
@@ -235,7 +243,7 @@ export default function CompetitionsListClient({
         {competitions.length > 0 && (
           <Button
             variant="contained"
-            onClick={() => setCreateOpen(true)}
+            onClick={startCreate}
             startIcon={
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
@@ -258,7 +266,7 @@ export default function CompetitionsListClient({
             <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
               Create your first competition to get started.
             </Typography>
-            <Button variant="contained" sx={{ mt: 0.5 }} onClick={() => setCreateOpen(true)}>
+            <Button variant="contained" sx={{ mt: 0.5 }} onClick={startCreate}>
               New competition
             </Button>
           </Paper>
@@ -370,6 +378,22 @@ export default function CompetitionsListClient({
           </Table>
         </Box>
       )}
+
+      <Dialog open={setupPromptOpen} onClose={() => setSetupPromptOpen(false)} maxWidth="xs" fullWidth>
+        <DialogTitle>Set up your competition defaults first</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            Your categories, entry limits, judging style and standings rules are filled into every new
+            competition. Setting them once now saves you from redoing them each month.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button color="secondary" onClick={() => { setSetupPromptOpen(false); setCreateOpen(true) }}>Skip for now</Button>
+          <Button variant="contained" component={Link} href={`/${clubSlug}/admin/competitions/competition-defaults`}>
+            Set up defaults
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <CreateCompetitionWizard
         open={createOpen}
