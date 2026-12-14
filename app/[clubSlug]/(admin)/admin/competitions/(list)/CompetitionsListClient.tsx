@@ -138,6 +138,7 @@ export default function CompetitionsListClient({
   clubCategories     = [],
   clubDefaults       = {},
   defaultAudience,
+  benchmarkBands,
   clubSlug,
   seasonStartMonth   = 1,
   defaultsReviewed   = true,
@@ -149,6 +150,7 @@ export default function CompetitionsListClient({
   clubCategories?:     string[]
   clubDefaults?:       Partial<CompetitionConfig>
   defaultAudience?:    'members-only' | 'members-first' | 'public'
+  benchmarkBands?:     string[]
   clubSlug:            string
   seasonStartMonth?:   number
   defaultsReviewed?:   boolean
@@ -406,6 +408,7 @@ export default function CompetitionsListClient({
         clubCategories={clubCategories}
         clubDefaults={clubDefaults}
         defaultAudience={defaultAudience}
+        benchmarkBands={benchmarkBands}
         clubSlug={clubSlug}
       />
 
