@@ -115,7 +115,7 @@ export type CurrentProfile = {
 export default async function StandingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ season?: string; tab?: string }>
+  searchParams: Promise<{ season?: string; tab?: string; level?: string }>
 }) {
   const clubSlug = await requireClubSlug()
   const clubId   = await requireClubId()
@@ -153,6 +153,17 @@ export default async function StandingsPage({
     eligibility:         (settingsRaw?.poy_eligibility          ?? 'active_members') as PoyConfig['eligibility'],
     eligibilityMinDur:   (settingsRaw?.poy_eligibility_min_dur  ?? '6_months') as PoyConfig['eligibilityMinDur'],
   }
+
+  // Skill levels (only when the club has them on)
+  const { data: levelSettings } = await admin
+    .from('club_settings').select('member_classes_enabled').eq('club_id', clubId).maybeSingle() as { data: { member_classes_enabled: boolean | null } | null }
+  let levels: string[] = []
+  if (levelSettings?.member_classes_enabled) {
+    const { data: classRows } = await admin
+      .from('member_classes').select('name').eq('club_id', clubId).order('sort_order')
+    levels = (classRows ?? []).map(c => c.name)
+  }
+  const activeLevel = params.level && levels.includes(params.level) ? params.level : null
 
   // Season
   const currentYear = currentSeasonStartYear(startMonth)
@@ -245,12 +256,15 @@ export default async function StandingsPage({
     )
     categoryNames = [...new Set((catsRaw ?? []).map(c => c.name))]
 
-    // Submissions + scores for this season's competitions
-    const { data: subsRaw } = await admin
+    // Submissions + scores for this season's competitions. With a skill level chosen, only entries
+    // made at that level count (member_level is frozen on each submission when it is entered).
+    let subsQuery = admin
       .from('submissions')
       .select('id, member_id, competition_id, category_id, scores(score, award_id)')
       .in('competition_id', compIds)
       .eq('status', 'submitted')
+    if (activeLevel) subsQuery = subsQuery.eq('member_level' as never, activeLevel as never)
+    const { data: subsRaw } = await subsQuery
 
     type ScoreRow = { score: number | null; award_id: string | null }
     type SubRow   = { id: string; member_id: string; competition_id: string; category_id: string; scores: ScoreRow[] }
@@ -478,6 +492,8 @@ export default async function StandingsPage({
       currentProfile={currentProfile}
       seasonYear={seasonYear}
       seasonOptions={seasonOptions}
+      levels={levels}
+      activeLevel={activeLevel}
       hasCompetitionsThisSeason={compIds.length > 0}
       poyConfig={poyConfig}
       poyStandings={poyStandings}

@@ -97,6 +97,20 @@ export default async function CompetitionResultsPage({
     .from('competitions').select('number_of_judges').eq('id', id).maybeSingle() as { data: { number_of_judges: number | null } | null }
   const numberOfJudges = Math.max(1, judgeCountRow?.number_of_judges ?? 1)
 
+  // Skill levels (migration 20261214000010): results are ranked within each level.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: levelRow } = await (admin as any)
+    .from('competitions').select('uses_levels').eq('id', id).maybeSingle() as { data: { uses_levels: boolean | null } | null }
+  const usesLevels = !!levelRow?.uses_levels
+  const levelOrder: string[] = []
+  if (usesLevels) {
+    const clubIdForLevels = (comp as unknown as { club_id: string | null }).club_id
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: classRows } = await (admin as any)
+      .from('member_classes').select('name').eq('club_id', clubIdForLevels).order('sort_order') as { data: { name: string }[] | null }
+    levelOrder.push(...(classRows ?? []).map(c => c.name))
+  }
+
   // Two-round judging (migration 20261214000008): finalists rank above everyone else.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: finalistRows } = await (admin as any)
@@ -106,7 +120,7 @@ export default async function CompetitionResultsPage({
   const { data: rawSubs } = await admin
     .from('submissions')
     .select(`
-      id, member_id, category_id,
+      id, member_id, category_id, member_level,
       images(title, storage_path),
       profiles(display_name, first_name, last_name),
       scores(score, rank, award_id, notes),
@@ -166,15 +180,27 @@ export default async function CompetitionResultsPage({
       judgeNotes,
     }
 
-    const catId = sub.category_id
+    const subLevel = usesLevels ? ((sub as unknown as { member_level: string | null }).member_level ?? '') : ''
+    if (usesLevels) {
+      entry.categoryName = `${catName} — ${subLevel || 'No level'}`
+      entry.categoryId   = `${sub.category_id}|${subLevel}`
+      if (subLevel && !levelOrder.includes(subLevel)) levelOrder.push(subLevel)
+    }
+    const catId = usesLevels ? `${sub.category_id}|${subLevel}` : sub.category_id
     if (!byCat.has(catId)) byCat.set(catId, [])
     byCat.get(catId)!.push(entry)
   }
 
-  const categories: CategoryResults[] = sortedCats
-    .filter(cat => byCat.has(cat.id))
+  // Without levels: one group per category. With levels: one group per category and level.
+  const groups: { key: string; categoryId: string; categoryName: string }[] = usesLevels
+    ? sortedCats.flatMap(cat =>
+        [...levelOrder, ''].map(l => ({ key: `${cat.id}|${l}`, categoryId: cat.id, categoryName: `${cat.name} — ${l || 'No level'}` })))
+    : sortedCats.map(cat => ({ key: cat.id, categoryId: cat.id, categoryName: cat.name }))
+
+  const categories: CategoryResults[] = groups
+    .filter(g => byCat.has(g.key))
     .map(cat => {
-      const entries = byCat.get(cat.id)!
+      const entries = byCat.get(cat.key)!
       entries.sort((a, b) => {
         const fa = finalistIds.has(a.submissionId), fb = finalistIds.has(b.submissionId)
         if (fa !== fb) return fa ? -1 : 1
@@ -189,7 +215,7 @@ export default async function CompetitionResultsPage({
           finalistIds.has(entries[i].submissionId) !== finalistIds.has(entries[i - 1].submissionId))) currentRank = i + 1
         entries[i].rank = currentRank
       }
-      return { categoryId: cat.id, categoryName: cat.name, entries }
+      return { categoryId: cat.key, categoryName: cat.categoryName, entries }
     })
 
   const judgeNames = ((comp.judge_tokens as unknown as { judge_name: string }[]) ?? [])
