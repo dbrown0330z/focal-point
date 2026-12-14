@@ -726,6 +726,19 @@ function Step3({ config, onChange, baseline, start }: {
                 onChange={v => onChange({ numberOfJudges: Number(v) })}
                 options={JUDGE_COUNT_OPTIONS} width={150} />
             </Row>
+            <Row label="Judging rounds"
+              desc={config.judgingRounds === 2
+                ? 'Round 1 scores every image. You then pick the finalists, and judges re-score only those in round 2.'
+                : 'Judges score every image once.'}>
+              <Sel value={String(config.judgingRounds)}
+                onChange={v => onChange({ judgingRounds: Number(v) as 1 | 2 })}
+                options={[{ value: '1', label: 'One round' }, { value: '2', label: 'Two rounds (finals)' }]} width={200} />
+            </Row>
+            {config.judgingRounds === 2 && (
+              <Row label="Finalists per category" desc="The top scoring images in each category go through to round 2 (ties all go through).">
+                <Stepper value={config.finalistsPerCategory} min={1} onChange={v => onChange({ finalistsPerCategory: v })} />
+              </Row>
+            )}
             {config.numberOfJudges > 1 && (
               <Row label="How scores combine"
                 desc="With more than one judge, each image's final score is worked out from all judges' scores.">

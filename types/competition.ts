@@ -121,6 +121,9 @@ export interface CompetitionConfig {
   // Step 3 — Judging & scoring
   judgingPreset:                  JudgingPreset
   numberOfJudges:                 number
+  /** 2 = round 1 scores everything, then the top N per category are re-scored as finalists. */
+  judgingRounds:                  1 | 2
+  finalistsPerCategory:           number
   customised:                     boolean
   // Scored
   scoreMin:                       number
@@ -294,6 +297,8 @@ export const defaultConfig: CompetitionConfig = {
   allowWithdrawals:              true,
   judgingPreset:                 'simple-scored',
   numberOfJudges:                1,
+  judgingRounds:                 1,
+  finalistsPerCategory:          3,
   customised:                    false,
   scoreMin:                      1,
   scoreMax:                      10,

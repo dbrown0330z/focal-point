@@ -97,6 +97,12 @@ export default async function CompetitionResultsPage({
     .from('competitions').select('number_of_judges').eq('id', id).maybeSingle() as { data: { number_of_judges: number | null } | null }
   const numberOfJudges = Math.max(1, judgeCountRow?.number_of_judges ?? 1)
 
+  // Two-round judging (migration 20261214000008): finalists rank above everyone else.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: finalistRows } = await (admin as any)
+    .from('submissions').select('id').eq('competition_id', id).eq('is_finalist', true) as { data: { id: string }[] | null }
+  const finalistIds = new Set((finalistRows ?? []).map(r => r.id))
+
   const { data: rawSubs } = await admin
     .from('submissions')
     .select(`
@@ -170,6 +176,8 @@ export default async function CompetitionResultsPage({
     .map(cat => {
       const entries = byCat.get(cat.id)!
       entries.sort((a, b) => {
+        const fa = finalistIds.has(a.submissionId), fb = finalistIds.has(b.submissionId)
+        if (fa !== fb) return fa ? -1 : 1
         if (a.aggregatedScore === null && b.aggregatedScore === null) return 0
         if (a.aggregatedScore === null) return 1
         if (b.aggregatedScore === null) return -1
@@ -177,7 +185,8 @@ export default async function CompetitionResultsPage({
       })
       let currentRank = 1
       for (let i = 0; i < entries.length; i++) {
-        if (i > 0 && entries[i].aggregatedScore !== entries[i - 1].aggregatedScore) currentRank = i + 1
+        if (i > 0 && (entries[i].aggregatedScore !== entries[i - 1].aggregatedScore ||
+          finalistIds.has(entries[i].submissionId) !== finalistIds.has(entries[i - 1].submissionId))) currentRank = i + 1
         entries[i].rank = currentRank
       }
       return { categoryId: cat.id, categoryName: cat.name, entries }

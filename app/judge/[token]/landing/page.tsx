@@ -1,3 +1,4 @@
+import { isFinalsRound } from '@/lib/judging/rounds'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -80,19 +81,23 @@ export default async function JudgeLandingPage({
     .eq('competition_id', judgeToken.competition_id)
 
   // Fetch all submitted entries for this competition
-  const { data: submissions } = await supabase
+  const finalsOnly = await isFinalsRound(supabase, judgeToken.competition_id)
+  let subsQuery = supabase
     .from('submissions')
     .select('id, category_id')
     .eq('competition_id', judgeToken.competition_id)
     .eq('status', 'submitted')
+  if (finalsOnly) subsQuery = (subsQuery as unknown as { eq: (c: string, v: boolean) => typeof subsQuery }).eq('is_finalist', true) // column from migration 20261214000008
+  const { data: submissions } = await subsQuery
 
   // Fetch all scores this judge has given (with award_id)
   const { data: scores } = await supabase
     .from('scores')
-    .select('submission_id, award_id')
+    .select('submission_id, award_id, score')
     .eq('judge_token_id', judgeToken.id)
 
-  const scoredSet = new Set(scores?.map(s => s.submission_id) ?? [])
+  // In the finals round, a row with neither a score nor an award is a round-1 score cleared for re-scoring: not yet scored.
+  const scoredSet = new Set(scores?.filter(s => !finalsOnly || s.score !== null || s.award_id !== null).map(s => s.submission_id) ?? [])
 
   // Fetch awards-pass completions for this judge
   const { data: awardsCompletions } = await supabase

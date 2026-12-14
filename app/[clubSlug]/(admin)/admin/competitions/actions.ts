@@ -6,6 +6,7 @@ import { headers, cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
 import { sendJudgeInvitation, sendMemberCancellationNotification, sendJudgeCancellationNotification } from '@/lib/email/send'
+import { aggregateScores } from '@/lib/judging/aggregate'
 import { ensureSeasonGroupId } from '@/lib/competition-groups'
 import type { Database } from '@/types/database'
 import type { CompetitionConfig, CompetitionSchedule, CompetitionType } from '@/types/competition'
@@ -427,6 +428,16 @@ export async function createCompetitionFromSchedule(args: {
     judge_comments:       config.judgeComments,
     acceptance_threshold: config.judgingPreset === 'salon' ? config.acceptanceThreshold : null,
   }).eq('id', competition.id)
+
+  // Two-round judging — columns added in migration 20261214000008. Separate so a missing migration
+  // can't drop the settings above.
+  if (config.judgingPreset === 'simple-scored' && config.judgingRounds === 2) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (supabase as any).from('competitions').update({
+      judging_rounds:         2,
+      finalists_per_category: config.finalistsPerCategory,
+    }).eq('id', competition.id)
+  }
 
   // Judging dates — columns added in migration 20260417000000.
   // Silently skipped if migration hasn't run yet.
@@ -869,4 +880,63 @@ export async function setCompetitionGroup(competitionId: string, groupId: string
   revalidatePath('/competitions/results')
   revalidatePath('/our-club/members/standings')
   return {}
+}
+
+
+// ─── Two-round judging ────────────────────────────────────────────────────────
+
+/**
+ * Move a two-round competition from round 1 to the finals: the top `finalists_per_category`
+ * images per category (ties included) become finalists, their round-1 scores are kept in
+ * scores.round1_score and cleared for re-scoring, and every judge is re-opened.
+ */
+export async function advanceToFinals(competitionId: string): Promise<{ error?: string; finalists?: number }> {
+  const supabase = createServiceClient()
+  const clubId   = await requireClubId()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const db = supabase as any
+
+  const { data: comp } = await db.from('competitions')
+    .select('id, status, score_aggregation, number_of_judges, judging_rounds, current_round, finalists_per_category')
+    .eq('id', competitionId).eq('club_id', clubId).maybeSingle()
+  if (!comp) return { error: 'Competition not found' }
+  if (comp.judging_rounds !== 2 || comp.current_round !== 1) return { error: 'This competition is not waiting to advance to finals.' }
+  if (!['judging', 'results_pending'].includes(comp.status)) return { error: 'Judging must be under way to pick finalists.' }
+
+  const { data: subs } = await db.from('submissions')
+    .select('id, category_id, scores(id, score)')
+    .eq('competition_id', competitionId).eq('status', 'submitted')
+
+  const byCat = new Map<string, { id: string; total: number }[]>()
+  for (const sub of (subs ?? []) as { id: string; category_id: string; scores: { score: number | null }[] }[]) {
+    const nums = sub.scores.filter(s => s.score !== null).map(s => s.score as number)
+    if (nums.length === 0) continue
+    const total = aggregateScores(nums, comp.score_aggregation ?? 'sum', Math.max(1, comp.number_of_judges ?? 1))
+    byCat.set(sub.category_id, [...(byCat.get(sub.category_id) ?? []), { id: sub.id, total }])
+  }
+
+  const finalistIds: string[] = []
+  for (const rows of byCat.values()) {
+    rows.sort((a, b) => b.total - a.total)
+    const cutoff = rows[Math.min(comp.finalists_per_category, rows.length) - 1]?.total
+    for (const r of rows) if (cutoff !== undefined && r.total >= cutoff) finalistIds.push(r.id)
+  }
+  if (finalistIds.length === 0) return { error: 'No scores yet, so there are no finalists to pick.' }
+
+  const { data: judges } = await db.from('judge_tokens').select('id').eq('competition_id', competitionId)
+  await db.from('submissions').update({ is_finalist: false }).eq('competition_id', competitionId)
+  await db.from('submissions').update({ is_finalist: true }).in('id', finalistIds)
+
+  // Keep round-1 scores, then clear the live score so judges re-score the finalists.
+  const { data: finalistScores } = await db.from('scores').select('id, score').in('submission_id', finalistIds)
+  for (const sc of (finalistScores ?? []) as { id: string; score: number | null }[]) {
+    await db.from('scores').update({ round1_score: sc.score, score: null, rank: null }).eq('id', sc.id)
+  }
+
+  await db.from('judge_tokens').update({ submitted_at: null }).in('id', (judges ?? []).map((j: { id: string }) => j.id))
+  await db.from('competitions').update({ current_round: 2, status: 'judging' }).eq('id', competitionId)
+
+  revalidatePath(`/admin/competitions/${competitionId}`)
+  revalidatePath('/admin/competitions')
+  return { finalists: finalistIds.length }
 }
