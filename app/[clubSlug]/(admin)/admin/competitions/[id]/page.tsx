@@ -252,6 +252,16 @@ export default async function CompetitionDetailPage({
 
       </div>
 
+      {/* Results export — once judging has started */}
+      {['judging', 'judging_on_hold', 'results_pending', 'results_published', 'closed'].includes(competition.status) && (
+        <a
+          href={`/${clubSlug}/admin/competitions/${id}/export`}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border-default bg-surface-1 px-4 py-2 text-sm font-medium text-content-primary hover:bg-surface-2 transition-colors"
+        >
+          Download results (CSV)
+        </a>
+      )}
+
       {/* Results link — only when results are published */}
       {(competition.status === 'results_published' || competition.status === 'closed') && (
         <Link
