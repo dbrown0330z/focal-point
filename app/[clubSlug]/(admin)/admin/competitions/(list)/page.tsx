@@ -177,6 +177,9 @@ export default async function AdminCompetitionsPage() {
       return bDate.localeCompare(aDate)
     })
 
+  const { data: levelRow } = await (supabase as any)
+    .from('club_settings').select('member_classes_enabled').eq('club_id', clubId).maybeSingle() as { data: { member_classes_enabled: boolean | null } | null }
+
   return (
     <CompetitionsListClient
       competitions={enrichedCompetitions}
@@ -189,6 +192,7 @@ export default async function AdminCompetitionsPage() {
       benchmarkBands={benchmarkBands}
       defaultsReviewed={!!competitionDefaults || (categoryRows?.length ?? 0) > 0}
       clubSlug={clubSlug}
+      levelsEnabled={levelRow?.member_classes_enabled ?? false}
       seasonStartMonth={clubSettings?.season_start_month ?? 1}
     />
   )
