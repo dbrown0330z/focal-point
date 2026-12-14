@@ -89,7 +89,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
         {children}
       </Box>
       {hint && (
-        <FormHelperText sx={{ flex: 1, mx: 0, lineHeight: 1.5, color: 'text.disabled', maxWidth: 380 }}>
+        <FormHelperText sx={{ flex: 1, mx: 0, lineHeight: 1.5, color: 'text.secondary', maxWidth: 380 }}>
           {hint}
         </FormHelperText>
       )}
@@ -105,7 +105,7 @@ function RowField({ label, hint, children }: { label: string; hint?: string; chi
         {children}
       </Box>
       {hint && (
-        <FormHelperText sx={{ flex: 1, mx: 0, lineHeight: 1.5, color: 'text.disabled', maxWidth: 380 }}>
+        <FormHelperText sx={{ flex: 1, mx: 0, lineHeight: 1.5, color: 'text.secondary', maxWidth: 380 }}>
           {hint}
         </FormHelperText>
       )}
@@ -128,7 +128,7 @@ function TierRow({ tier, onUpdate, onDelete, disabled }: {
 
   return (
     <Box ref={setNodeRef} style={style} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, maxWidth: 480, py: 0.5 }}>
-      <Box {...attributes} {...listeners} sx={{ color: 'text.disabled', cursor: isDragging ? 'grabbing' : 'grab', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+      <Box {...attributes} {...listeners} sx={{ color: 'text.secondary', cursor: isDragging ? 'grabbing' : 'grab', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
           <path d="M7 2a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0zM7 18a2 2 0 11-4 0 2 2 0 014 0zM17 2a2 2 0 11-4 0 2 2 0 014 0zM17 10a2 2 0 11-4 0 2 2 0 014 0zM17 18a2 2 0 11-4 0 2 2 0 014 0z"/>
         </svg>
@@ -175,7 +175,7 @@ function BandRow({ band, onUpdate, onDelete, disabled, scoreMaxError }: {
 
   return (
     <Box ref={setNodeRef} style={style} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, maxWidth: 560, py: 0.5 }}>
-      <Box {...attributes} {...listeners} sx={{ color: 'text.disabled', cursor: isDragging ? 'grabbing' : 'grab', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+      <Box {...attributes} {...listeners} sx={{ color: 'text.secondary', cursor: isDragging ? 'grabbing' : 'grab', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
           <path d="M7 2a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0zM7 18a2 2 0 11-4 0 2 2 0 014 0zM17 2a2 2 0 11-4 0 2 2 0 014 0zM17 10a2 2 0 11-4 0 2 2 0 014 0zM17 18a2 2 0 11-4 0 2 2 0 014 0z"/>
         </svg>
@@ -225,7 +225,7 @@ function BandRow({ band, onUpdate, onDelete, disabled, scoreMaxError }: {
 function LockedBandRow() {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, maxWidth: 560, py: 0.5 }}>
-      <Box sx={{ color: 'text.disabled', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+      <Box sx={{ color: 'text.secondary', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
         <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 20 20" fill="currentColor">
           <path fillRule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clipRule="evenodd" />
         </svg>
@@ -438,7 +438,12 @@ export default function RecognitionClient({
 
   const bandsAreStarterValues = JSON.stringify(bands.map(b => b.minScore)) ===
     JSON.stringify(DEFAULT_BANDS.map(b => b.minScore))
-  const bandsLookMisaligned = scoreMax !== undefined && (hasBandScoreError || (bandsAreStarterValues && scoreMax !== 10))
+  const hasBandBelowMin = scoreMin !== undefined && bands.some(
+    b => b.minScore !== '' && Number(b.minScore) < scoreMin
+  )
+  const bandsLookMisaligned = scoreMax !== undefined && (
+    hasBandScoreError || hasBandBelowMin || (bandsAreStarterValues && (scoreMax !== 10 || scoreMin !== 1))
+  )
 
   handleSaveRef.current = handleSave
   useEffect(() => { registerSave(() => { if (!hasBandScoreError) handleSaveRef.current() }) }, [registerSave, hasBandScoreError])
@@ -536,7 +541,7 @@ export default function RecognitionClient({
 
       {/* ── 1. Awards ─────────────────────────────────────────────────────── */}
       <SectionHeader title="Awards" />
-      <Typography sx={{ fontSize: 13, color: 'text.disabled', lineHeight: 1.6, mb: 1.5, maxWidth: 700 }}>
+      <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.6, mb: 1.5, maxWidth: 700 }}>
         <strong>Manually assigned</strong> by judges during or after a competition. Define the award types available.
       </Typography>
       <Paper variant="outlined" sx={{ mb: 6, px: 3, py: '20px' }}>
@@ -588,19 +593,29 @@ export default function RecognitionClient({
       </Box>
       <Box sx={{
         p: 2, mb: 1.5, borderRadius: 1.5,
-        border: t => `1px solid ${t.palette.mode === 'dark' ? 'rgba(0,151,167,0.35)' : '#9DD9C5'}`,
-        bgcolor: t => t.palette.mode === 'dark' ? 'rgba(0,151,167,0.10)' : '#F0FAF7',
+        border: '1px solid #9DD9C5',
+        bgcolor: '#F0FAF7',
       }}>
-        <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: t => t.palette.mode === 'dark' ? '#4ECDE6' : '#0A5742' }}>
-          These settings only apply to competitions where <strong>Benchmark classification</strong> is switched on in the New Competition wizard (Recognition step). Setting bands up here does nothing for a competition until you enable it there.
+        <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: '#0A5742' }}>
+          Must be enabled during competition creation (Recognition step) for images to be included in benchmark classification.
         </Typography>
       </Box>
         <Paper variant="outlined" sx={{ mb: 6, px: 3, py: '20px' }}>
 
           {scoreMin !== undefined && scoreMax !== undefined && (
-            <Alert severity={bandsLookMisaligned ? 'warning' : 'info'} sx={{ mb: 2, maxWidth: 560 }}>
+            <Alert
+              severity={bandsLookMisaligned ? 'warning' : 'info'}
+              sx={bandsLookMisaligned
+                ? { mb: 2, maxWidth: 560, bgcolor: 'warning.light', color: 'warning.contrastText', border: '1px solid', borderColor: 'warning.main', '& .MuiAlert-icon': { color: 'warning.main' } }
+                : { mb: 2, maxWidth: 560 }}
+            >
               {bandsLookMisaligned
-                ? `Score range is now ${scoreMin} to ${scoreMax}; update your bands. ${bandsAreStarterValues ? 'These are still the starter values, which were set for a 1 to 10 range.' : 'One or more band minimums are outside that range.'}`
+                ? <>
+                    <strong>Your band definitions don&apos;t match the new score range ({scoreMin} to {scoreMax}).</strong>{' '}
+                    {bandsAreStarterValues
+                      ? 'These are still the starter values, which were set for a 1 to 10 range. Update the minimum scores below to fit.'
+                      : 'One or more band minimums are outside that range. Update them below.'}
+                  </>
                 : `Your competition score range is ${scoreMin} to ${scoreMax}. Band minimums should fall within it.`}
             </Alert>
           )}
@@ -608,7 +623,7 @@ export default function RecognitionClient({
           <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary', mb: 0.75 }}>
             Band definitions
           </Typography>
-          <Typography sx={{ fontSize: 13, color: 'text.disabled', lineHeight: 1.6, mb: 1.5, maxWidth: 560 }}>
+          <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.6, mb: 1.5, maxWidth: 560 }}>
             Define the score thresholds that determine how an image is classified. Any image that doesn&apos;t meet a higher band is automatically classified as Accepted.
           </Typography>
 
@@ -677,7 +692,7 @@ export default function RecognitionClient({
           <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary', mb: 0.75 }}>
             Advancement criteria
           </Typography>
-          <Typography sx={{ fontSize: 13, color: 'text.disabled', lineHeight: 1.6, mb: 2, maxWidth: 560 }}>
+          <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.6, mb: 2, maxWidth: 560 }}>
             Set the number of qualifying results a member needs to move up to the next skill level. For example, achieving Highly Commended three times moves a member from Intermediate to Advanced. Progress is tracked automatically across all competitions in the season.
           </Typography>
 
@@ -716,7 +731,7 @@ export default function RecognitionClient({
                         labelPlacement="start"
                         sx={{ m: 0, gap: 1 }}
                       />
-                      <FormHelperText sx={{ mx: 0, mt: 0.5, fontSize: 11, lineHeight: 1.5, color: 'text.disabled', maxWidth: 220, textAlign: 'right' }}>
+                      <FormHelperText sx={{ mx: 0, mt: 0.5, fontSize: 11, lineHeight: 1.5, color: 'text.secondary', maxWidth: 220, textAlign: 'right' }}>
                         When on, images from higher bands count toward this rank.
                       </FormHelperText>
                     </Box>
@@ -734,11 +749,11 @@ export default function RecognitionClient({
       </Box>
       <Box sx={{
         p: 2, mb: 1.5, borderRadius: 1.5,
-        border: t => `1px solid ${t.palette.mode === 'dark' ? 'rgba(0,151,167,0.35)' : '#9DD9C5'}`,
-        bgcolor: t => t.palette.mode === 'dark' ? 'rgba(0,151,167,0.10)' : '#F0FAF7',
+        border: '1px solid #9DD9C5',
+        bgcolor: '#F0FAF7',
       }}>
-        <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: t => t.palette.mode === 'dark' ? '#4ECDE6' : '#0A5742' }}>
-          These settings only apply to competitions where <strong>Photographer of the Year</strong> is switched on in the New Competition wizard (Recognition step). Images from competitions without it do not count toward standings.
+        <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: '#0A5742' }}>
+          Must be enabled during competition creation (Recognition step) for images to be included in these yearly standings.
         </Typography>
       </Box>
         <Paper variant="outlined" sx={{ mb: 6, px: 3, py: '20px' }}>

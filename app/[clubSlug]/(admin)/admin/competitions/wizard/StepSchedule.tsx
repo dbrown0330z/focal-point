@@ -310,7 +310,7 @@ function JudgeSlot({
               }
             }}
             renderValue={val => {
-              if (!val) return <Typography sx={{ fontSize: 14, color: 'text.disabled', fontFamily: 'inherit' }}>Select a judge…</Typography>
+              if (!val) return <Typography sx={{ fontSize: 14, color: 'text.secondary', fontFamily: 'inherit' }}>Select a judge…</Typography>
               const m = members.find(m => m.id === val)
               return <Typography sx={{ fontSize: 14, fontFamily: 'inherit' }}>{m?.name ?? val}</Typography>
             }}
@@ -679,7 +679,7 @@ export function StepSchedule({ schedule, onChange, errors, members, meetingLocat
                     }}
                     sx={{ fontFamily: 'inherit' }}
                     renderValue={(val) => {
-                      if (!val) return <Typography sx={{ fontSize: 14, color: 'text.disabled', fontFamily: 'inherit' }}>Select a venue…</Typography>
+                      if (!val) return <Typography sx={{ fontSize: 14, color: 'text.secondary', fontFamily: 'inherit' }}>Select a venue…</Typography>
                       return <Typography sx={{ fontSize: 14, fontFamily: 'inherit' }}>{val}</Typography>
                     }}
                   >

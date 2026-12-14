@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useTransition, createContext, useContext } from 'react'
+import { useState, useTransition, useEffect, useRef, createContext, useContext } from 'react'
 import { useRouter } from 'next/navigation'
 import { Collapse, Dialog, Switch } from '@mui/material'
 import { createCompetitionFromSchedule } from '../actions'
@@ -16,46 +16,6 @@ import {
 type Template = { id: string; name: string; config: CompetitionConfig }
 
 // ─── Color palettes ───────────────────────────────────────────────────────────
-
-const C_DARK = {
-  surface:            '#16202F',
-  sunken:             '#111B28',
-  inputBg:            '#101A27',
-  accent:             '#3F7FC4',
-  accentBorder:       '#4D8FD6',
-  accentChipBg:       '#24405E',
-  accentChipBorder:   'rgba(122,175,235,.35)',
-  stepCurrent:        '#5B9BD5',
-  stepDone:           '#2F6394',
-  stepPending:        'rgba(255,255,255,.09)',
-  link:               '#6AA9E9',
-  linkHover:          '#8FC2F5',
-  textPrimary:        '#F1F5FA',
-  textBody:           '#E6EDF6',
-  textOnChip:         '#DBE6F2',
-  textSecondary:      '#A9BACD',
-  textMuted:          '#8B9CB0',
-  textLabel:          '#7D90A6',
-  textFaint:          '#63748A',
-  textEyebrow:        '#6B7D92',
-  custom:             '#D8B23C',
-  customBorder:       'rgba(216,178,60,.35)',
-  rule:               'rgba(255,255,255,.07)',
-  ruleSoft:           'rgba(255,255,255,.055)',
-  bandChipBg:         '#111B28',
-  dimLabel:           '#8394A8',
-  dimDesc:            '#6B7C90',
-  inputBorder:        'rgba(255,255,255,.1)',
-  inputBorderAccent:  'rgba(122,175,235,.45)',
-  border:             'rgba(255,255,255,.14)',
-  borderSubtle:       'rgba(255,255,255,.09)',
-  indentBorder:       'rgba(122,175,235,.3)',
-  changeHighlight:    '#F4D98A',
-  stepDoneBorder:     'rgba(122,175,235,.3)',
-  stepCurrentGlow:    '0 0 0 4px rgba(91,155,213,.18)',
-  catBtnUnselBorder:  'rgba(255,255,255,.1)',
-  error:              '#D32F2F',
-}
 
 const C_LIGHT = {
   surface:            '#FFFFFF',
@@ -74,18 +34,18 @@ const C_LIGHT = {
   textBody:           '#26374C',
   textOnChip:         '#131F2E',
   textSecondary:      '#5A6C82',
-  textMuted:          '#7E8EA3',
-  textLabel:          '#7E8EA3',
-  textFaint:          '#B0BACA',
-  textEyebrow:        '#5A6C82',
+  textMuted:          '#52647A',
+  textLabel:          '#52647A',
+  textFaint:          '#5A6C82',
+  textEyebrow:        '#52647A',
   custom:             '#7B6B38',
   customBorder:       'rgba(123,107,56,0.35)',
   rule:               '#D8DDE7',
   ruleSoft:           '#EDF0F5',
   bandChipBg:         '#F7F8FA',
-  dimLabel:           '#B0BACA',
-  dimDesc:            '#D8DDE7',
-  inputBorder:        '#B0BACA',
+  dimLabel:           '#52647A',
+  dimDesc:            '#5A6C82',
+  inputBorder:        '#8A98AB',
   inputBorderAccent:  'rgba(30,77,140,.35)',
   border:             'rgba(0,0,0,.14)',
   borderSubtle:       'rgba(0,0,0,.08)',
@@ -97,7 +57,7 @@ const C_LIGHT = {
   error:              '#D32F2F',
 }
 
-type CType = typeof C_DARK
+type CType = typeof C_LIGHT
 const ThemeCtx = createContext<CType>(C_LIGHT)
 
 function differs(a: unknown, b: unknown): boolean {
@@ -325,11 +285,10 @@ function OptionCard({ selected, onClick, title, desc, unavailable, badge }: {
       disabled={unavailable}
       style={{
         textAlign: 'left', width: '100%', borderRadius: 10, padding: '14px 16px',
-        background: selected ? c.accentChipBg : c.sunken,
+        background: unavailable ? c.inputBg : selected ? c.accentChipBg : c.sunken,
         border: `1.5px solid ${selected ? c.stepCurrent : c.stepPending}`,
         boxShadow: selected ? `0 0 0 1px ${c.accentChipBorder}` : 'none',
-        opacity: unavailable ? 0.55 : 1,
-        cursor: unavailable ? 'default' : 'pointer',
+                cursor: unavailable ? 'default' : 'pointer',
         transition: 'border-color .12s',
         fontFamily: 'inherit',
       }}
@@ -1492,9 +1451,12 @@ export default function CreateCompetitionWizard({
   const router = useRouter()
   const [saving, startSaving] = useTransition()
   const C = C_LIGHT
+  const scrollRef = useRef<HTMLDivElement>(null)
 
   // ── Step ──
   const [step, setStep] = useState(1)
+  // Each step starts at the top (the scroll position otherwise carries over from the previous step)
+  useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }) }, [step, open])
   const [completedSteps, setCompletedSteps] = useState<number[]>([])
 
   // ── Step 1: Basics ──
@@ -1764,7 +1726,7 @@ export default function CreateCompetitionWizard({
         </div>
 
         {/* Scrollable content */}
-        <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+        <div ref={scrollRef} style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
           {step === 1 && (
             <Step1
               name={name} onName={v => { setName(v); if (v.trim()) setNameError('') }}

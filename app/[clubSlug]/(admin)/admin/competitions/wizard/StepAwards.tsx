@@ -61,10 +61,10 @@ function InfoBanner({ preset }: { preset: JudgingPreset }) {
   return (
     <Box sx={{
       p: 2.5, borderRadius: 2,
-      border: t => `1px solid ${t.palette.mode === 'dark' ? 'rgba(0,151,167,0.35)' : '#9DD9C5'}`,
-      bgcolor: t => t.palette.mode === 'dark' ? 'rgba(0,151,167,0.10)' : '#F0FAF7',
+      border: '1px solid #9DD9C5',
+      bgcolor: '#F0FAF7',
     }}>
-      <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: t => t.palette.mode === 'dark' ? '#4ECDE6' : '#0A5742' }}>
+      <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: '#0A5742' }}>
         {BANNER_TEXT[preset]}
       </Typography>
     </Box>
@@ -87,8 +87,8 @@ function ToggleRow({ label, isOn, onChange, tag, offDescription }: {
       px: highlighted ? 2 : 0,
       py: highlighted ? 1.5 : 0,
       borderRadius: highlighted ? 1.5 : 0,
-      bgcolor: highlighted ? (t => t.palette.mode === 'dark' ? 'rgba(0,151,167,0.10)' : '#F0FAF7') : 'transparent',
-      border: highlighted ? (t => `1px solid ${t.palette.mode === 'dark' ? 'rgba(0,151,167,0.35)' : '#9DD9C5'}`) : 'none',
+      bgcolor: highlighted ? '#F0FAF7' : 'transparent',
+      border: highlighted ? `1px solid #9DD9C5` : 'none',
       transition: 'background-color 0.2s, border-color 0.2s',
     }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
@@ -97,7 +97,7 @@ function ToggleRow({ label, isOn, onChange, tag, offDescription }: {
             {label}
           </Typography>
           {showTag && (
-            <Typography sx={{ fontSize: 12, color: highlighted ? (t => t.palette.mode === 'dark' ? '#4ECDE6' : '#0A5742') : 'text.secondary', whiteSpace: 'nowrap' }}>
+            <Typography sx={{ fontSize: 12, color: highlighted ? '#0A5742' : 'text.secondary', whiteSpace: 'nowrap' }}>
               · {tag}
             </Typography>
           )}
@@ -311,17 +311,17 @@ function AwardsSection({
 
       {/* Inline confirmation when toggling off with one-offs present */}
       {confirmOff && (
-        <Box sx={{ mt: 1.5, p: 1.75, borderRadius: 1.5, bgcolor: 'warning.light', border: '1px solid', borderColor: t => t.palette.mode === 'dark' ? 'rgba(212,168,0,0.35)' : 'rgba(166,124,0,0.25)' }}>
+        <Box sx={{ mt: 1.5, p: 1.75, borderRadius: 1.5, bgcolor: 'warning.light', border: '1px solid', borderColor: 'rgba(166,124,0,0.25)' }}>
           <Typography sx={{ fontSize: 12, color: 'warning.contrastText', lineHeight: 1.6, mb: 1.25 }}>
             Remove awards from this competition? Any one-off awards you've added will be lost.
           </Typography>
           <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
             <Button size="small" variant="outlined" onClick={executeOff}
-              sx={{ fontSize: 12, borderColor: 'warning.main', color: 'warning.contrastText', '&:hover': { bgcolor: t => t.palette.mode === 'dark' ? 'rgba(212,168,0,0.10)' : 'rgba(166,124,0,0.06)', borderColor: 'warning.main' } }}>
+              sx={{ fontSize: 12, borderColor: 'warning.main', color: 'warning.contrastText', '&:hover': { bgcolor: 'rgba(166,124,0,0.06)', borderColor: 'warning.main' } }}>
               Remove awards
             </Button>
             <Button size="small" onClick={() => setConfirmOff(false)}
-              sx={{ fontSize: 12, color: 'warning.contrastText', p: 0, minWidth: 0, opacity: 0.7 }}>
+              sx={{ fontSize: 12, color: 'warning.contrastText', p: 0, minWidth: 0, }}>
               Cancel
             </Button>
           </Box>
@@ -666,7 +666,7 @@ function WarningCard({ message, onConfigure, onRefresh }: {
   onRefresh:   () => void
 }) {
   return (
-    <Box sx={{ p: 2, bgcolor: 'warning.light', border: '1px solid', borderColor: t => t.palette.mode === 'dark' ? 'rgba(212,168,0,0.35)' : 'rgba(166,124,0,0.25)', borderRadius: 1.5 }}>
+    <Box sx={{ p: 2, bgcolor: 'warning.light', border: '1px solid', borderColor: 'rgba(166,124,0,0.25)', borderRadius: 1.5 }}>
       <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', mb: 1.5 }}>
         <Box sx={{ flexShrink: 0, mt: '2px', color: 'warning.main' }}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -683,12 +683,12 @@ function WarningCard({ message, onConfigure, onRefresh }: {
             fontSize: 12,
             borderColor: 'warning.main',
             color: 'warning.contrastText',
-            '&:hover': { bgcolor: t => t.palette.mode === 'dark' ? 'rgba(212,168,0,0.10)' : 'rgba(166,124,0,0.06)', borderColor: 'warning.main' },
+            '&:hover': { bgcolor: 'rgba(166,124,0,0.06)', borderColor: 'warning.main' },
           }}>
           Configure in Club Defaults ↗
         </Button>
         <Button size="small" onClick={onRefresh}
-          sx={{ fontSize: 12, color: 'warning.contrastText', p: 0, minWidth: 0, fontWeight: 400, opacity: 0.7, '&:hover': { opacity: 1, bgcolor: 'transparent' } }}>
+          sx={{ fontSize: 12, color: 'warning.contrastText', p: 0, minWidth: 0, fontWeight: 400, '&:hover': { opacity: 1, bgcolor: 'transparent' } }}>
           Refresh ↻
         </Button>
       </Box>

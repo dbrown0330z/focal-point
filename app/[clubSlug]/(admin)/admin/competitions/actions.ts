@@ -398,6 +398,8 @@ export async function createCompetitionFromSchedule(args: {
       anonymise_members: config.blindHideName,
       anonymise_exif:    config.blindHideMetadata,
       require_feedback:  config.judgeComments === 'required',
+      blind_judging:     config.blindHideName,
+      score_aggregation: config.scoreAggregation === 'drop-high-low' ? 'drop_extremes' : config.scoreAggregation,
       preset:            config.judgingPreset,
       awards_enabled:    config.awardsEnabled,
       award_types:       (config.awardsEnabled ? config.awardTiers : []) as unknown as import('@/types/database').Json,
@@ -406,6 +408,14 @@ export async function createCompetitionFromSchedule(args: {
     .single()
 
   if (error || !competition) throw new Error(error?.message ?? 'Failed to create competition')
+
+  // Judging panel + salon acceptance — columns added in migration 20261214000002.
+  // Silently skipped if migration hasn't run yet.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  await (supabase as any).from('competitions').update({
+    number_of_judges:     config.numberOfJudges,
+    acceptance_threshold: config.judgingPreset === 'salon' ? config.acceptanceThreshold : null,
+  }).eq('id', competition.id)
 
   // Judging dates — columns added in migration 20260417000000.
   // Silently skipped if migration hasn't run yet.

@@ -17,6 +17,7 @@ import { ScheduleSection }   from './ScheduleSection'
 import { InlineTitle }       from './InlineTitle'
 import { JudgeSection }      from './JudgeSection'
 import { headers } from 'next/headers'
+import { displayStatus } from '@/lib/competition-status'
 
 function contextDate(
   status: string,
@@ -52,6 +53,7 @@ function toTitleCase(s: string) {
 
 const statusStyles: Record<string, string> = {
   draft:             'bg-surface-1 text-content-secondary',
+  scheduled:         'bg-surface-1 text-content-secondary',
   open:              'bg-status-success-bg text-status-success-text',
   judging:           'bg-status-warning-bg text-status-warning-text',
   judging_on_hold:   'bg-status-error-bg text-status-error-text',
@@ -215,8 +217,8 @@ export default async function CompetitionDetailPage({
         <div className="flex flex-col gap-2 min-w-0 flex-1">
           <InlineTitle id={id} title={competition.title} editable={nameEditable} />
           <div className="flex items-center gap-2 flex-wrap">
-            <span className={`rounded-full px-3 py-1 text-sm font-semibold ${statusStyles[competition.status] ?? 'bg-surface-1 text-content-secondary'}`}>
-              {toTitleCase(competition.status)}
+            <span className={`rounded-full px-3 py-1 text-sm font-semibold ${statusStyles[displayStatus(competition.status, competition.opens_at ?? null)] ?? 'bg-surface-1 text-content-secondary'}`}>
+              {toTitleCase(displayStatus(competition.status, competition.opens_at ?? null))}
             </span>
             {comp.archived_at && (
               <span className="rounded-full bg-surface-1 px-2.5 py-0.5 text-xs font-medium text-content-tertiary">

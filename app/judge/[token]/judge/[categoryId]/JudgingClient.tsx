@@ -29,7 +29,11 @@ import {
   rectSortingStrategy,
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { saveScore, saveRank, saveFlag, applyBucketScores, resetAllJudgeScores, notifyAdminsDQ } from './actions'
+import {
+  saveScore as saveScoreAction, saveRank as saveRankAction, saveFlag as saveFlagAction,
+  applyBucketScores as applyBucketScoresAction, resetAllJudgeScores as resetAllJudgeScoresAction,
+  notifyAdminsDQ as notifyAdminsDQAction,
+} from './actions'
 import type { SubmissionForJudge } from './page'
 import { useTheme } from '@/components/layout/ThemeProvider'
 import JudgeGuideModal from '../../landing/JudgeGuideModal'
@@ -461,6 +465,7 @@ export default function JudgingClient({
   prevCategoryId, nextCategoryId, allCategories,
   scoreMin, scoreMax, allowHalfPoints, requireFeedback,
   showMemberName, showExif, isSubmitted,
+  preset, acceptanceThreshold = null, preview = false, initialView = 'triage',
 }: {
   token:             string
   categoryId:        string
@@ -477,8 +482,22 @@ export default function JudgingClient({
   showMemberName:  boolean
   showExif:        boolean
   isSubmitted:     boolean
+  /** Judging preset; 'salon' shows an Accept / Decline marker against the acceptance score. */
+  preset?:              string
+  acceptanceThreshold?: number | null
+  /** Admin preview: every server write becomes a no-op. */
+  preview?:        boolean
+  initialView?:    View
 }) {
   const router = useRouter()
+  const noop = (async () => ({})) as unknown
+  const saveScore          = (preview ? noop : saveScoreAction)          as typeof saveScoreAction
+  const saveRank           = (preview ? noop : saveRankAction)           as typeof saveRankAction
+  const saveFlag           = (preview ? noop : saveFlagAction)           as typeof saveFlagAction
+  const applyBucketScores  = (preview ? noop : applyBucketScoresAction)  as typeof applyBucketScoresAction
+  const resetAllJudgeScores = (preview ? noop : resetAllJudgeScoresAction) as typeof resetAllJudgeScoresAction
+  const notifyAdminsDQ     = (preview ? noop : notifyAdminsDQAction)     as typeof notifyAdminsDQAction
+  const acceptAt = preset === 'salon' && acceptanceThreshold != null ? acceptanceThreshold : null
   const { theme } = useTheme()
 
   // Panel background reflects dark/light mode; use explicit hex since var()
@@ -491,7 +510,7 @@ export default function JudgingClient({
   const flagBg     = theme === 'dark' ? 'rgba(167,139,250,0.14)' : FLAG_BG
 
   // ── State ───────────────────────────────────────────────────────────────────
-  const [view, setView]               = useState<View>('triage')
+  const [view, setView]               = useState<View>(initialView)
   const [filterMode, setFilterMode]   = useState<FilterMode>('all')
   const [currentIdx, setCurrentIdx]   = useState(0)
   const [activeId, setActiveId]       = useState<string | null>(null)
@@ -1759,6 +1778,7 @@ export default function JudgingClient({
                             allowHalfPoints={allowHalfPoints}
                             requireFeedback={requireFeedback}
                             showNumberButtons={showNumberButtons}
+                            acceptAt={acceptAt}
                             uploadUrl={uploadMap[currentSub.id] ?? null}
                             uploading={uploading === currentSub.id}
                             onUpload={file => handleJudgeUpload(currentSub.id, file)}
@@ -2551,8 +2571,9 @@ function FeedbackField({
 function ScorePanel({
   submissionId, localScore, assignedBucket, onScoreChange, onNotesChange, onFlagChange,
   scoreMin, scoreMax, allowHalfPoints, requireFeedback, showNumberButtons,
-  uploadUrl, uploading, onUpload, onRemoveUpload,
+  acceptAt, uploadUrl, uploading, onUpload, onRemoveUpload,
 }: {
+  acceptAt:          number | null
   submissionId:      string
   localScore:        LocalScore
   assignedBucket:    ThemedBucket | null
@@ -2592,6 +2613,15 @@ function ScorePanel({
                 background: assignedBucket.bg, borderRadius: 4, padding: '2px 7px',
               }}>
                 {assignedBucket.label}
+              </span>
+            )}
+            {acceptAt !== null && score !== null && (
+              <span style={{
+                fontSize: 11, fontWeight: 700, borderRadius: 4, padding: '2px 7px',
+                color:      score >= acceptAt ? 'var(--status-success-text)' : 'var(--status-error-text)',
+                background: score >= acceptAt ? 'var(--status-success-bg)'   : 'var(--status-error-bg)',
+              }}>
+                {score >= acceptAt ? 'Accept' : 'Decline'}
               </span>
             )}
             {localScore?.saving && <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>saving…</span>}

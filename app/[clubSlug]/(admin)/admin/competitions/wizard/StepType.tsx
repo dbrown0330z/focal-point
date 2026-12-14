@@ -90,7 +90,6 @@ export function StepType({ value, onChange, onNext }: Props) {
             fontFamily: 'inherit',
             bgcolor: '#F7F8FA',
             borderColor: 'divider',
-            opacity: 0.55,
           }}
         >
           <Box sx={{
@@ -103,7 +102,7 @@ export function StepType({ value, onChange, onNext }: Props) {
             justifyContent: 'center',
             mb: 2,
           }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7E8EA3" strokeWidth="1.75">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#5A6C82" strokeWidth="1.75">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 16M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </svg>
           </Box>
@@ -113,7 +112,7 @@ export function StepType({ value, onChange, onNext }: Props) {
           <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.6 }}>
             Members bring physical prints to a meeting. Results are recorded on the night.
           </Typography>
-          <Typography sx={{ fontSize: 11, fontWeight: 500, color: 'text.disabled', mt: 1.5 }}>
+          <Typography sx={{ fontSize: 11, fontWeight: 500, color: 'text.secondary', mt: 1.5 }}>
             Coming soon
           </Typography>
         </Box>
