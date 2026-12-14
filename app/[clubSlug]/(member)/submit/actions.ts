@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
+import { getClubContext } from '@/lib/club-context'
+import { checkImageReuse } from '@/lib/submissions/image-reuse'
 import type { Json } from '@/types/database'
 
 export type SubmitInput = {
@@ -104,6 +106,9 @@ export async function finalizeSubmission(input: SubmitInput): Promise<SubmitResu
     imageId = newImage.id
   } else {
     if (!input.libraryImageId) return { ok: false, error: 'No image selected.' }
+    const ctx = await getClubContext()
+    const reuseError = await checkImageReuse(admin, input.libraryImageId, input.competitionId, ctx?.clubId ?? null)
+    if (reuseError) return { ok: false, error: reuseError }
     // Update title if changed on an existing library image
     await supabase
       .from('images')

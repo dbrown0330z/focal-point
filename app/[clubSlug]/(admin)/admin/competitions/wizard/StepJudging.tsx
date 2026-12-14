@@ -106,7 +106,7 @@ export function StepJudging({ config, onChange, showPresetChangeWarning }: Props
   const judgeCountValue = isCustomCount ? 'custom' : String(config.numberOfJudges)
   const selectedPreset  = PRESETS.find(p => p.key === preset)!
   // Member vote is hidden for now; still shown if this record already uses it so existing data stays editable.
-  const visiblePresets  = PRESETS.filter(p => p.key !== 'member-vote' || preset === 'member-vote')
+  const visiblePresets  = PRESETS.filter(p => (p.key !== 'member-vote' || preset === 'member-vote') && (p.key !== 'end-of-year' || preset === 'end-of-year'))
 
   // ── Dynamic descriptions ─────────────────────────────────────────────────
 

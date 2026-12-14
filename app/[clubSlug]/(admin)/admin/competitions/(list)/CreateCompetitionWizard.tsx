@@ -685,7 +685,7 @@ function Step3({ config, onChange, baseline, start }: {
       <Band label="Judging preset" subLine="Sets the scoring model">
         <div style={{ display: 'flex', gap: 12 }}>
           <div style={{ width: 190, display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {PRESET_OPTIONS.filter(opt => opt.value !== 'member-vote' || preset === 'member-vote').map(opt => (
+            {PRESET_OPTIONS.filter(opt => (opt.value !== 'member-vote' || preset === 'member-vote') && (opt.value !== 'end-of-year' || preset === 'end-of-year')).map(opt => (
               <button key={opt.value} onClick={() => {
                 // Ranked scoring has no preset of its own: it uses the club defaults.
                 // Other presets bring their own values (e.g. salon uses a 1-5 scale).
