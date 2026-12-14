@@ -62,10 +62,10 @@ function UsageWarningBanner({ usageCount }: { usageCount: number }) {
   return (
     <Box sx={{
       px: 2.5, py: 2, borderRadius: 1.5,
-      bgcolor: t => t.palette.mode === 'dark' ? 'rgba(0,151,167,0.10)' : '#F0FAF7',
-      border:  t => `1px solid ${t.palette.mode === 'dark' ? 'rgba(0,151,167,0.30)' : '#9DD9C5'}`,
+      bgcolor: '#F0FAF7',
+      border:  '1px solid #9DD9C5',
     }}>
-      <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: t => t.palette.mode === 'dark' ? '#4ECDE6' : '#0A5742' }}>
+      <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: '#0A5742' }}>
         This template has been used in{' '}
         <strong>{usageCount} {usageCount === 1 ? 'competition' : 'competitions'}</strong>.{' '}
         Changes here apply to future competitions only. Existing competitions are unaffected.
@@ -78,10 +78,10 @@ function RecognitionDerivedNote() {
   return (
     <Box sx={{
       mb: 3, px: 2.5, py: 2, borderRadius: 1.5,
-      bgcolor: t => t.palette.mode === 'dark' ? 'rgba(0,151,167,0.08)' : '#F0FAF7',
-      border:  t => `1px solid ${t.palette.mode === 'dark' ? 'rgba(0,151,167,0.25)' : '#BEE3D8'}`,
+      bgcolor: '#F0FAF7',
+      border:  t => `1px solid ${'#BEE3D8'}`,
     }}>
-      <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: t => t.palette.mode === 'dark' ? '#4ECDE6' : '#0A5742' }}>
+      <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: '#0A5742' }}>
         ℹ Recognition settings have been updated to match your new judging method.
       </Typography>
     </Box>
@@ -590,11 +590,11 @@ export default function TemplatesClient({
             onClick={handleDelete}
             disabled={deleting}
             sx={{
-              bgcolor:     t => t.palette.mode === 'dark' ? 'rgba(211,47,47,0.12)' : '#FDEEEE',
-              color:       t => t.palette.mode === 'dark' ? '#F09595' : '#7A1515',
+              bgcolor:     '#FDEEEE',
+              color:       '#7A1515',
               borderColor: 'rgba(211,47,47,0.3)',
               '&:hover': {
-                bgcolor:     t => t.palette.mode === 'dark' ? 'rgba(211,47,47,0.22)' : '#F9D0D0',
+                bgcolor:     '#F9D0D0',
                 borderColor: 'rgba(211,47,47,0.5)',
               },
             }}

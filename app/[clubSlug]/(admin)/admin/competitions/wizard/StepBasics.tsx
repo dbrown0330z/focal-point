@@ -197,7 +197,7 @@ export function StepBasics({
                       value={selectedTemplateId ?? ''}
                       onChange={e => handleDropdownChange(e.target.value as string)}
                       renderValue={(val) => {
-                        if (!val) return <Typography sx={{ fontSize: 13, color: 'text.disabled', fontFamily: 'inherit' }}>Select…</Typography>
+                        if (!val) return <Typography sx={{ fontSize: 13, color: 'text.secondary', fontFamily: 'inherit' }}>Select…</Typography>
                         const tpl = templates.find(t => t.id === val)
                         if (!tpl) return val
                         return (
@@ -272,7 +272,7 @@ export function StepBasics({
               border: '1.5px solid',
               borderColor: 'primary.main',
               borderRadius: 2,
-              bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(74,127,196,0.08)' : 'rgba(30,77,140,0.03)',
+              bgcolor: 'rgba(30,77,140,0.03)',
               p: 2.5,
             }}>
               <Typography sx={{ fontSize: 15, fontWeight: 700, color: 'text.primary', mb: 1.5 }}>
@@ -352,19 +352,18 @@ function TypeCard({
         borderRadius: 2,
         fontFamily: 'inherit',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        bgcolor: disabled ? 'background.default' : selected ? (t) => t.palette.mode === 'dark' ? 'rgba(74,127,196,0.12)' : 'rgba(30,77,140,0.05)' : 'background.paper',
+        bgcolor: disabled ? 'background.default' : selected ? 'rgba(30,77,140,0.05)' : 'background.paper',
         borderColor: disabled ? 'divider' : selected ? 'primary.main' : 'divider',
-        opacity: disabled ? 0.55 : 1,
         transition: 'all 0.12s',
         '&:hover': disabled ? {} : {
           borderColor: 'primary.main',
-          bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(74,127,196,0.10)' : selected ? 'rgba(30,77,140,0.07)' : 'rgba(30,77,140,0.03)',
+          bgcolor: selected ? 'rgba(30,77,140,0.07)' : 'rgba(30,77,140,0.03)',
         },
       }}
     >
       <Box sx={{
         width: 40, height: 40, borderRadius: '50%',
-        bgcolor: disabled ? 'background.default' : (t) => t.palette.mode === 'dark' ? 'rgba(74,127,196,0.15)' : 'rgba(30,77,140,0.08)',
+        bgcolor: disabled ? 'background.default' : 'rgba(30,77,140,0.08)',
         color: disabled ? 'text.secondary' : 'primary.main',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         mb: 1.5,
@@ -378,7 +377,7 @@ function TypeCard({
         {description}
       </Typography>
       {comingSoon && (
-        <Typography sx={{ fontSize: 11, fontWeight: 500, color: 'text.disabled', mt: 1 }}>
+        <Typography sx={{ fontSize: 11, fontWeight: 500, color: 'text.secondary', mt: 1 }}>
           Coming soon
         </Typography>
       )}

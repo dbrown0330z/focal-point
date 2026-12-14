@@ -1,5 +1,6 @@
 'use client'
 
+import { isScheduled } from '@/lib/competition-status'
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import {
@@ -298,6 +299,7 @@ export default function CompetitionsListClient({
                 const isComplete   = comp.status === 'closed' || comp.status === 'results_pending' || comp.status === 'results_published'
                 const isArchived   = comp.archived_at !== null
                 const expiredOpen  = isExpiredOpen(comp)
+                const scheduled    = isScheduled(comp.status, comp.opens_at)
                 const resultsDate  = comp.judging_at ?? comp.closes_at
 
                 return (
@@ -308,13 +310,15 @@ export default function CompetitionsListClient({
                     <TableCell sx={COL_CELL}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, flexWrap: 'wrap' }}>
                         <Chip
-                          label={expiredOpen ? 'Submissions closed' : STATUS_LABEL[comp.status]}
+                          label={expiredOpen ? 'Submissions closed' : scheduled ? 'Scheduled' : STATUS_LABEL[comp.status]}
                           size="small"
                           sx={{
                             fontFamily: 'inherit', fontSize: 11, height: 22, fontWeight: 500,
                             ...(expiredOpen
                               ? { bgcolor: 'warning.light', color: 'warning.contrastText' }
-                              : STATUS_STYLE[comp.status]),
+                              : scheduled
+                                ? { bgcolor: 'background.default', color: 'text.secondary' }
+                                : STATUS_STYLE[comp.status]),
                           }}
                         />
                         {isArchived && (

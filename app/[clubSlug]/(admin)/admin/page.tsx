@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { isScheduled, displayStatus } from '@/lib/competition-status'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
 import Link from 'next/link'
@@ -33,7 +34,7 @@ export default async function AdminDashboardPage() {
   ] = await Promise.all([
     admin.from('club_memberships').select('id', { count: 'exact', head: true }).eq('club_id', clubId).in('membership_status', ['pending', 'approved']),
     admin.from('club_memberships').select('id', { count: 'exact', head: true }).eq('club_id', clubId).in('membership_status', ['active', 'complimentary']),
-    admin.from('competitions').select('id, title, status, closes_at').eq('club_id', clubId).in('status', ['open', 'judging']).is('deleted_at', null).order('created_at', { ascending: false }),
+    admin.from('competitions').select('id, title, status, opens_at, closes_at').eq('club_id', clubId).in('status', ['open', 'judging']).is('deleted_at', null).order('created_at', { ascending: false }),
     admin.from('competitions').select('id, title, created_at').eq('club_id', clubId).is('deleted_at', null).order('created_at', { ascending: false }).limit(3),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (admin.from('club_settings').select('membership_terms_reviewed, approval_mode').eq('club_id', clubId).single() as any),
@@ -256,11 +257,13 @@ export default async function AdminDashboardPage() {
                         <span className="text-[12px] text-content-tertiary">Closes {new Date(c.closes_at).toLocaleDateString()}</span>
                       )}
                       <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-                        c.status === 'open'
-                          ? 'bg-status-success-bg text-status-success-text'
-                          : 'bg-status-warning-bg text-status-warning-text'
+                        isScheduled(c.status, c.opens_at)
+                          ? 'bg-surface-1 text-content-secondary'
+                          : c.status === 'open'
+                            ? 'bg-status-success-bg text-status-success-text'
+                            : 'bg-status-warning-bg text-status-warning-text'
                       }`}>
-                        {c.status}
+                        {displayStatus(c.status, c.opens_at)}
                       </span>
                     </div>
                   </Link>

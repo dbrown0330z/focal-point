@@ -217,10 +217,10 @@ export function StepJudging({ config, onChange, showPresetChangeWarning }: Props
       {showPresetChangeWarning && (
         <Box sx={{
           mt: 1.5, px: 2.5, py: 2, borderRadius: 1.5,
-          bgcolor: t => t.palette.mode === 'dark' ? 'rgba(166,124,0,0.10)' : '#FFFBE6',
-          border: t => `1px solid ${t.palette.mode === 'dark' ? 'rgba(212,168,0,0.30)' : '#F0D060'}`,
+          bgcolor: '#FFFBE6',
+          border: t => `1px solid ${'#F0D060'}`,
         }}>
-          <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: t => t.palette.mode === 'dark' ? '#FAD84A' : '#6B5000' }}>
+          <Typography sx={{ fontSize: 13, lineHeight: 1.6, color: '#6B5000' }}>
             ⚠ Changing the judging method will affect how new competitions using this template are set up. Existing competitions using this template are unaffected.
           </Typography>
         </Box>
@@ -323,7 +323,7 @@ export function StepJudging({ config, onChange, showPresetChangeWarning }: Props
               </SettingRow>
               <Box sx={{ mt: 0.75 }}>
                 {scoreRangeAtDefault ? (
-                  <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 1, py: 0.25, borderRadius: '4px', bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(74,127,196,0.15)' : 'rgba(30,77,140,0.08)' }}>
+                  <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 1, py: 0.25, borderRadius: '4px', bgcolor: 'rgba(30,77,140,0.08)' }}>
                     <Typography sx={{ fontSize: 11, color: 'primary.main', fontWeight: 500 }}>Default</Typography>
                   </Box>
                 ) : (
@@ -409,7 +409,7 @@ export function StepJudging({ config, onChange, showPresetChangeWarning }: Props
               </SettingRow>
               <Box sx={{ mt: 0.75 }}>
                 {config.minimumScoreToPublish === CLUB_DEFAULTS.defaultMinimumScoreToPublish ? (
-                  <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 1, py: 0.25, borderRadius: '4px', bgcolor: (t) => t.palette.mode === 'dark' ? 'rgba(74,127,196,0.15)' : 'rgba(30,77,140,0.08)' }}>
+                  <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 1, py: 0.25, borderRadius: '4px', bgcolor: 'rgba(30,77,140,0.08)' }}>
                     <Typography sx={{ fontSize: 11, color: 'primary.main', fontWeight: 500 }}>Default</Typography>
                   </Box>
                 ) : (

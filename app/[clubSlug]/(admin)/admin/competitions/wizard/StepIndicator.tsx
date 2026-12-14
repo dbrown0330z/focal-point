@@ -70,7 +70,7 @@ export function StepIndicator({
                     sx={{
                       fontSize: 11,
                       fontWeight: 600,
-                      color: isCurrent || isCompleted ? '#fff' : 'text.disabled',
+                      color: isCurrent || isCompleted ? '#fff' : 'text.secondary',
                       lineHeight: 1,
                     }}
                   >

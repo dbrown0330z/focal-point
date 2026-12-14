@@ -37,7 +37,7 @@ export default async function JudgeCategoryPage({
   const { data: judgeToken } = await supabase
     .from('judge_tokens')
     .select(`id, judge_name, competition_id, submitted_at,
-             competitions(title, status, score_min, score_max,
+             competitions(title, status, score_min, score_max, preset,
                           allow_half_points, anonymise_members, anonymise_exif,
                           require_feedback)`)
     .eq('token', token)
@@ -48,11 +48,17 @@ export default async function JudgeCategoryPage({
     status:            string
     score_min:         number
     score_max:         number
+    preset:            string | null
     allow_half_points: boolean
     anonymise_members: boolean
     anonymise_exif:    boolean
     require_feedback:  boolean
   } | null
+
+  // Columns added in migration 20261214000002 — tolerate it not having run yet.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: extra } = await (supabase as any)
+    .from('competitions').select('acceptance_threshold').eq('id', judgeToken?.competition_id ?? '').maybeSingle() as { data: { acceptance_threshold: number | null } | null }
 
   // Allow submitted judges to review their scores even after the competition
   // has moved past 'judging' status.
@@ -148,6 +154,8 @@ export default async function JudgeCategoryPage({
       showMemberName={!(comp.anonymise_members ?? true)}
       showExif={!(comp.anonymise_exif ?? true)}
       isSubmitted={!!judgeToken.submitted_at}
+      preset={comp.preset ?? undefined}
+      acceptanceThreshold={extra?.acceptance_threshold ?? null}
     />
   )
 }
