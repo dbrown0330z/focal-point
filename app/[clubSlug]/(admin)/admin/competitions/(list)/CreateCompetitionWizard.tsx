@@ -1372,6 +1372,7 @@ const SCORE_PUBLISH_OPTIONS = [
 ]
 
 function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, jugClose, onJugClose,
+  twoRounds, r2Open, onR2Open, r2Close, onR2Close,
   judgeIds, onJudgeIds, meeting, onMeeting, eventDate, onEventDate, eventTime, onEventTime,
   eventVenue, onEventVenue, meetingLocations, audience, onAudience,
   scorePublishTiming, onScorePublishTiming, members, numberOfJudges, isVote, offsets, onOffsets }: {
@@ -1379,6 +1380,9 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
   subClose: string; onSubClose: (v: string) => void
   jugOpen: string; onJugOpen: (v: string) => void
   jugClose: string; onJugClose: (v: string) => void
+  twoRounds: boolean
+  r2Open: string; onR2Open: (v: string) => void
+  r2Close: string; onR2Close: (v: string) => void
   judgeIds: string[]; onJudgeIds: (ids: string[]) => void
   meeting: boolean; onMeeting: (v: boolean) => void
   eventDate: string; onEventDate: (v: string) => void
@@ -1397,6 +1401,8 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
     if (subOpen && subClose && subClose < subOpen) return 'Submissions close before they open.'
     if (subClose && jugOpen && jugOpen < subClose) return 'Judging opens before submissions close.'
     if (jugOpen && jugClose && jugClose < jugOpen) return 'Judging closes before it opens.'
+    if (twoRounds && r2Open && jugClose && r2Open <= jugClose) return 'Round 2 must open after round 1 closes.'
+    if (twoRounds && r2Open && r2Close && r2Close < r2Open) return 'Round 2 closes before it opens.'
     if (jugClose && eventDate && eventDate < jugClose) return 'The results date is before judging closes.'
     return ''
   })()
@@ -1414,6 +1420,13 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
   }
   const subDays = daysBetween(subOpen, subClose)
   const jugDays = daysBetween(jugOpen, jugClose)
+  const [liveNight, setLiveNight] = useState(false)
+  // Live night: the judging window is the event day (judging only opens when a window start date passes).
+  useEffect(() => {
+    if (!liveNight) return
+    onJugOpen(eventDate); onJugClose(eventDate)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveNight, eventDate])
 
   const scorePublishHint = (() => {
     if (scorePublishTiming === 'event-end' && eventDate && eventTime)
@@ -1491,6 +1504,15 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
               </Row>
             )
           })}
+          {!isVote && (
+            <Row label="Scored live on the night" desc={eventDate ? 'Judging opens and closes on the event date, so judges score at the meeting.' : 'Set the meeting date below: judging opens and closes on that day.'}>
+              <input
+                type="checkbox" checked={liveNight} aria-label="Scored live on the night"
+                onChange={e => setLiveNight(e.target.checked)}
+              />
+            </Row>
+          )}
+          {!liveNight && (
           <Row label={isVote ? 'Voting window' : 'Judging window'} desc={isVote ? 'Members vote between these dates; results are revealed after it closes.' : 'Starts after submissions close; these dates stay internal.'}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <DateInput value={jugOpen} onChange={onJugOpen} />
@@ -1499,6 +1521,16 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
             </div>
             {jugDays > 0 && <div style={{ fontSize: 11.5, color: c.textLabel }}>{jugDays} days to judge</div>}
           </Row>
+          )}
+          {twoRounds && !liveNight && (
+            <Row label="Round 2 window" desc="Round 1 closes on the judging end date. Finalists are chosen automatically, judges and admins are emailed, and round 2 opens on the start date below (leave blank to open straight away).">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <DateInput value={r2Open} onChange={onR2Open} />
+                <span style={{ fontSize: 13, color: c.textLabel }}>→</span>
+                <DateInput value={r2Close} onChange={onR2Close} />
+              </div>
+            </Row>
+          )}
         </Rows>
       </Band>
 
@@ -1708,6 +1740,8 @@ export default function CreateCompetitionWizard({
   const [subClose,           setSubClose]           = useState('')
   const [jugOpen,            setJugOpen]            = useState('')
   const [jugClose,           setJugClose]           = useState('')
+  const [r2Open,             setR2Open]             = useState('')
+  const [r2Close,            setR2Close]            = useState('')
   const [judgeIds,           setJudgeIds]           = useState<string[]>([])
   const [meeting,            setMeeting]            = useState(true)
   const [eventDate,          setEventDate]          = useState('')
@@ -1817,6 +1851,8 @@ export default function CreateCompetitionWizard({
           submissionsCloseDate: subClose,
           judgingOpenDate:      jugOpen,
           judgingCloseDate:     jugClose,
+          round2OpenDate:       config.judgingRounds === 2 ? r2Open : '',
+          round2CloseDate:      config.judgingRounds === 2 ? r2Close : '',
           judgeIds:             judgeIds.filter(Boolean),
           resultsRevealMode:    meeting ? 'meeting' : 'auto-publish',
           eventDate:            meeting ? eventDate : '',
@@ -2001,6 +2037,8 @@ export default function CreateCompetitionWizard({
               subClose={subClose} onSubClose={setSubClose}
               jugOpen={jugOpen} onJugOpen={setJugOpen}
               jugClose={jugClose} onJugClose={setJugClose}
+              twoRounds={config.judgingRounds === 2 && kindOf(config.judgingPreset) === 'judged'}
+              r2Open={r2Open} onR2Open={setR2Open} r2Close={r2Close} onR2Close={setR2Close}
               judgeIds={judgeIds} onJudgeIds={setJudgeIds}
               meeting={meeting} onMeeting={setMeeting}
               eventDate={eventDate} onEventDate={handleResultsDateChange}

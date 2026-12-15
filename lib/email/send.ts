@@ -9,6 +9,8 @@ import {
   adminReminderOnOpen,
   adminReminderFollowUp,
   adminJudgeDQ,
+  round1Closed,
+  round2Open,
   memberApproved,
   memberRejected,
   memberWelcome,
@@ -277,4 +279,18 @@ export async function sendClubSignupVerification(args: {
   const { subject, html } = clubSignupVerification(args)
   const { error } = await getResend().emails.send({ from: FROM_ADDRESS, to: args.contactEmail, subject, html })
   if (error) throw new Error(error.message)
+}
+
+export async function sendRound1Closed(args: {
+  to: string; firstName: string; competitionName: string; round2OpenDate: string | null; judgingUrl?: string
+}) {
+  const { subject, html } = round1Closed(args)
+  await getResend().emails.send({ from: FROM_ADDRESS, to: args.to, subject, html })
+}
+
+export async function sendRound2Open(args: {
+  to: string; firstName: string; competitionName: string; judgingUrl?: string
+}) {
+  const { subject, html } = round2Open(args)
+  await getResend().emails.send({ from: FROM_ADDRESS, to: args.to, subject, html })
 }

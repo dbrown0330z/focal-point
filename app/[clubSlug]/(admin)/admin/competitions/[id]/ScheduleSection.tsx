@@ -8,7 +8,7 @@ import Divider       from '@mui/material/Divider'
 import Typography    from '@mui/material/Typography'
 import { updateScheduleField, transitionStatus, updateResultsEvent } from '../actions'
 
-type DateField = 'opens_at' | 'closes_at' | 'judging_opens_at' | 'judging_closes_at'
+type DateField = 'opens_at' | 'closes_at' | 'judging_opens_at' | 'judging_closes_at' | 'round2_opens_at' | 'round2_closes_at'
 
 type ResultsData = {
   resultsAt:                  string | null
@@ -29,6 +29,9 @@ type Props = {
   closesAt:         string | null
   judgingOpensAt:   string | null
   judgingClosesAt:  string | null
+  twoRounds?:       boolean
+  round2OpensAt?:   string | null
+  round2ClosesAt?:  string | null
   results:          ResultsData
   existingVenues:   string[]
 }
@@ -465,7 +468,7 @@ function ResultsModal({
 // ── Main component ─────────────────────────────────────────────────────────────
 
 export function ScheduleSection({
-  id, status, opensAt, closesAt, judgingOpensAt, judgingClosesAt, results, existingVenues,
+  id, status, opensAt, closesAt, judgingOpensAt, judgingClosesAt, twoRounds, round2OpensAt, round2ClosesAt, results, existingVenues,
 }: Props) {
   const [editing,    setEditing]    = useState<DateField | null>(null)
   const [draftValue, setDraftValue] = useState('')
@@ -492,13 +495,21 @@ export function ScheduleSection({
 
   function saveEdit(field: DateField) {
     setError('')
-    const value: string | null = draftValue ? `${draftValue}T00:00:00` : null
+    // Round 2 close is end of day, matching the wizard, so the job closes it after the date has fully passed
+    const value: string | null = draftValue ? `${draftValue}${field === 'round2_closes_at' ? 'T23:59:59' : 'T00:00:00'}` : null
 
     if (field === 'closes_at' && opensAt && draftValue && draftValue < toDateInput(opensAt)) {
       setError('Close date cannot be before the open date'); return
     }
     if (field === 'judging_closes_at' && judgingOpensAt && draftValue && draftValue < toDateInput(judgingOpensAt)) {
       setError('Judging close date cannot be before the open date'); return
+    }
+
+    if (field === 'round2_opens_at' && judgingClosesAt && draftValue && draftValue <= toDateInput(judgingClosesAt)) {
+      setError('Round 2 must open after round 1 closes'); return
+    }
+    if (field === 'round2_closes_at' && round2OpensAt && draftValue && draftValue < toDateInput(round2OpensAt)) {
+      setError('Round 2 close date cannot be before it opens'); return
     }
 
     startSave(async () => {
@@ -623,6 +634,16 @@ export function ScheduleSection({
           <div className="border-t border-border-subtle pt-2">
             <DateRow label="Closes" field="judging_closes_at" value={judgingClosesAt} locked={judgingWindowHasClosed} lockedReason="The judging window has already closed." />
           </div>
+          {twoRounds && (
+            <>
+              <div className="border-t border-border-subtle pt-2">
+                <DateRow label="Round 2 opens" field="round2_opens_at" value={round2OpensAt ?? null} locked={!!round2OpensAt && new Date(round2OpensAt) <= now} lockedReason="Round 2 has already opened." />
+              </div>
+              <div className="border-t border-border-subtle pt-2">
+                <DateRow label="Round 2 closes" field="round2_closes_at" value={round2ClosesAt ?? null} locked={!!round2ClosesAt && new Date(round2ClosesAt) <= now} lockedReason="Round 2 has already closed." />
+              </div>
+            </>
+          )}
 
           {showJudgingBeginAction && (
             <div className="mt-auto pt-2 border-t border-border-subtle">

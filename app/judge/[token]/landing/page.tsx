@@ -87,6 +87,11 @@ export default async function JudgeLandingPage({
       allow_half_points: boolean | null; anonymise_members: boolean | null; uses_levels: boolean | null
       judging_rounds: number | null; acceptance_threshold: number | null; number_of_judges: number | null
     } | null }
+  // Round 2 deadline (columns from migration 20261215000001; null until it has run).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: r2 } = await (supabase as any)
+    .from('competitions').select('current_round, round2_closes_at')
+    .eq('id', judgeToken!.competition_id).maybeSingle() as { data: { current_round: number | null; round2_closes_at: string | null } | null }
   const awardNames = awardTypes.map(t => t.label).filter(Boolean)
   const lead = await getLeadJudge(supabase, judgeToken!.competition_id)
   const isLead = !lead || lead.id === judgeToken!.id
@@ -186,7 +191,8 @@ export default async function JudgeLandingPage({
 
   // Deadline / results dates
   const now = new Date()
-  const judgingDeadline = comp.judging_closes_at ? new Date(comp.judging_closes_at) : null
+  const deadlineIso     = r2?.current_round === 2 && r2.round2_closes_at ? r2.round2_closes_at : comp.judging_closes_at
+  const judgingDeadline = deadlineIso ? new Date(deadlineIso) : null
   const resultsDate     = comp.results_at         ? new Date(comp.results_at)         : null
   const daysRemainingRaw = judgingDeadline
     ? Math.ceil((judgingDeadline.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
