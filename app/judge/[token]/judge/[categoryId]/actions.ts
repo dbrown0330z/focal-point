@@ -1,5 +1,6 @@
 'use server'
 
+import { dropAcceptedForSalon } from '@/lib/award-sets'
 import { redirect } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendAdminJudgeDQ } from '@/lib/email/send'
@@ -119,7 +120,7 @@ export async function saveAward(
   if (!sub) return { error: 'Image not found' }
 
   if (awardId) {
-    const tiers = isAwardsOnly ? resolveAwardTiers(comp.award_types) : (comp.award_types ?? [])
+    const tiers = isAwardsOnly ? resolveAwardTiers(comp.award_types) : dropAcceptedForSalon(comp.award_types ?? [], comp.preset)
     const tier  = tiers.find(t => t.id === awardId)
     if (!tier) return { error: 'Unknown award' }
 

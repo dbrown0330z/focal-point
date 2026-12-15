@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import JudgingClient from '../[token]/judge/[categoryId]/JudgingClient'
 import HowToScore from '../[token]/landing/HowToScore'
 import PreviewAwardsOnly from './PreviewAwardsOnly'
-import { AWARD_SETS } from '@/lib/award-sets'
+import { AWARD_SETS, dropAcceptedForSalon } from '@/lib/award-sets'
 import type { AwardTier } from '@/types/competition'
 import type { SubmissionForJudge } from '../[token]/judge/[categoryId]/page'
 
@@ -46,15 +46,15 @@ export default function PreviewPlayground({ sample }: { sample: SubmissionForJud
   const [view, setView]           = useState<'grid' | 'single'>('grid')
 
   const effScoreMax = kind === 'salon' ? 5 : scoreMax
-  const awardsOn = kind === 'awards' || giveAwards
-
+  
   const tiers: AwardTier[] = useMemo(() => {
     const set = AWARD_SETS.find(x => x.id === setId) ?? AWARD_SETS[0]
-    return set.items.map((i, n) => ({
+    return dropAcceptedForSalon(set.items.map((i, n) => ({
       id: `${set.id}-${n}`, label: i.name,
       fixedCount: /honou?rable mention/i.test(i.name) ? hmCount : 1,
-    }))
-  }, [setId, hmCount])
+    })), kind === 'salon' ? 'salon' : null)
+  }, [setId, hmCount, kind])
+  const awardsOn = kind === 'awards' || (giveAwards && tiers.length > 0)
   const awardNames = tiers.map(t => `${t.label}${(t.fixedCount ?? 1) > 1 ? ` × ${t.fixedCount}` : ''}`)
 
   const effIsLead = judges === 1 ? true : isLead
@@ -92,7 +92,12 @@ export default function PreviewPlayground({ sample }: { sample: SubmissionForJud
           </select>
         </label>
         <label style={label}>Award set
-          <select style={field} value={setId} onChange={e => setSetId(e.target.value)}>
+          <select style={field} value={kind !== 'awards' && !giveAwards ? 'none' : setId}
+            onChange={e => {
+              if (e.target.value === 'none') { setGiveAwards(false); return }
+              setGiveAwards(true); setSetId(e.target.value)
+            }}>
+            {kind !== 'awards' && <option value="none">None (no awards)</option>}
             {AWARD_SETS.filter(x => x.id !== 'peoples').map(x => <option key={x.id} value={x.id}>{x.label}</option>)}
           </select>
         </label>

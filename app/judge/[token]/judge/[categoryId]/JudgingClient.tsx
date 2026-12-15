@@ -515,6 +515,8 @@ export default function JudgingClient({
   // ── State ───────────────────────────────────────────────────────────────────
   const [view, setView]               = useState<View>(initialView)
   const [filterMode, setFilterMode]   = useState<FilterMode>('all')
+  const [levelFilter, setLevelFilter]   = useState<string>('all')
+  const levelNames = Array.from(new Set(submissions.map(s => s.memberLevel).filter((l): l is string => !!l)))
   const [currentIdx, setCurrentIdx]   = useState(0)
   const [activeId, setActiveId]       = useState<string | null>(null)
   const [zoom, setZoom]               = useState(false)
@@ -714,6 +716,7 @@ export default function JudgingClient({
     if (filterMode === 'unscored') base = base.filter(s => localScores[s.id]?.score === null)
     else if (filterMode === 'scored')  base = base.filter(s => localScores[s.id]?.score !== null)
     else if (filterMode === 'flagged') base = base.filter(s => localScores[s.id]?.flagged)
+    if (levelFilter !== 'all') base = base.filter(s => s.memberLevel === levelFilter)
     // Bucket filter
     if (bucketFilter === 'unsorted') base = base.filter(s => !bucketMap[s.id])
     else if (bucketFilter !== 'all') base = base.filter(s => bucketMap[s.id] === bucketFilter)
@@ -1423,6 +1426,22 @@ export default function JudgingClient({
                   </button>
                 ))}
               </div>
+              {levelNames.length > 0 && (
+                <select
+                  value={levelFilter}
+                  onChange={e => { setLevelFilter(e.target.value); setCurrentIdx(0) }}
+                  aria-label="Filter by skill level"
+                  style={{
+                    padding: '4px 8px', borderRadius: 6, fontSize: 13, flexShrink: 0,
+                    border: `1px solid ${levelFilter !== 'all' ? 'var(--toggle-selected)' : 'var(--border-default)'}`,
+                    background: 'var(--surface-2)', color: 'var(--text-secondary)',
+                    fontWeight: levelFilter !== 'all' ? 600 : 400, cursor: 'pointer', outline: 'none', fontFamily: 'inherit',
+                  }}
+                >
+                  <option value="all">All levels</option>
+                  {levelNames.map(l => <option key={l} value={l}>{l}</option>)}
+                </select>
+              )}
               {view === 'grid' && (
                 <div style={{ position: 'relative', display: 'inline-block', flexShrink: 0 }}>
                   <select
@@ -1965,6 +1984,7 @@ export default function JudgingClient({
                                 if (filterMode === 'unscored' && (localScores[s.id]?.score ?? null) !== null) return false
                                 if (filterMode === 'scored' && (localScores[s.id]?.score ?? null) === null) return false
                                 if (filterMode === 'flagged' && !localScores[s.id]?.flagged) return false
+                                if (levelFilter !== 'all' && s.memberLevel !== levelFilter) return false
                                 if (bucketFilter === 'unsorted' && bucketMap[s.id]) return false
                                 if (bucketFilter !== 'all' && bucketFilter !== 'unsorted' && bucketMap[s.id] !== bucketFilter) return false
                                 return true
@@ -2213,6 +2233,7 @@ export default function JudgingClient({
                           if (filterMode === 'unscored') base = base.filter(s => localScores[s.id]?.score === null)
                           else if (filterMode === 'scored')  base = base.filter(s => localScores[s.id]?.score !== null)
                           else if (filterMode === 'flagged') base = base.filter(s => localScores[s.id]?.flagged)
+                          if (levelFilter !== 'all') base = base.filter(s => s.memberLevel === levelFilter)
                           if (bucketFilter === 'unsorted') base = base.filter(s => !bucketMap[s.id])
                           else if (bucketFilter !== 'all') base = base.filter(s => bucketMap[s.id] === bucketFilter)
                           const idx = base.findIndex(s => s.id === sub.id)

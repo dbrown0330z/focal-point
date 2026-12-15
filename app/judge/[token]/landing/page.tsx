@@ -1,4 +1,5 @@
 import { isFinalsRound } from '@/lib/judging/rounds'
+import { dropAcceptedForSalon } from '@/lib/award-sets'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -72,8 +73,8 @@ export default async function JudgeLandingPage({
   const comp = competition!
 
   const isSubmitted   = !!judgeToken.submitted_at
-  const awardsEnabled = comp.awards_enabled ?? false
-  const awardTypes    = (comp.award_types ?? []) as AwardTier[]
+  const awardsEnabled = (comp.awards_enabled ?? false) && !(comp.preset === 'salon' && dropAcceptedForSalon((comp.award_types ?? []) as AwardTier[], comp.preset).length === 0)
+  const awardTypes    = dropAcceptedForSalon((comp.award_types ?? []) as AwardTier[], comp.preset)
   const isAwardsOnly  = comp.preset === 'awards-only'
   const isSalon       = comp.preset === 'salon'
 
