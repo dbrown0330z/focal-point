@@ -92,7 +92,12 @@ export default function PreviewPlayground({ sample }: { sample: SubmissionForJud
           </select>
         </label>
         <label style={label}>Award set
-          <select style={field} value={setId} onChange={e => setSetId(e.target.value)}>
+          <select style={field} value={kind !== 'awards' && !giveAwards ? 'none' : setId}
+            onChange={e => {
+              if (e.target.value === 'none') { setGiveAwards(false); return }
+              setGiveAwards(true); setSetId(e.target.value)
+            }}>
+            {kind !== 'awards' && <option value="none">None (no awards)</option>}
             {AWARD_SETS.filter(x => x.id !== 'peoples').map(x => <option key={x.id} value={x.id}>{x.label}</option>)}
           </select>
         </label>
