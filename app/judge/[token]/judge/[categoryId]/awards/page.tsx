@@ -5,6 +5,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import AwardsClient from './AwardsClient'
 import type { AwardTier } from '@/types/competition'
 import { resolveAwardTiers } from '@/lib/judging/awards'
+import { getLeadJudge } from '@/lib/judging/lead'
 
 export type SubmissionForAwards = {
   id:          string
@@ -61,6 +62,10 @@ export default async function AwardsPage({
   if (!competition.awards_enabled && competition.preset !== 'awards-only') {
     redirect(`/judge/${token}/landing`)
   }
+
+  // Only the lead judge gives awards
+  const lead = await getLeadJudge(supabase, judgeToken.competition_id)
+  if (lead && lead.id !== judgeToken.id) redirect(`/judge/${token}/landing`)
 
   // Validate category belongs to this competition
   const { data: category } = await supabase
