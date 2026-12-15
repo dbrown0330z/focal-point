@@ -249,6 +249,11 @@ export default function CompetitionsListClient({
           </Select>
         </Box>
 
+        <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center' }}>
+        <Button variant="outlined" color="secondary" component="a" href="/judge/preview" target="_blank" rel="noopener">
+          Preview judge screens
+        </Button>
+
         {competitions.length > 0 && (
           <Button
             variant="contained"
@@ -262,6 +267,7 @@ export default function CompetitionsListClient({
             New competition
           </Button>
         )}
+        </Box>
       </Box>
 
       {/* Table */}

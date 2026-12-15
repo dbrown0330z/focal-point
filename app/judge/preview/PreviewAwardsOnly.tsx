@@ -3,9 +3,10 @@
 import { useState } from 'react'
 import AwardsOnlyBoard, { type BoardSubmission } from '../[token]/judge/[categoryId]/awards/AwardsOnlyBoard'
 import { DEFAULT_AWARD_TIERS } from '@/lib/judging/awards'
+import type { AwardTier } from '@/types/competition'
 
 // Admin preview of the awards-only screen. State lives in the browser only; nothing is saved.
-export default function PreviewAwardsOnly({ submissions }: { submissions: BoardSubmission[] }) {
+export default function PreviewAwardsOnly({ submissions, awardTypes = DEFAULT_AWARD_TIERS }: { submissions: BoardSubmission[]; awardTypes?: AwardTier[] }) {
   const [awards, setAwards] = useState<Record<string, string | null>>({})
 
   return (
@@ -16,7 +17,7 @@ export default function PreviewAwardsOnly({ submissions }: { submissions: BoardS
       </p>
       <AwardsOnlyBoard
         submissions={submissions}
-        awardTypes={DEFAULT_AWARD_TIERS}
+        awardTypes={awardTypes}
         awards={awards}
         onAssign={(id, awardId) => {
           setAwards(prev => ({ ...prev, [id]: awardId }))
