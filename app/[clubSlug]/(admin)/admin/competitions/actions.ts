@@ -8,6 +8,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
 import { sendJudgeInvitation, sendMemberCancellationNotification, sendJudgeCancellationNotification } from '@/lib/email/send'
 import { aggregateScores } from '@/lib/judging/aggregate'
+import { advanceCompetitionToFinals } from '@/lib/judging/advance'
 import { ensureSeasonGroupId } from '@/lib/competition-groups'
 import type { Database } from '@/types/database'
 import type { CompetitionConfig, CompetitionSchedule, CompetitionType } from '@/types/competition'
@@ -473,6 +474,18 @@ export async function createCompetitionFromSchedule(args: {
     // ignore error — schema may not have these columns yet
   }
 
+  // Round 2 window — columns added in migration 20261215000001; silently skipped until it has run.
+  if (schedule.round2OpenDate || schedule.round2CloseDate) {
+    await supabase
+      .from('competitions')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .update({
+        round2_opens_at:  schedule.round2OpenDate  ? toTs(schedule.round2OpenDate)        : null,
+        round2_closes_at: schedule.round2CloseDate ? toTs(schedule.round2CloseDate, true) : null,
+      } as any)
+      .eq('id', competition.id)
+  }
+
   // Auto-assign to the club-year group (created on demand). Silently skipped if migration 20261214000007 hasn't run.
   try {
     const when = schedule.submissionsCloseDate ?? schedule.submissionsOpenDate
@@ -917,47 +930,9 @@ export async function advanceToFinals(competitionId: string): Promise<{ error?: 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = supabase as any
 
-  const { data: comp } = await db.from('competitions')
-    .select('id, status, score_aggregation, number_of_judges, judging_rounds, current_round, finalists_per_category')
-    .eq('id', competitionId).eq('club_id', clubId).maybeSingle()
-  if (!comp) return { error: 'Competition not found' }
-  if (comp.judging_rounds !== 2 || comp.current_round !== 1) return { error: 'This competition is not waiting to advance to finals.' }
-  if (!['judging', 'results_pending'].includes(comp.status)) return { error: 'Judging must be under way to pick finalists.' }
-
-  const { data: subs } = await db.from('submissions')
-    .select('id, category_id, scores(id, score)')
-    .eq('competition_id', competitionId).eq('status', 'submitted')
-
-  const byCat = new Map<string, { id: string; total: number }[]>()
-  for (const sub of (subs ?? []) as { id: string; category_id: string; scores: { score: number | null }[] }[]) {
-    const nums = sub.scores.filter(s => s.score !== null).map(s => s.score as number)
-    if (nums.length === 0) continue
-    const total = aggregateScores(nums, comp.score_aggregation ?? 'sum', Math.max(1, comp.number_of_judges ?? 1))
-    byCat.set(sub.category_id, [...(byCat.get(sub.category_id) ?? []), { id: sub.id, total }])
-  }
-
-  const finalistIds: string[] = []
-  for (const rows of byCat.values()) {
-    rows.sort((a, b) => b.total - a.total)
-    const cutoff = rows[Math.min(comp.finalists_per_category, rows.length) - 1]?.total
-    for (const r of rows) if (cutoff !== undefined && r.total >= cutoff) finalistIds.push(r.id)
-  }
-  if (finalistIds.length === 0) return { error: 'No scores yet, so there are no finalists to pick.' }
-
-  const { data: judges } = await db.from('judge_tokens').select('id').eq('competition_id', competitionId)
-  await db.from('submissions').update({ is_finalist: false }).eq('competition_id', competitionId)
-  await db.from('submissions').update({ is_finalist: true }).in('id', finalistIds)
-
-  // Keep round-1 scores, then clear the live score so judges re-score the finalists.
-  const { data: finalistScores } = await db.from('scores').select('id, score').in('submission_id', finalistIds)
-  for (const sc of (finalistScores ?? []) as { id: string; score: number | null }[]) {
-    await db.from('scores').update({ round1_score: sc.score, score: null, rank: null }).eq('id', sc.id)
-  }
-
-  await db.from('judge_tokens').update({ submitted_at: null }).in('id', (judges ?? []).map((j: { id: string }) => j.id))
-  await db.from('competitions').update({ current_round: 2, status: 'judging' }).eq('id', competitionId)
-
+  const res = await advanceCompetitionToFinals(db, competitionId, clubId, { status: 'judging' })
+  if (res.error) return res
   revalidatePath(`/admin/competitions/${competitionId}`)
   revalidatePath('/admin/competitions')
-  return { finalists: finalistIds.length }
+  return { finalists: res.finalists }
 }

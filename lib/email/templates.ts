@@ -498,3 +498,37 @@ export function clubSignupVerification(args: {
     `),
   }
 }
+
+// ─── Two-round judging: round 1 closed / round 2 open ────────────────────────
+
+export function round1Closed(args: {
+  firstName:       string
+  competitionName: string
+  round2OpenDate:  string | null // null when round 2 is already open
+  judgingUrl?:     string        // judges only
+}): { subject: string; html: string } {
+  const when = args.round2OpenDate ? `Round 2 opens on <strong>${args.round2OpenDate}</strong>.` : 'Round 2 is open now.'
+  return {
+    subject: `Round 1 is closed — ${args.competitionName}`,
+    html: base(`
+      <p>Hi ${args.firstName},</p>
+      <p>Round 1 of judging for <strong>${args.competitionName}</strong> is now closed. The finalists have been chosen. ${when}</p>
+      ${args.judgingUrl ? `<p>Your judging link stays the same. In round 2 you will score only the finalists.</p>${args.round2OpenDate ? '' : `<a href="${args.judgingUrl}" class="btn">Open round 2 →</a>`}` : ''}
+    `),
+  }
+}
+
+export function round2Open(args: {
+  firstName:       string
+  competitionName: string
+  judgingUrl?:     string
+}): { subject: string; html: string } {
+  return {
+    subject: `Round 2 is open — ${args.competitionName}`,
+    html: base(`
+      <p>Hi ${args.firstName},</p>
+      <p>Round 2 of judging for <strong>${args.competitionName}</strong> is now open. Only the finalists are scored in this round.</p>
+      ${args.judgingUrl ? `<a href="${args.judgingUrl}" class="btn">Start round 2 →</a>` : ''}
+    `),
+  }
+}

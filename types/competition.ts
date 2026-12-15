@@ -217,6 +217,9 @@ export interface CompetitionSchedule {
   // Judging window (dates only; internal, not shown to members)
   judgingOpenDate:       string
   judgingCloseDate:      string
+  // Round 2 judging window (two-round competitions only; empty = open as soon as round 1 closes)
+  round2OpenDate?:       string
+  round2CloseDate?:      string
 
   // Judge assignment
   judgeIds:              string[]
