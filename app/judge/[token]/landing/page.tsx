@@ -73,6 +73,18 @@ export default async function JudgeLandingPage({
   const awardsEnabled = comp.awards_enabled ?? false
   const awardTypes    = (comp.award_types ?? []) as AwardTier[]
   const isAwardsOnly  = comp.preset === 'awards-only'
+  const isSalon       = comp.preset === 'salon'
+
+  // Extra settings for the "How to score" panel. Separate query so a missing column can't break the page.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: extra } = await (supabase as any)
+    .from('competitions')
+    .select('allow_half_points, anonymise_members, uses_levels, judging_rounds, acceptance_threshold, number_of_judges')
+    .eq('id', judgeToken!.competition_id).maybeSingle() as { data: {
+      allow_half_points: boolean | null; anonymise_members: boolean | null; uses_levels: boolean | null
+      judging_rounds: number | null; acceptance_threshold: number | null; number_of_judges: number | null
+    } | null }
+  const awardNames = awardTypes.map(t => t.label).filter(Boolean)
 
   // Fetch categories
   const { data: categories } = await supabase
@@ -301,10 +313,51 @@ export default async function JudgeLandingPage({
                 How to score
               </h2>
               <ul style={{ margin: 0, padding: '0 0 0 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {!isAwardsOnly && (
+                {!isAwardsOnly && !isSalon && (
+                  <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
+                    Score each image on a scale of{' '}
+                    <strong style={{ fontWeight: 600 }}>{comp.score_min}–{comp.score_max}</strong>
+                    {extra?.allow_half_points ? ' (half points such as 7.5 are allowed).' : ' (whole numbers only).'}
+                  </li>
+                )}
+                {isSalon && (
                   <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
                     Score each image on a scale of{' '}
                     <strong style={{ fontWeight: 600 }}>{comp.score_min}–{comp.score_max}</strong>.
+                    {extra?.acceptance_threshold != null
+                      ? <> Images scoring <strong style={{ fontWeight: 600 }}>{extra.acceptance_threshold} or above</strong> are accepted into the show.</>
+                      : ' Images above the club\'s acceptance score are accepted into the show.'}
+                  </li>
+                )}
+                {isAwardsOnly && (
+                  <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
+                    There are no scores. Choose the images that deserve an award
+                    {awardNames.length > 0 && <>: <strong style={{ fontWeight: 600 }}>{awardNames.join(', ')}</strong></>}.
+                  </li>
+                )}
+                {!isAwardsOnly && awardsEnabled && awardNames.length > 0 && (
+                  <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
+                    After scoring, you also name the placings: <strong style={{ fontWeight: 600 }}>{awardNames.join(', ')}</strong>.
+                  </li>
+                )}
+                {extra?.uses_levels && (
+                  <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
+                    Members compete within their skill level. Judge everything together, and name awards separately for each level.
+                  </li>
+                )}
+                {extra?.judging_rounds === 2 && (
+                  <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
+                    There are <strong style={{ fontWeight: 600 }}>two rounds</strong>. Score everything first. The club then picks the finalists, and you score only those in round 2.
+                  </li>
+                )}
+                {(extra?.number_of_judges ?? 1) > 1 && (
+                  <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
+                    {extra!.number_of_judges} judges are scoring independently. Your scores are combined with theirs.
+                  </li>
+                )}
+                {extra?.anonymise_members !== false && (
+                  <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
+                    Photographer names are hidden so you judge the image alone.
                   </li>
                 )}
                 {categoryStats.length > 1 && (
