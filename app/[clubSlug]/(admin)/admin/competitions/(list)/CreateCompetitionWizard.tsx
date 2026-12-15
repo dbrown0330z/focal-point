@@ -1414,6 +1414,13 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
   }
   const subDays = daysBetween(subOpen, subClose)
   const jugDays = daysBetween(jugOpen, jugClose)
+  const [liveNight, setLiveNight] = useState(false)
+  // Live night: the judging window is the event day (judging only opens when a window start date passes).
+  useEffect(() => {
+    if (!liveNight) return
+    onJugOpen(eventDate); onJugClose(eventDate)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveNight, eventDate])
 
   const scorePublishHint = (() => {
     if (scorePublishTiming === 'event-end' && eventDate && eventTime)
@@ -1491,6 +1498,15 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
               </Row>
             )
           })}
+          {!isVote && (
+            <Row label="Scored live on the night" desc={eventDate ? 'Judging opens and closes on the event date, so judges score at the meeting.' : 'Set the meeting date below: judging opens and closes on that day.'}>
+              <input
+                type="checkbox" checked={liveNight} aria-label="Scored live on the night"
+                onChange={e => setLiveNight(e.target.checked)}
+              />
+            </Row>
+          )}
+          {!liveNight && (
           <Row label={isVote ? 'Voting window' : 'Judging window'} desc={isVote ? 'Members vote between these dates; results are revealed after it closes.' : 'Starts after submissions close; these dates stay internal.'}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <DateInput value={jugOpen} onChange={onJugOpen} />
@@ -1499,6 +1515,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
             </div>
             {jugDays > 0 && <div style={{ fontSize: 11.5, color: c.textLabel }}>{jugDays} days to judge</div>}
           </Row>
+          )}
         </Rows>
       </Band>
 

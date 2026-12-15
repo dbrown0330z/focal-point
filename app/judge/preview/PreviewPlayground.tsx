@@ -4,12 +4,13 @@ import { useMemo, useState } from 'react'
 import JudgingClient from '../[token]/judge/[categoryId]/JudgingClient'
 import HowToScore from '../[token]/landing/HowToScore'
 import PreviewAwardsOnly from './PreviewAwardsOnly'
+import PreviewResults from './PreviewResults'
 import { AWARD_SETS, dropAcceptedForSalon } from '@/lib/award-sets'
 import type { AwardTier } from '@/types/competition'
 import type { SubmissionForJudge } from '../[token]/judge/[categoryId]/page'
 
 type Kind = 'scored' | 'salon' | 'awards'
-type Tab  = 'landing' | 'scoring' | 'awards'
+type Tab  = 'landing' | 'scoring' | 'awards' | 'results'
 
 const label: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: 4, fontSize: 12, color: 'var(--text-secondary)' }
 const field: React.CSSProperties = {
@@ -58,7 +59,7 @@ export default function PreviewPlayground({ sample }: { sample: SubmissionForJud
   const awardNames = tiers.map(t => `${t.label}${(t.fixedCount ?? 1) > 1 ? ` × ${t.fixedCount}` : ''}`)
 
   const effIsLead = judges === 1 ? true : isLead
-  const tabs: [Tab, string][] = [['landing', 'Landing page'], ['scoring', kind === 'awards' ? 'Scoring (not used)' : 'Scoring screen'], ['awards', 'Awards screen']]
+  const tabs: [Tab, string][] = [['landing', 'Landing page'], ['scoring', kind === 'awards' ? 'Scoring (not used)' : 'Scoring screen'], ['awards', 'Awards screen'], ['results', 'Results page']]
 
   return (
     <div>
@@ -163,6 +164,14 @@ export default function PreviewPlayground({ sample }: { sample: SubmissionForJud
             acceptanceThreshold={kind === 'salon' ? threshold : null}
             initialView={view}
           />)}
+
+      {tab === 'results' && (
+        <PreviewResults
+          key={`${kind}-${effScoreMax}-${judges}-${levels}-${anon}-${awardsOn}-${setId}-${hmCount}`}
+          sample={sample} scoreMax={effScoreMax} judges={judges} levels={levels} anon={anon}
+          awardTypes={awardsOn ? tiers : []} salonThreshold={kind === 'salon' ? threshold : null} scored={kind !== 'awards'}
+        />
+      )}
 
       {tab === 'awards' && (awardsOn
         ? (effIsLead
