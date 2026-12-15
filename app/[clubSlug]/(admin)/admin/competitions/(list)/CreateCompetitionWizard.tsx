@@ -449,6 +449,7 @@ const PRESET_OPTIONS: { value: JudgingPreset; label: string; desc: string; best:
   { value: 'end-of-year',   label: 'End of year',   desc: "Entries are drawn from the season's results and judged as a final round.",        best: 'Best for annual competitions and trophy nights.' },
 ]
 
+const STARTER_TOP_SCORE = Math.max(0, ...(CLUB_DEFAULTS.recognitionDefaults.benchmark?.bands ?? []).map(b => Number(/(\d+(?:\.\d+)?) or above/.exec(b)?.[1] ?? 0)))
 const STARTER_BANDS = [...(CLUB_DEFAULTS.recognitionDefaults.benchmark?.bands ?? [])].reverse()
 
 // ─── Step 1 — Basics ──────────────────────────────────────────────────────────
@@ -696,6 +697,8 @@ function StepCompType({ config, onChange, baseline }: {
         allowDecimals: baseline.allowDecimals, scoreAggregation: baseline.scoreAggregation,
         minimumScoreToPublish: baseline.minimumScoreToPublish,
         minimumScoreToPublishValue: baseline.minimumScoreToPublishValue,
+        benchmarkEnabled: baseline.benchmarkEnabled, countTowardPOY: baseline.countTowardPOY,
+        awardsEnabled: baseline.awardsEnabled,
       })
     } else if (k === 'awards') {
       onChange({ judgingPreset: 'awards-only', ...PRESET_DEFAULTS['awards-only'], awardsEnabled: true, judgingRounds: 1, countTowardPOY: false, benchmarkEnabled: false })
@@ -716,6 +719,12 @@ function StepCompType({ config, onChange, baseline }: {
           unavailable={!CLUB_VOTE_ENABLED} badge={CLUB_VOTE_ENABLED ? undefined : 'Coming soon'}
           title="Club vote"
           desc="Members vote for their favourites. No judges, no scores, and no standings." />
+        <OptionCard selected={false} onClick={() => {}} unavailable badge="Coming soon"
+          title="Interclub"
+          desc="Compete against other Focal Point clubs, with entries from more than one club." />
+        <OptionCard selected={false} onClick={() => {}} unavailable badge="Coming soon"
+          title="Year-end"
+          desc="Members pick a set of their best images from the season's entries for a final judging." />
       </div>
     </Band>
   )
@@ -985,9 +994,9 @@ function Step3({ config, onChange, baseline, start }: {
 
 // ─── Step 4 — Recognition ─────────────────────────────────────────────────────
 
-function Step4({ config, onChange, baseline, start, benchmarkBands }: {
+function Step4({ config, onChange, baseline, start, benchmarkBands, benchmarkTopScore }: {
   config: CompetitionConfig; onChange: (p: Partial<CompetitionConfig>) => void
-  baseline: CompetitionConfig; start: 'template' | 'scratch'; benchmarkBands: string[]
+  baseline: CompetitionConfig; start: 'template' | 'scratch'; benchmarkBands: string[]; benchmarkTopScore: number
 }) {
   const provText   = start === 'template' ? 'From template' : 'Club default'
   const customText = 'Changed for this competition'
@@ -998,8 +1007,12 @@ function Step4({ config, onChange, baseline, start, benchmarkBands }: {
   const preset = config.judgingPreset
   const showStandings = preset === 'simple-scored' || preset === 'salon'
   const kind = kindOf(preset)
+  // Bands are fixed score cut-offs. If the top band is above the highest possible score, nothing could reach it.
+  const benchBlocked = showStandings && benchmarkTopScore > config.scoreMax
+  const awardNames = config.awardTiers.map(t => t.label)
+  const levelSuffix = config.useLevels ? ', given separately in each skill level' : ''
 
-  // Quick pick REPLACES the award list; confirm first if it was customised.
+  // Award set REPLACES the award list; confirm first if it was customised.
   const c = useContext(ThemeCtx)
   const [awardSetId, setAwardSetId] = useState<string>(
     () => AWARD_SETS.find(x => matchesAwardSet(config.awardTiers.map(t => t.label), x.id))?.id ?? '',
@@ -1024,18 +1037,18 @@ function Step4({ config, onChange, baseline, start, benchmarkBands }: {
           label="Give awards for this competition"
           on={config.awardsEnabled || preset === 'awards-only'}
           onChange={v => onChange({ awardsEnabled: v })}
-          onDesc={preset === 'awards-only' ? 'judges give out the awards below.' : 'judges name placings alongside the scores.'}
+          onDesc={`${preset === 'awards-only' ? 'judges give out' : 'judges name placings alongside the scores:'} ${awardNames.join(', ') || 'no awards chosen yet'}${levelSuffix}.`}
           offDesc="images are scored and ranked only, with no placings named."
           locked={preset === 'awards-only'}
-          lockedNote="Always on — with Awards only judging, awards are the result, so this can't be turned off."
+          lockedNote={`Always on — awards are the result of this competition. Judges give out: ${awardNames.join(', ') || 'no awards chosen yet'}${levelSuffix}.`}
         >
           {(config.awardsEnabled || preset === 'awards-only') && (
             <div style={{ marginTop: 12 }}>
-              <div style={{ fontSize: 12, color: c.textLabel, marginBottom: 6 }}>Quick pick (replaces the list below)</div>
+              <div style={{ fontSize: 12, color: c.textLabel, marginBottom: 6 }}>Award set — choosing one replaces the awards shown below</div>
               <Sel
                 value={awardSetId}
                 onChange={pickAwardSet}
-                options={AWARD_SETS.map(x => ({ value: x.id, label: x.label }))}
+                options={AWARD_SETS.filter(x => x.id !== 'peoples').map(x => ({ value: x.id, label: x.label }))}
                 width={300} placeholder="Custom list"
               />
             </div>
@@ -1051,6 +1064,14 @@ function Step4({ config, onChange, baseline, start, benchmarkBands }: {
       </Band>
       )}
 
+      {config.useLevels && (
+        <Band label="Skill levels" subLine="On for this competition">
+          <div style={{ fontSize: 13.5, color: c.textMuted, lineHeight: 1.6, maxWidth: '56ch' }}>
+            Results, awards and standings are worked out separately for each skill level. Judges still score one pool.
+          </div>
+        </Band>
+      )}
+
       {!showStandings && (
         <NotApplicable label="Standings"
           why={kind === 'vote' ? 'Club votes do not score images, so they do not count toward benchmarks or Photographer of the Year.' : 'Awards-only competitions have no scores, so they do not count toward benchmarks or Photographer of the Year.'} />
@@ -1062,18 +1083,20 @@ function Step4({ config, onChange, baseline, start, benchmarkBands }: {
             <div>
               <TogRow
                 label="Benchmark classification"
-                on={config.benchmarkEnabled}
+                on={config.benchmarkEnabled && !benchBlocked}
+                locked={benchBlocked}
+                lockedNote={`Not available. Your benchmark bands go up to ${benchmarkTopScore}, but this competition scores 1 to ${config.scoreMax}, so no image could reach the top bands. Change the score scale on the Judging step, or the bands in Recognition settings.`}
                 onChange={v => onChange({ benchmarkEnabled: v })}
                 onDesc="images from this competition will be included in benchmark standings, classified against your club's bands."
                 offDesc="images from this competition will NOT be included in benchmark standings."
               >
-                {config.benchmarkEnabled && benchmarkBands.length > 0 && (
+                {config.benchmarkEnabled && !benchBlocked && benchmarkBands.length > 0 && (
                   <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                     {benchmarkBands.map(b => <BandChip key={b} label={b} />)}
                   </div>
                 )}
               </TogRow>
-              {benchCustom && (
+              {benchCustom && !benchBlocked && (
                 <div style={{ marginTop: 8 }}>
                   <ProvChip isCustom={benchCustom}
                     resetTo={baseline.benchmarkEnabled ? 'on' : 'off'}
@@ -1189,6 +1212,7 @@ function Step5({ name, config, baseline, includedCats, baseCats, start, selected
   if (config.awardsEnabled || preset === 'awards-only') recParts.push('Awards given')
   if (showStandings && config.benchmarkEnabled) recParts.push('Benchmark classification')
   if (showStandings && config.countTowardPOY) recParts.push('Current season POY standings')
+  if (config.useLevels) recParts.push('Per skill level')
   if (kind === 'vote') { recParts.length = 0; recParts.push('Winner = most votes', 'Standings not applicable') }
   else if (!showStandings) recParts.push('Standings not applicable')
   const recLine = recParts.join(' · ') || 'No recognition settings'
@@ -1624,7 +1648,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
 
 export default function CreateCompetitionWizard({
   open, onClose, templates, members, meetingLocations,
-  clubCategories = [], clubDefaults = {}, defaultAudience = 'members-only', benchmarkBands, clubSlug, levelsEnabled = false,
+  clubCategories = [], clubDefaults = {}, defaultAudience = 'members-only', benchmarkBands, clubSlug, levelsEnabled = false, benchmarkTopScore,
 }: {
   open:             boolean
   onClose:          () => void
@@ -1635,6 +1659,7 @@ export default function CreateCompetitionWizard({
   clubDefaults?:    Partial<CompetitionConfig>
   defaultAudience?: 'members-only' | 'members-first' | 'public'
   benchmarkBands?:  string[]
+  benchmarkTopScore?: number
   clubSlug:         string
   levelsEnabled?:   boolean
 }) {
@@ -1799,6 +1824,7 @@ export default function CreateCompetitionWizard({
           ...config,
           categories: includedCats,
           competitionType: 'digital',
+          benchmarkEnabled: config.benchmarkEnabled && !((benchmarkTopScore ?? STARTER_TOP_SCORE) > config.scoreMax),
         }
         await createCompetitionFromSchedule({ config: configPayload, schedule: schedulePayload, competitionType: 'digital', status })
 
@@ -1950,6 +1976,7 @@ export default function CreateCompetitionWizard({
               config={config} onChange={onChange}
               baseline={baseline} start={start}
               benchmarkBands={benchmarkBands ?? STARTER_BANDS}
+              benchmarkTopScore={benchmarkTopScore ?? STARTER_TOP_SCORE}
             />
           )}
           {step === 6 && (

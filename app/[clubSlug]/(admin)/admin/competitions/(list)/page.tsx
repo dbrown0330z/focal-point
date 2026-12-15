@@ -127,6 +127,9 @@ export default async function AdminCompetitionsPage() {
         'Accepted — below all thresholds',
       ]
     : undefined
+  const benchmarkTopScore: number | undefined = savedBands?.length
+    ? Math.max(0, ...savedBands.map(b => b.minScore ?? 0))
+    : undefined
 
   const defaultAudience: 'members-only' | 'members-first' | 'public' =
     d?.results_visibility === 'public-same-time' ? 'public'
@@ -190,6 +193,7 @@ export default async function AdminCompetitionsPage() {
       clubDefaults={clubDefaults}
       defaultAudience={defaultAudience}
       benchmarkBands={benchmarkBands}
+      benchmarkTopScore={benchmarkTopScore}
       defaultsReviewed={!!competitionDefaults || (categoryRows?.length ?? 0) > 0}
       clubSlug={clubSlug}
       levelsEnabled={levelRow?.member_classes_enabled ?? false}
