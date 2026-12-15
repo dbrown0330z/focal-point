@@ -1009,7 +1009,7 @@ function Step4({ config, onChange, baseline, start, benchmarkBands, benchmarkTop
   const kind = kindOf(preset)
   // Bands are fixed score cut-offs. If the top band is above the highest possible score, nothing could reach it.
   const benchBlocked = showStandings && benchmarkTopScore > config.scoreMax
-  const awardNames = config.awardTiers.map(t => t.label)
+  const awardNames = config.awardTiers.map(t => `${t.label}${(t.fixedCount ?? 1) > 1 ? ` × ${t.fixedCount}` : ''}`)
   const levelSuffix = config.useLevels ? ', given separately in each skill level' : ''
 
   // Award set REPLACES the award list; confirm first if it was customised.
@@ -1054,9 +1054,14 @@ function Step4({ config, onChange, baseline, start, benchmarkBands, benchmarkTop
             </div>
           )}
           {(config.awardsEnabled || preset === 'awards-only') && config.awardTiers.length > 0 && (
-            <div style={{ marginTop: 12, display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ fontSize: 12, color: c.textLabel }}>How many of each award are given per category{config.useLevels ? ' (per level)' : ''}</div>
               {config.awardTiers.map(t => (
-                <BandChip key={t.id} label={`${t.label}${(t.fixedCount ?? 1) > 1 ? ` × ${t.fixedCount}` : ''}`} />
+                <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 220 }}><BandChip label={t.label} /></div>
+                  <Stepper value={t.fixedCount ?? 1} min={1} max={20}
+                    onChange={v => onChange({ awardTiers: config.awardTiers.map(x => x.id === t.id ? { ...x, fixedCount: v } : x) })} />
+                </div>
               ))}
             </div>
           )}

@@ -8,6 +8,7 @@ import StatusBadge, { type JudgeStatus } from './StatusBadge'
 import ResetJudgingButton from './ResetJudgingButton'
 import JudgeGuideModal from './JudgeGuideModal'
 import type { AwardTier } from '@/types/competition'
+import { getLeadJudge } from '@/lib/judging/lead'
 
 export default async function JudgeLandingPage({
   params,
@@ -85,6 +86,8 @@ export default async function JudgeLandingPage({
       judging_rounds: number | null; acceptance_threshold: number | null; number_of_judges: number | null
     } | null }
   const awardNames = awardTypes.map(t => t.label).filter(Boolean)
+  const lead = await getLeadJudge(supabase, judgeToken!.competition_id)
+  const isLead = !lead || lead.id === judgeToken!.id
 
   // Fetch categories
   const { data: categories } = await supabase
@@ -168,7 +171,7 @@ export default async function JudgeLandingPage({
     ? true
     : totalEntries > 0 && totalScored >= totalEntries
 
-  const allAwardsDone = awardsEnabled
+  const allAwardsDone = awardsEnabled && isLead
     ? categoryStats.every(c => c.awardsComplete)
     : true
 
@@ -329,13 +332,18 @@ export default async function JudgeLandingPage({
                       : ' Images above the club\'s acceptance score are accepted into the show.'}
                   </li>
                 )}
-                {isAwardsOnly && (
+                {!isLead && (
+                  <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
+                    <strong style={{ fontWeight: 600 }}>{lead?.name || 'The lead judge'}</strong> is the lead judge and gives the final awards. {isAwardsOnly ? 'There is nothing for you to score, so you can submit when ready.' : 'You score only.'}
+                  </li>
+                )}
+                {isAwardsOnly && isLead && (
                   <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
                     There are no scores. Choose the images that deserve an award
                     {awardNames.length > 0 && <>: <strong style={{ fontWeight: 600 }}>{awardNames.join(', ')}</strong></>}.
                   </li>
                 )}
-                {!isAwardsOnly && awardsEnabled && awardNames.length > 0 && (
+                {!isAwardsOnly && awardsEnabled && isLead && awardNames.length > 0 && (
                   <li style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--text-primary)', opacity: 0.85 }}>
                     After scoring, you also name the placings: <strong style={{ fontWeight: 600 }}>{awardNames.join(', ')}</strong>.
                   </li>
@@ -577,7 +585,7 @@ export default async function JudgeLandingPage({
               )}
 
               {/* Awards progress — shown when awards enabled */}
-              {awardsEnabled && (
+              {awardsEnabled && isLead && (
                 <div style={{ marginTop: isAwardsOnly ? 0 : 20, opacity: scoringDone ? 1 : 0.5 }}>
                   {!isAwardsOnly && (
                     <p style={{

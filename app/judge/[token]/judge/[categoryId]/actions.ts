@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendAdminJudgeDQ } from '@/lib/email/send'
 import { awardLimit, resolveAwardTiers } from '@/lib/judging/awards'
+import { getLeadJudge } from '@/lib/judging/lead'
 import type { AwardTier } from '@/types/competition'
 
 // ── Shared: validate token and return judge_token row ─────────────────────────
@@ -105,6 +106,8 @@ export async function saveAward(
     .single()
   const comp = tok?.competitions as unknown as { preset: string; award_types: AwardTier[] | null; uses_levels?: boolean | null } | null
   if (!tok || !comp) return { error: 'Invalid token' }
+  const lead = await getLeadJudge(service, tok.competition_id)
+  if (lead && lead.id !== judgeToken.id) return { error: 'Only the lead judge gives awards.' }
   const isAwardsOnly = comp.preset === 'awards-only'
 
   const { data: sub } = await service
@@ -120,9 +123,8 @@ export async function saveAward(
     const tier  = tiers.find(t => t.id === awardId)
     if (!tier) return { error: 'Unknown award' }
 
-    // Awards-only: each tier is capped at its configured count per category.
-    // Scored competitions keep the original rule of one image per award per category.
-    const limit = isAwardsOnly ? awardLimit(tier) : 1
+    // Each tier is capped at its configured count per category (default 1)
+    const limit = awardLimit(tier)
 
     // Levels competitions give each award once per level within a category.
     let catSubsQuery = service

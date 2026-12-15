@@ -428,14 +428,16 @@ function AwardSelector({
     >
       <option value="">No award</option>
       {awardTypes.map(award => {
-        const isAssignedElsewhere = assignedAwardIds.includes(award.id) && award.id !== currentAwardId
+        const limit = Math.max(1, award.fixedCount ?? 1)
+        const givenElsewhere = assignedAwardIds.filter(id => id === award.id).length - (award.id === currentAwardId ? 1 : 0)
+        const isAssignedElsewhere = givenElsewhere >= limit
         return (
           <option
             key={award.id}
             value={award.id}
             disabled={isAssignedElsewhere}
           >
-            {award.label}{isAssignedElsewhere ? ' (assigned)' : ''}
+            {award.label}{isAssignedElsewhere ? (limit > 1 ? ` (all ${limit} given)` : ' (assigned)') : limit > 1 ? ` (${givenElsewhere} of ${limit} given)` : ''}
           </option>
         )
       })}
