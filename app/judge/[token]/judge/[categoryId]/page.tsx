@@ -18,6 +18,8 @@ export type SubmissionForJudge = {
   memberName:      string | null
   exifData:        Record<string, unknown> | null
   judgeUploadUrl:  string | null
+  /** Skill level snapshot at entry; only set when the competition uses levels. */
+  memberLevel?:    string | null
 }
 
 export default async function JudgeCategoryPage({
@@ -40,7 +42,7 @@ export default async function JudgeCategoryPage({
     .select(`id, judge_name, competition_id, submitted_at,
              competitions(title, status, score_min, score_max, preset,
                           allow_half_points, anonymise_members, anonymise_exif,
-                          require_feedback)`)
+                          require_feedback, uses_levels)`)
     .eq('token', token)
     .single()
 
@@ -54,6 +56,7 @@ export default async function JudgeCategoryPage({
     anonymise_members: boolean
     anonymise_exif:    boolean
     require_feedback:  boolean
+    uses_levels?:      boolean | null
   } | null
 
   // Columns added in migration 20261214000002 — tolerate it not having run yet.
@@ -95,7 +98,7 @@ export default async function JudgeCategoryPage({
   const finalsOnly = await isFinalsRound(supabase, judgeToken.competition_id)
   let subsQuery = supabase
     .from('submissions')
-    .select('id, member_id, images(title, description, storage_path, exif_data), profiles!member_id(display_name)')
+    .select('id, member_id, member_level, images(title, description, storage_path, exif_data), profiles!member_id(display_name)')
     .eq('competition_id', judgeToken.competition_id)
     .eq('category_id', categoryId)
     .eq('status', 'submitted')
@@ -137,6 +140,7 @@ export default async function JudgeCategoryPage({
       memberName:     profile?.display_name ?? null,
       exifData:       image.exif_data ?? null,
       judgeUploadUrl: existing?.judgeUploadUrl ?? null,
+      memberLevel:    competition?.uses_levels ? ((sub as unknown as { member_level?: string | null }).member_level ?? 'No level') : null,
     }
   })
 
