@@ -40,3 +40,8 @@ export const matchesAwardSet = (names: string[], setId: string): boolean => {
   const b = set.items.map(i => i.name.toLowerCase())
   return a.length === b.length && a.every((n, i) => n === b[i])
 }
+
+/** Accept/decline (salon) competitions decide acceptance from the score, so a manual "Accepted" award is never offered. */
+export function dropAcceptedForSalon<T extends { label: string }>(tiers: T[], preset: string | null | undefined): T[] {
+  return preset === 'salon' ? tiers.filter(t => t.label !== 'Accepted') : tiers
+}

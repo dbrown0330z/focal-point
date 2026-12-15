@@ -1,5 +1,6 @@
 'use server'
 
+import { dropAcceptedForSalon } from '@/lib/award-sets'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { headers, cookies } from 'next/headers'
@@ -413,7 +414,7 @@ export async function createCompetitionFromSchedule(args: {
       // DB stores snake_case ('once_per_type'); the wizard uses kebab-case
       image_reuse_rule:  config.imageReusePolicy.replace(/-/g, '_'),
       awards_enabled:    config.awardsEnabled || config.judgingPreset === 'awards-only',
-      award_types:       (config.awardsEnabled || config.judgingPreset === 'awards-only' ? config.awardTiers : []) as unknown as import('@/types/database').Json,
+      award_types:       (config.awardsEnabled || config.judgingPreset === 'awards-only' ? dropAcceptedForSalon(config.awardTiers, config.judgingPreset) : []) as unknown as import('@/types/database').Json,
     })
     .select('id')
     .single()

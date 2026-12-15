@@ -1,4 +1,5 @@
 import { isFinalsRound } from '@/lib/judging/rounds'
+import { dropAcceptedForSalon } from '@/lib/award-sets'
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -115,7 +116,7 @@ export default async function AwardsPage({
 
   const isAwardsOnly   = competition.preset === 'awards-only'
   const showMemberName = !(competition.anonymise_members ?? true)
-  const configuredTypes = (competition.award_types ?? []) as AwardTier[]
+  const configuredTypes = dropAcceptedForSalon((competition.award_types ?? []) as AwardTier[], competition.preset)
   const awardTypes      = isAwardsOnly ? resolveAwardTiers(configuredTypes) : configuredTypes
 
   // Skill levels: awards are given within each level, so show one level at a time.
