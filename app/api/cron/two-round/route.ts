@@ -6,8 +6,9 @@ import { sendRound1Closed, sendRound2Open } from '@/lib/email/send'
 // Runs daily (06:15 UTC) via Vercel Cron. Idempotent: reminders_sent.round1Closed / round2Opened.
 //  1. Round 1 window has passed -> pick finalists, hold or open round 2, email judges and admins.
 //  2. Round 2 open date reached -> open round 2, email judges and admins.
+//  3. Round 2 close date passed -> end judging (status results_pending).
 
-type Flags = { round1Closed?: boolean; round2Opened?: boolean } & Record<string, unknown>
+type Flags = { round1Closed?: boolean; round2Opened?: boolean; round2Closed?: boolean } & Record<string, unknown>
 type Judge = { judge_name: string; judge_email: string; token: string }
 
 function fmt(iso: string): string {
@@ -24,7 +25,7 @@ export async function GET(req: Request) {
   const origin = process.env.NEXT_PUBLIC_APP_URL ?? 'https://focalpointapp.com'
 
   const { data: comps, error } = await db.from('competitions')
-    .select('id, club_id, title, status, current_round, judging_closes_at, round2_opens_at, reminders_sent, judge_tokens(judge_name, judge_email, token)')
+    .select('id, club_id, title, status, current_round, judging_closes_at, round2_opens_at, round2_closes_at, reminders_sent, judge_tokens(judge_name, judge_email, token)')
     .eq('judging_rounds', 2)
     .in('status', ['judging', 'judging_on_hold'])
     .is('deleted_at', null)
@@ -48,7 +49,7 @@ export async function GET(req: Request) {
 
   const actions: string[] = []
   for (const c of comps as { id: string; club_id: string; title: string; status: string; current_round: number | null
-    judging_closes_at: string | null; round2_opens_at: string | null; reminders_sent: Flags | null; judge_tokens: Judge[] | null }[]) {
+    judging_closes_at: string | null; round2_opens_at: string | null; round2_closes_at: string | null; reminders_sent: Flags | null; judge_tokens: Judge[] | null }[]) {
     const flags: Flags = c.reminders_sent ?? {}
     const judges = c.judge_tokens ?? []
     const round2Future = !!c.round2_opens_at && new Date(c.round2_opens_at) > now
@@ -83,6 +84,13 @@ export async function GET(req: Request) {
         catch (e) { console.error('round2Open admin email failed', c.title, e) }
       }
       actions.push(`${c.title}: round 2 opened`)
+      continue
+    }
+
+    // 3. Round 2 closed: end judging, same status as the manual "end judging" button
+    if (c.current_round === 2 && c.status === 'judging' && !flags.round2Closed && c.round2_closes_at && new Date(c.round2_closes_at) < now) {
+      await db.from('competitions').update({ status: 'results_pending', reminders_sent: { ...flags, round2Closed: true } }).eq('id', c.id)
+      actions.push(`${c.title}: round 2 closed, judging ended`)
     }
   }
   return NextResponse.json({ ok: true, processed: comps.length, actions })

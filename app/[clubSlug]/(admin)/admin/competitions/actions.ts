@@ -133,12 +133,12 @@ export async function updateCompetitionTitle(id: string, title: string) {
 
 export async function updateScheduleField(
   id: string,
-  field: 'opens_at' | 'closes_at' | 'judging_opens_at' | 'judging_closes_at' | 'results_at' | 'results_event_type',
+  field: 'opens_at' | 'closes_at' | 'judging_opens_at' | 'judging_closes_at' | 'round2_opens_at' | 'round2_closes_at' | 'results_at' | 'results_event_type',
   value: string | null,
 ) {
   const supabase = createServiceClient()
-  // results_at and results_event_type are added in migration 20260418010000 — silently skip if not yet run
-  if (field === 'results_at' || field === 'results_event_type') {
+  // results_at / results_event_type (migration 20260418010000) and round2_* (20261215000001): silently skip if not yet run
+  if (field === 'results_at' || field === 'results_event_type' || field === 'round2_opens_at' || field === 'round2_closes_at') {
     await supabase.from('competitions').update({ [field]: value }).eq('id', id)
     // ignore error — schema may not have these columns yet
   } else {

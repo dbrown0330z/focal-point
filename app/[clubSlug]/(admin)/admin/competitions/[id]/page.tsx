@@ -147,6 +147,12 @@ export default async function CompetitionDetailPage({
       .filter((v): v is string => !!v)
   ))
 
+  // Round 2 window (migration 20261215000001): separate query so the page works before it has run.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: round2Dates } = await (admin as any)
+    .from('competitions').select('round2_opens_at, round2_closes_at').eq('id', id).maybeSingle() as
+    { data: { round2_opens_at: string | null; round2_closes_at: string | null } | null }
+
   // Auto-transition: if judging window has opened, status is still 'open', and a judge is assigned
   const now = new Date()
   const judgeToken = comp.judge_tokens?.[0] ?? null
@@ -324,6 +330,9 @@ export default async function CompetitionDetailPage({
         closesAt={competition.closes_at ?? null}
         judgingOpensAt={comp.judging_opens_at ?? null}
         judgingClosesAt={comp.judging_closes_at ?? null}
+        twoRounds={(competition as { judging_rounds?: number }).judging_rounds === 2}
+        round2OpensAt={round2Dates?.round2_opens_at ?? null}
+        round2ClosesAt={round2Dates?.round2_closes_at ?? null}
         results={{
           resultsAt:             comp.results_at                    ?? null,
           resultsEventType:      comp.results_event_type            ?? null,
