@@ -758,7 +758,8 @@ export default function JudgingClient({
   ]
 
   // Show individual score buttons for small ranges (≤ 10 steps)
-  const showNumberButtons = scoreMax - scoreMin <= 10
+  // Never more than 10 buttons; larger ranges use the slider, typed entry and quick picks.
+  const showNumberButtons = scoreMax - scoreMin + 1 <= 10
 
   // Keep a ref so the async save callback always sees fresh scores without stale closures
   const localScoresRef = useRef(localScores)
@@ -2261,6 +2262,11 @@ export default function JudgingClient({
                         </div>
 
                         <div onClick={e => e.stopPropagation()}>
+                          {acceptAt !== null && (
+                            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 5 }}>
+                              {acceptAt}+ accepted
+                            </div>
+                          )}
                           {/* Slider row — always visible */}
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 7 }}>
                             <input
@@ -2665,6 +2671,12 @@ function ScorePanel({
                 transition: 'all 0.1s',
               }}>{n}</button>
             ))}
+          </div>
+        )}
+
+        {acceptAt !== null && (
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 8 }}>
+            Scores of <strong>{acceptAt}</strong> or higher are accepted; below {acceptAt} is declined.
           </div>
         )}
 

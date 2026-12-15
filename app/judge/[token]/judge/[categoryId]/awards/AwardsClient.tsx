@@ -8,6 +8,7 @@ import { saveAward, markAwardsComplete } from '../actions'
 import type { SubmissionForAwards } from './page'
 import type { AwardTier } from '@/types/competition'
 import AwardsOnlyBoard from './AwardsOnlyBoard'
+import { Filmstrip, useViewerKeys } from './viewer-shared'
 
 // How many entries to show initially in scored mode before "Show all"
 const DEFAULT_SHOW_COUNT = 10
@@ -413,7 +414,7 @@ function AwardSelector({
   return (
     <select
       value={currentAwardId ?? ''}
-      onChange={e => onChange(e.target.value || null)}
+      onChange={e => { onChange(e.target.value || null); e.currentTarget.blur() }}
       style={{
         fontSize:     13,
         padding:      '6px 10px',
@@ -472,6 +473,12 @@ function FullscreenViewer({
 }) {
   const [idx, setIdx] = useState(initialIdx)
   const sub           = submissions[idx]
+
+  useViewerKeys({
+    onPrev:  () => setIdx(i => Math.max(0, i - 1)),
+    onNext:  () => setIdx(i => Math.min(submissions.length - 1, i + 1)),
+    onClose,
+  })
 
   if (!sub) return null
 
@@ -589,14 +596,13 @@ function FullscreenViewer({
         )}
       </div>
 
-      {/* Bottom bar: position indicator */}
-      <div style={{
-        textAlign:  'center',
-        padding:    '8px',
-        color:      '#737373',
-        fontSize:   13,
-        flexShrink: 0,
-      }}>
+      {/* Filmstrip: gold badge shows which images already have an award */}
+      <Filmstrip
+        items={submissions.map(x => ({ id: x.id, thumbUrl: x.thumbUrl, title: x.imageTitle, badge: awardTypes.find(a => a.id === awards[x.id])?.label ?? null }))}
+        currentIndex={idx}
+        onPick={setIdx}
+      />
+      <div style={{ textAlign: 'center', padding: '6px', color: '#737373', fontSize: 13, flexShrink: 0, background: 'rgba(0,0,0,0.55)' }}>
         {idx + 1} / {submissions.length}
       </div>
     </div>

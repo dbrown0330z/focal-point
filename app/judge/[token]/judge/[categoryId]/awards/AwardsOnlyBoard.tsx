@@ -6,6 +6,7 @@
 import { useMemo, useState } from 'react'
 import type { AwardTier } from '@/types/competition'
 import { awardLimit } from '@/lib/judging/awards'
+import { Filmstrip, useMinWidth, useViewerKeys } from './viewer-shared'
 
 export type BoardSubmission = {
   id:          string
@@ -42,8 +43,15 @@ export default function AwardsOnlyBoard({
   const totalSlots = awardTypes.reduce((n, t) => n + awardLimit(t), 0)
   const totalUsed  = Object.values(usedCount).reduce((a, b) => a + b, 0)
 
+  const wide = useMinWidth(960)
   const openIdx = openId ? submissions.findIndex(s => s.id === openId) : -1
   const open    = openIdx >= 0 ? submissions[openIdx] : null
+
+  useViewerKeys({
+    onPrev:  () => { if (open && openIdx > 0) setOpenId(submissions[openIdx - 1].id) },
+    onNext:  () => { if (open && openIdx < submissions.length - 1) setOpenId(submissions[openIdx + 1].id) },
+    onClose: () => { if (open) { setOpenId(null); setError(null) } },
+  })
 
   async function assign(subId: string, awardId: string | null) {
     setError(null)
@@ -57,8 +65,113 @@ export default function AwardsOnlyBoard({
 
   return (
     <div>
+      {wide ? (
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 300px', gap: 28, alignItems: 'start' }}>
+          <div>
+      {/* Image grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 12 }}>
+        {submissions.map(s => {
+          const award = awards[s.id] ? tierById.get(awards[s.id]!)?.tier : null
+          return (
+            <button
+              key={s.id}
+              onClick={() => setOpenId(s.id)}
+              aria-label={`${s.imageTitle}${award ? `, ${award.label}` : ''}`}
+              style={{
+                padding: 0, textAlign: 'left', cursor: 'pointer', overflow: 'hidden', borderRadius: 10,
+                background: 'var(--surface-2)', fontFamily: 'inherit',
+                border: award ? '2px solid var(--spot-gold)' : '1px solid var(--border-default)',
+              }}
+            >
+              <div style={{ position: 'relative', aspectRatio: '4 / 3', background: 'var(--surface-1)' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={s.thumbUrl} alt={s.imageTitle} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                {award && (
+                  <span style={{
+                    position: 'absolute', top: 8, left: 8, fontSize: 12, fontWeight: 700,
+                    padding: '3px 9px', borderRadius: 9999, background: 'var(--spot-gold)', color: '#fff',
+                  }}>
+                    {award.label}
+                  </span>
+                )}
+              </div>
+              <div style={{ padding: '8px 10px' }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {s.imageTitle}
+                </div>
+                {s.memberName && <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{s.memberName}</div>}
+              </div>
+            </button>
+          )
+        })}
+      </div>
+
+          </div>
+          <aside style={{ position: 'sticky', top: 112, maxHeight: 'calc(100vh - 128px)', overflowY: 'auto', paddingRight: 4 }}>
+            <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 10px' }}>Awards</h2>
       {/* Award tracker */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', flexDirection: wide ? 'column' : 'row', alignItems: wide ? 'stretch' : undefined, gap: 8, marginBottom: 8 }}>
+        {awardTypes.map(t => {
+          const used  = usedCount[t.id] ?? 0
+          const limit = awardLimit(t)
+          const full  = used >= limit
+          return (
+            <span key={t.id} style={{
+              fontSize: 13, fontWeight: 600, padding: '5px 12px', borderRadius: 9999,
+              background: full ? 'var(--status-success-bg)' : 'var(--surface-1)',
+              color:      full ? 'var(--status-success-text)' : 'var(--text-secondary)',
+              border:     `1px solid ${full ? 'var(--status-success)' : 'var(--border-default)'}`,
+            }}>
+              {full ? '✓ ' : ''}{t.label}{limit > 1 ? ` ${used}/${limit}` : ''}
+            </span>
+          )
+        })}
+      </div>
+      <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '0 0 20px' }}>
+        {totalUsed} of {totalSlots} awards given
+      </p>
+
+      {/* Review */}
+      <div style={{ marginTop: wide ? 20 : 32 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 10px' }}>Your awards</h2>
+        {awarded.length === 0 ? (
+          <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
+            No awards given yet. Tap an image to choose an award for it.
+          </p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {awarded.map(s => (
+              <div key={s.id} style={{
+                display: 'flex', alignItems: 'center', gap: 12, padding: '8px 12px',
+                background: 'var(--surface-2)', border: '1px solid var(--border-default)', borderRadius: 8,
+              }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={s.thumbUrl} alt="" style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 6 }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{tierById.get(awards[s.id]!)?.tier.label}</div>
+                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.imageTitle}</div>
+                </div>
+                {!readOnly && (
+                  <button onClick={() => setOpenId(s.id)} style={{ background: 'none', border: 'none', color: 'var(--action-primary)', fontSize: 13, fontWeight: 500, cursor: 'pointer' }}>
+                    Change
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        {totalUsed < totalSlots && awarded.length > 0 && (
+          <p style={{ fontSize: 13, color: 'var(--status-warning-text)', margin: '10px 0 0' }}>
+            {totalSlots - totalUsed} {totalSlots - totalUsed === 1 ? 'award is' : 'awards are'} still unused. You can leave awards unused if you prefer.
+          </p>
+        )}
+      </div>
+
+          </aside>
+        </div>
+      ) : (<>
+      {/* Award tracker */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', flexDirection: wide ? 'column' : 'row', alignItems: wide ? 'stretch' : undefined, gap: 8, marginBottom: 8 }}>
         {awardTypes.map(t => {
           const used  = usedCount[t.id] ?? 0
           const limit = awardLimit(t)
@@ -118,7 +231,7 @@ export default function AwardsOnlyBoard({
       </div>
 
       {/* Review */}
-      <div style={{ marginTop: 32 }}>
+      <div style={{ marginTop: wide ? 20 : 32 }}>
         <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', margin: '0 0 10px' }}>Your awards</h2>
         {awarded.length === 0 ? (
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
@@ -153,6 +266,7 @@ export default function AwardsOnlyBoard({
         )}
       </div>
 
+      </>)}
       {/* Image + award chooser */}
       {open && (
         <div role="dialog" aria-modal="true" aria-label={open.imageTitle} style={{
@@ -182,6 +296,12 @@ export default function AwardsOnlyBoard({
               <button aria-label="Next image" onClick={() => setOpenId(submissions[openIdx + 1].id)} style={navBtn('right')}>›</button>
             )}
           </div>
+
+          <Filmstrip
+            items={submissions.map(x => ({ id: x.id, thumbUrl: x.thumbUrl, title: x.imageTitle, badge: awards[x.id] ? tierById.get(awards[x.id]!)?.tier.label : null }))}
+            currentIndex={openIdx}
+            onPick={i => setOpenId(submissions[i].id)}
+          />
 
           <div style={{ flexShrink: 0, padding: '14px 16px 20px', background: 'rgba(0,0,0,0.55)' }}>
             {error && <p role="alert" style={{ color: '#F09595', fontSize: 13, textAlign: 'center', margin: '0 0 10px' }}>{error}</p>}
