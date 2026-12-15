@@ -147,9 +147,9 @@ export default function PreviewPlayground({ sample }: { sample: SubmissionForJud
       {tab === 'scoring' && (kind === 'awards'
         ? <p style={{ padding: 24, fontSize: 14, color: 'var(--text-secondary)' }}>Awards-only competitions have no scoring screen. Open the Awards screen tab.</p>
         : <JudgingClient
-            key={`${kind}-${view}-${effScoreMax}-${half}-${threshold}-${feedback}-${anon}`}
+            key={`${kind}-${view}-${effScoreMax}-${half}-${threshold}-${feedback}-${anon}-${levels}`}
             preview token="preview" categoryId="preview-cat" categoryName="Sample category"
-            competitionTitle="Preview competition" submissions={sample}
+            competitionTitle="Preview competition" submissions={levels ? sample.map((x, i) => ({ ...x, memberLevel: ['Novice', 'Intermediate', 'Advanced'][i % 3] })) : sample}
             prevCategoryId={null} nextCategoryId={null}
             allCategories={[{ id: 'preview-cat', name: 'Sample category' }]}
             scoreMin={1} scoreMax={effScoreMax} allowHalfPoints={half && kind === 'scored'}

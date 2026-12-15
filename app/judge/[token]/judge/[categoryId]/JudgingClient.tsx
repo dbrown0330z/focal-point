@@ -232,6 +232,9 @@ function DraggableCard({
       }}>
         {sub.imageTitle}
       </span>
+      {sub.memberLevel && (
+        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', pointerEvents: 'none' }}>{sub.memberLevel}</span>
+      )}
 
       {localScore.score !== null ? (
         <span style={{
@@ -1719,6 +1722,9 @@ export default function JudgingClient({
                               color: 'var(--text-primary)', margin: '2px 0 0', letterSpacing: '-0.01em',
                               lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                             }}>{currentSub?.imageTitle}</h2>
+                            {currentSub?.memberLevel && (
+                              <span style={{ display: 'inline-block', marginTop: 4, fontSize: 11, fontWeight: 700, borderRadius: 4, padding: '2px 7px', color: 'var(--text-secondary)', background: 'var(--surface-0)', border: '1px solid var(--border-default)' }}>{currentSub.memberLevel}</span>
+                            )}
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0, marginTop: 2 }}>
                             {currentSub && (
@@ -2247,6 +2253,9 @@ export default function JudgingClient({
                             fontSize: 14, fontWeight: 600, color: 'var(--text-primary)',
                             margin: 0, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                           }}>{sub.imageTitle}</p>
+                          {sub.memberLevel && (
+                            <span style={{ fontSize: 11, fontWeight: 700, borderRadius: 4, padding: '2px 7px', flexShrink: 0, color: 'var(--text-secondary)', background: 'var(--surface-0)', border: '1px solid var(--border-default)' }}>{sub.memberLevel}</span>
+                          )}
                           <button
                             onClick={e => { e.stopPropagation(); handleFlagChange(sub.id, !ls?.flagged) }}
                             title={ls?.flagged ? 'Remove flag' : 'Flag for review'}
