@@ -764,8 +764,10 @@ export default function JudgingClient({
   ]
 
   // Show individual score buttons for small ranges (≤ 10 steps)
-  // Never more than 10 buttons; larger ranges use the slider, typed entry and quick picks.
-  const showNumberButtons = scoreMax - scoreMin + 1 <= 10
+  // Up to 10 values: one button per score. Bigger ranges: 8 evenly spaced values (two rows of four) from min to max.
+  const buttonScores: number[] = scoreMax - scoreMin + 1 <= 10
+    ? Array.from({ length: scoreMax - scoreMin + 1 }, (_, i) => scoreMin + i)
+    : Array.from({ length: 8 }, (_, i) => Math.round(scoreMin + (i * (scoreMax - scoreMin)) / 7))
 
   // Keep a ref so the async save callback always sees fresh scores without stale closures
   const localScoresRef = useRef(localScores)
@@ -1803,7 +1805,7 @@ export default function JudgingClient({
                             scoreMax={scoreMax}
                             allowHalfPoints={allowHalfPoints}
                             feedbackMode={feedbackMode}
-                            showNumberButtons={showNumberButtons}
+                            buttonScores={buttonScores}
                             acceptAt={acceptAt}
                             uploadUrl={uploadMap[currentSub.id] ?? null}
                             uploading={uploading === currentSub.id}
@@ -2606,7 +2608,7 @@ function FeedbackField({
 // ─── ScorePanel ────────────────────────────────────────────────────────────────
 function ScorePanel({
   submissionId, localScore, assignedBucket, onScoreChange, onNotesChange, onFlagChange,
-  scoreMin, scoreMax, allowHalfPoints, feedbackMode, showNumberButtons,
+  scoreMin, scoreMax, allowHalfPoints, feedbackMode, buttonScores,
   acceptAt, uploadUrl, uploading, onUpload, onRemoveUpload,
 }: {
   acceptAt:          number | null
@@ -2620,7 +2622,7 @@ function ScorePanel({
   scoreMax:          number
   allowHalfPoints:   boolean
   feedbackMode:      'none' | 'optional' | 'required'
-  showNumberButtons: boolean
+  buttonScores:      number[]
   uploadUrl:         string | null
   uploading:         boolean
   onUpload:          (file: File) => void
@@ -2689,11 +2691,11 @@ function ScorePanel({
         />
 
         {/* Number buttons for small ranges */}
-        {showNumberButtons && (
+        {buttonScores.length > 0 && (
           <div style={{ display: 'flex', gap: 3, marginBottom: 10, flexWrap: 'wrap' }}>
-            {Array.from({ length: scoreMax - scoreMin + 1 }, (_, i) => scoreMin + i).map(n => (
+            {buttonScores.map(n => (
               <button key={n} onClick={() => onScoreChange(submissionId, n)} style={{
-                flex: 1, minWidth: 30, padding: '6px 2px', fontSize: 14, fontWeight: 600,
+                flex: scoreMax - scoreMin + 1 > 10 ? '1 0 22%' : 1, minWidth: 30, padding: '6px 2px', fontSize: 14, fontWeight: 600,
                 border: `1px solid ${score === n ? 'var(--action-primary)' : 'var(--border-default)'}`,
                 borderRadius: 6, cursor: 'pointer', fontFamily: 'inherit',
                 background: score === n ? 'var(--action-primary)' : 'var(--surface-2)',
