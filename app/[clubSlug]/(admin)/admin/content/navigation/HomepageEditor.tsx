@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { createContext, useContext, Fragment, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { useParams, usePathname, useRouter } from 'next/navigation'
 import {
   Box,
@@ -27,7 +27,8 @@ import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, us
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import RichTextEditor       from '@/components/admin/RichTextEditor'
-import { saveHomepageBlocks } from './homepageActions'
+import { saveHomepageBlocks, fetchNoteRefs } from './homepageActions'
+import CustomContentGrid, { type NoteRef } from '@/components/home/CustomContentGrid'
 import ClubDocumentPicker from '../../resources/ClubDocumentPicker'
 import { listResources } from '../../resources/actions'
 import {
@@ -595,12 +596,15 @@ function EventsModalBody({ block, onChange }: { block: ContentBlock; onChange: (
   )
 }
 
+const NoteRefsContext = createContext<Record<string, NoteRef>>({})
+
 function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onChange: (u: Partial<ContentBlock>) => void }) {
   const s = block.customContentSettings!
   const columns = Math.min(4, Math.max(1, s.columns ?? 3)) as 1 | 2 | 3 | 4
   const [addAnchor, setAddAnchor] = useState<{ el: HTMLElement; slot: number } | null>(null)
   const [editing, setEditing]     = useState<{ note: ContentNote; slot: number } | null>(null)   // article popup
   const [picker, setPicker]       = useState<{ kind: 'resource' | 'document'; slot: number } | null>(null)
+  const refs = useContext(NoteRefsContext)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
 
   // Block i shows notes[i]. Content beyond `columns` stays saved but hidden, so raising the count restores it.
@@ -695,8 +699,11 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
                               : (note.heading || plain(note.body).slice(0, 60) || 'Untitled post')}
                           </Typography>
                           <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
-                            {(!note.kind || note.kind === 'article') && (
+                            {(!note.kind || note.kind === 'article') ? (
                               <IconButton size="small" aria-label="Edit post" onClick={() => setEditing({ note, slot: i })}><EditOutlinedIcon sx={{ fontSize: 16 }} /></IconButton>
+                            ) : (
+                              <Button size="small" color="secondary" sx={{ textTransform: 'none', fontSize: 12, minWidth: 0 }}
+                                onClick={() => setPicker({ kind: note.kind as 'resource' | 'document', slot: i })}>Change</Button>
                             )}
                             <IconButton size="small" aria-label="Remove" onClick={() => clearSlot(i)} sx={{ color: 'text.secondary' }}>
                               <DeleteOutlineIcon sx={{ fontSize: 16 }} />
@@ -717,6 +724,18 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
           <MenuItem onClick={() => { const slot = addAnchor!.slot; setAddAnchor(null); setPicker({ kind: 'resource', slot }) }}>Use a resource</MenuItem>
           <MenuItem onClick={() => { const slot = addAnchor!.slot; setAddAnchor(null); setPicker({ kind: 'document', slot }) }}>Use a club document</MenuItem>
         </Menu>
+      </Box>
+
+      <Divider />
+      <Box>
+        <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary', mb: 0.25 }}>Live preview</Typography>
+        <Typography sx={{ fontSize: 11, color: 'text.secondary', mb: 1.5 }}>How members will see this block.</Typography>
+        <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'var(--surface-0)' }}>
+          <div style={{ fontFamily: 'var(--font-lora, Georgia, serif)', fontSize: 22, marginBottom: 10, color: 'var(--text-primary)' }}>
+            {(block.label && block.label !== 'Custom content') ? block.label : 'News & Notes'}
+          </div>
+          <CustomContentGrid notes={s.notes} columns={columns} refs={refs} preview />
+        </Box>
       </Box>
 
       {editing && <ArticleDialog note={editing.note} onCancel={() => setEditing(null)} onSave={saveArticle} />}
@@ -1496,6 +1515,7 @@ function Strip8Preview({ block, t, compact }: { block: ContentBlock; t: PreviewT
 }
 
 function PreviewBlock({ block, audience, t, compact, galleries }: { block: ContentBlock; audience: AudienceFilter; t: PreviewTheme; compact: boolean; galleries?: AdminGalleryData[] }) {
+  const noteRefs = useContext(NoteRefsContext)
   if (!block.enabled) return null
 
   const ctaBtn: React.CSSProperties = {
@@ -1789,30 +1809,10 @@ function PreviewBlock({ block, audience, t, compact, galleries }: { block: Conte
 
     case 'custom-content': {
       const s = block.customContentSettings!
-      const displayLabel = block.label ?? block.name
-      const shownNotes = s.notes.slice(0, s.columns).filter(n => n.kind !== 'empty')
-      const placeholderNotes: ContentNote[] = shownNotes.length > 0 ? shownNotes : Array.from({ length: s.columns }, (_, i) => ({
-        id: `ph${i}`,
-        heading: i === 0 ? 'Headline' : i === 1 ? 'Headline' : 'Headline',
-        body: i === 0 ? '<p>Body copy goes here. This is placeholder text showing how your content will appear once you add it in the block settings.</p>'
-              : i === 1 ? '<p>Second column body copy. Replace this by editing the block and adding your own text and formatting.</p>'
-              : '<p>Third column content appears here. Use the rich text editor to add headings, links, and other formatting.</p>',
-      }))
-      const isEmpty = shownNotes.length === 0
-
       return (
         <PbSection t={t}>
-          {isEmpty && (
-            <div style={{ fontFamily: t.fontSerif, fontSize: 12, color: t.textTertiary, fontStyle: 'italic', marginBottom: 12 }}>
-              {displayLabel} — showing sample content
-            </div>
-          )}
-          {!isEmpty && <PbHeading t={t}>{displayLabel}</PbHeading>}
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${s.columns}, 1fr)`, gap: 12 }}>
-            {placeholderNotes.map(note => (
-              <CustomNotePreview key={note.id} note={note} previewLines={4} t={t} />
-            ))}
-          </div>
+          <PbHeading t={t}>{block.label ?? block.name}</PbHeading>
+          <CustomContentGrid notes={s.notes} columns={s.columns} refs={noteRefs} preview />
         </PbSection>
       )
     }
@@ -2172,6 +2172,18 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
     publish,
   } = useHomepageEditor(initialBlocks ?? DEFAULT_BLOCKS, clubSlug, isFirstPublish, router)
 
+  // Resources / club documents used in content blocks, for the live previews
+  const [noteRefs, setNoteRefs] = useState<Record<string, NoteRef>>({})
+  const refNotes = useMemo(() => blocks.flatMap(b => b.customContentSettings?.notes ?? []).filter(n => (n.kind === 'resource' || n.kind === 'document') && n.refId), [blocks])
+  const missingKey = refNotes.filter(n => !noteRefs[`${n.kind}:${n.refId}`]).map(n => `${n.kind}:${n.refId}`).join(',')
+  useEffect(() => {
+    if (!missingKey) return
+    let cancelled = false
+    fetchNoteRefs(refNotes).then(r => { if (!cancelled) setNoteRefs(prev => ({ ...prev, ...r })) }).catch(() => {})
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingKey])
+
   const [editingBlock,    setEditingBlock]    = useState<ContentBlock | null>(null)
   const [editOriginal,    setEditOriginal]    = useState<ContentBlock | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
@@ -2234,6 +2246,7 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
   const syncedEditBlock = editingBlock ? blocks.find(b => b.id === editingBlock.id) ?? null : null
 
   return (
+    <NoteRefsContext.Provider value={noteRefs}>
     <Box sx={{ display: 'flex', flexDirection: 'column' }}>
       {/* Top bar */}
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 1.5 }}>
@@ -2507,5 +2520,6 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
       })()}
 
     </Box>
+    </NoteRefsContext.Provider>
   )
 }

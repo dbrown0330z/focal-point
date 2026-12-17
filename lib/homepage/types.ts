@@ -174,7 +174,19 @@ export const DEFAULT_BLOCKS: ContentBlock[] = [
   },
   {
     id: 'custom-content-1', name: 'Custom content', type: 'custom-content', enabled: true,
-    customContentSettings: { columns: 3, previewLines: 4, notes: [] },
+    customContentSettings: {
+      columns: 2, previewLines: 4,
+      notes: [
+        {
+          id: 'default-welcome', kind: 'article', heading: 'Welcome to our new club site!',
+          body: '<p>This is your club\'s home online. Here\'s how to get started:</p><ul><li><strong>Set up your profile</strong> so fellow members know who you are.</li><li><strong>Check the calendar</strong> for meetings, field trips and deadlines.</li><li><strong>Enter the monthly competition</strong> when submissions are open.</li><li><strong>Browse Resources</strong> for club documents, tutorials and recordings.</li></ul><p>Questions? Ask any club officer. We\'re glad you\'re here.</p>',
+        },
+        {
+          id: 'default-coming-soon', kind: 'article', heading: 'More coming soon',
+          body: '<p>This space will fill up with club news, meeting recaps and announcements from the committee. Check back often.</p>',
+        },
+      ],
+    },
   },
   {
     id: 'gallery-preview', name: 'Gallery preview', type: 'gallery-preview', enabled: false,
