@@ -8,6 +8,10 @@ export interface WelcomeContent {
   body:         string
   ctaLabel:     string
   ctaLink:      string
+  // 'custom' = the admin writes the headline and text themselves instead of using a template
+  mode?:        'template' | 'custom'
+  customHeading?: string
+  customBody?:    string
   templateId?:  string
   templateVars?: Record<string, string>
 }
@@ -73,12 +77,6 @@ export interface CompetitionsSettings {
   maxOpenShown:     1 | 2 | 3
 }
 
-export interface NewsPostsSettings {
-  heading: string
-  count:   number
-  layout:  'list' | 'cards'
-}
-
 export interface ContentBlock {
   id:                      string
   name:                    string
@@ -99,7 +97,6 @@ export interface ContentBlock {
   affiliationsSettings?:   AffiliationsSettings
   dualPanelSettings?:      DualPanelSettings
   competitionsSettings?:   CompetitionsSettings
-  newsPostsSettings?:      NewsPostsSettings
 }
 
 /**
@@ -108,7 +105,9 @@ export interface ContentBlock {
  * default position (immediately after the nearest preceding sibling that IS in
  * saved), rather than being appended to the end.
  */
-export function mergeBlocks(saved: ContentBlock[], defaults: ContentBlock[]): ContentBlock[] {
+export function mergeBlocks(savedAll: ContentBlock[], defaults: ContentBlock[]): ContentBlock[] {
+  // The News & Posts block was retired; news now lives in the News & Notes (custom content) block.
+  const saved = savedAll.filter(b => b.type !== 'news-posts')
   const defaultMap = new Map(defaults.map(d => [d.id, d]))
   const savedIds   = new Set(saved.map(b => b.id))
   const newDefaults = defaults.filter(d => !savedIds.has(d.id))
@@ -132,7 +131,6 @@ export function mergeBlocks(saved: ContentBlock[], defaults: ContentBlock[]): Co
     if (def.affiliationsSettings    && !b.affiliationsSettings)    patch.affiliationsSettings    = def.affiliationsSettings
     if (def.dualPanelSettings       && !b.dualPanelSettings)       patch.dualPanelSettings       = def.dualPanelSettings
     if (def.competitionsSettings    && !b.competitionsSettings)    patch.competitionsSettings    = def.competitionsSettings
-    if (def.newsPostsSettings       && !b.newsPostsSettings)       patch.newsPostsSettings       = def.newsPostsSettings
     return Object.keys(patch).length > 0 ? { ...b, ...patch } : b
   })
 
@@ -173,7 +171,7 @@ export const DEFAULT_BLOCKS: ContentBlock[] = [
     dualPanelSettings: { eventCount: 4 },
   },
   {
-    id: 'custom-content-1', name: 'Custom content', type: 'custom-content', enabled: true,
+    id: 'custom-content-1', name: 'News & Notes', type: 'custom-content', enabled: true,
     customContentSettings: {
       columns: 2, previewLines: 4,
       notes: [
@@ -215,10 +213,6 @@ export const DEFAULT_BLOCKS: ContentBlock[] = [
       showComingSoon:   true,
       maxOpenShown:     2,
     },
-  },
-  {
-    id: 'news-posts', name: 'News & Posts', type: 'news-posts', enabled: true,
-    newsPostsSettings: { heading: 'Latest news', count: 5, layout: 'list' },
   },
   {
     id: 'affiliations', name: 'Affiliations & links', type: 'affiliations', enabled: true,

@@ -50,7 +50,6 @@ import {
   type AffiliationsSettings,
   type DualPanelSettings,
   type CompetitionsSettings,
-  type NewsPostsSettings,
 } from '@/lib/homepage/types'
 import { getSocialAccounts } from '@/lib/social-accounts/actions'
 import { platformLabel, type SocialAccount } from '@/lib/social-accounts/types'
@@ -78,8 +77,8 @@ const MODAL_META: Record<string, { title: string; description: string }> = {
     description: 'Upcoming events and open competitions, side by side',
   },
   'custom-content': {
-    title:       'Custom content',
-    description: 'A flexible block for announcements, links, or anything else',
+    title:       'News & Notes',
+    description: 'News posts you write, plus resources and club documents, in up to 4 columns',
   },
   'gallery-preview': {
     title:       'Gallery preview',
@@ -105,15 +104,12 @@ const MODAL_META: Record<string, { title: string; description: string }> = {
     title:       'Competitions (full width)',
     description: 'Full-width view of open competitions and recent results',
   },
-  'news-posts': {
-    title:       'News & Posts',
-    description: 'Latest published posts from the admin — a news feed on your homepage',
-  },
+
 }
 
 // ── Hook ───────────────────────────────────────────────────────────────────────
 
-const REMOVED_BLOCK_TYPES = ['grid-6', 'strip-8']
+const REMOVED_BLOCK_TYPES = ['grid-6', 'strip-8', 'news-posts']
 
 function useHomepageEditor(initialBlocks: ContentBlock[], clubSlug: string, isFirstPublish: boolean, router: ReturnType<typeof useRouter>) {
   const [blocks,      setBlocks]      = useState<ContentBlock[]>(() => {
@@ -166,8 +162,8 @@ function useHomepageEditor(initialBlocks: ContentBlock[], clubSlug: string, isFi
     const num = existing.length + 1
     const newBlock: ContentBlock = {
       id:    `custom-content-${Date.now()}`,
-      name:  'Custom content',
-      label: num === 1 ? undefined : `Custom content ${num}`,
+      name:  'News & Notes',
+      label: num === 1 ? undefined : `News & Notes ${num}`,
       type:  'custom-content',
       enabled: true,
       customContentSettings: { columns: 3, previewLines: 4, notes: [] },
@@ -333,6 +329,7 @@ function CriteriaSelect({ value, onChange }: { value: string; onChange: (v: stri
 
 function WelcomeModalBody({ block, onChange, clubName }: { block: ContentBlock; onChange: (u: Partial<ContentBlock>) => void; clubName: string }) {
   const c = block.welcomeContent!
+  const mode = c.mode ?? 'template'
   const set = (k: keyof WelcomeContent, v: string) => onChange({ welcomeContent: { ...c, [k]: v } })
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
@@ -342,12 +339,35 @@ function WelcomeModalBody({ block, onChange, clubName }: { block: ContentBlock; 
         </Typography>
       </Box>
 
-      {/* Template picker — sets heading + body; CTA fields stay editable below */}
-      <WelcomeTemplatePicker
-        clubName={clubName}
-        value={c}
-        onChange={updated => onChange({ welcomeContent: { ...c, ...updated } })}
-      />
+      <ToggleButtonGroup exclusive fullWidth size="small" value={mode} aria-label="Welcome message style"
+        onChange={(_, v: 'template' | 'custom' | null) => {
+          if (!v || v === mode) return
+          if (v === 'custom') onChange({ welcomeContent: { ...c, mode: 'custom', heading: c.customHeading ?? c.heading, body: c.customBody ?? c.body } })
+          else onChange({ welcomeContent: { ...c, mode: 'template', customHeading: c.heading, customBody: c.body } })
+        }}>
+        <ToggleButton value="template" sx={{ textTransform: 'none', py: 1 }}>Use a template</ToggleButton>
+        <ToggleButton value="custom" sx={{ textTransform: 'none', py: 1 }}>Write my own</ToggleButton>
+      </ToggleButtonGroup>
+
+      {mode === 'custom' ? (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <FieldRow label="Headline">
+            <TextField size="small" fullWidth value={c.heading} onChange={e => onChange({ welcomeContent: { ...c, heading: e.target.value, customHeading: e.target.value } })} sx={inputSx} />
+          </FieldRow>
+          <FieldRow label="Message">
+            <TextField size="small" fullWidth multiline minRows={5} value={c.body}
+              onChange={e => onChange({ welcomeContent: { ...c, body: e.target.value, customBody: e.target.value } })}
+              helperText="Leave a blank line between paragraphs. Type [Club Name] to insert your club's name." />
+          </FieldRow>
+        </Box>
+      ) : (
+        /* Template picker — sets heading + body; CTA fields stay editable below */
+        <WelcomeTemplatePicker
+          clubName={clubName}
+          value={c}
+          onChange={updated => onChange({ welcomeContent: { ...c, ...updated } })}
+        />
+      )}
 
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mt: 1 }}>
         <FieldRow label="CTA label">
@@ -646,7 +666,7 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
         <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary', mb: 0.75 }}>
           Section heading <Typography component="span" sx={{ fontSize: 12, fontWeight: 400, color: 'text.disabled' }}>(shown above the items on the homepage)</Typography>
         </Typography>
-        <TextField size="small" fullWidth value={block.label ?? block.name}
+        <TextField size="small" fullWidth value={block.label ?? (block.name === 'Custom content' ? 'News & Notes' : block.name)}
           onChange={e => onChange({ label: e.target.value })} sx={inputSx}
           placeholder="e.g. News & Notes, Club Updates, Latest from the committee" />
       </Box>
@@ -1002,45 +1022,6 @@ function CompetitionsModalBody({ block, onChange }: { block: ContentBlock; onCha
   )
 }
 
-function NewsPostsModalBody({ block, onChange }: { block: ContentBlock; onChange: (u: Partial<ContentBlock>) => void }) {
-  const s = block.newsPostsSettings ?? { heading: 'Latest news', count: 5, layout: 'list' as const }
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-      <TextField
-        label="Section heading"
-        value={s.heading}
-        onChange={e => onChange({ newsPostsSettings: { ...s, heading: e.target.value } })}
-        size="small" fullWidth
-      />
-      <FormControl size="small" fullWidth>
-        <InputLabel>Number of posts to show</InputLabel>
-        <Select
-          label="Number of posts to show"
-          value={s.count}
-          onChange={e => onChange({ newsPostsSettings: { ...s, count: Number(e.target.value) } })}
-        >
-          {[3, 5, 8, 10].map(n => (
-            <MenuItem key={n} value={n}>{n} posts</MenuItem>
-          ))}
-        </Select>
-      </FormControl>
-      <FormControl size="small" fullWidth>
-        <InputLabel>Layout</InputLabel>
-        <Select
-          label="Layout"
-          value={s.layout}
-          onChange={e => onChange({ newsPostsSettings: { ...s, layout: e.target.value as NewsPostsSettings['layout'] } })}
-        >
-          <MenuItem value="list">List (title + date)</MenuItem>
-          <MenuItem value="cards">Cards (title + excerpt)</MenuItem>
-        </Select>
-      </FormControl>
-    </Box>
-  )
-}
-
-// ── Block edit modal ───────────────────────────────────────────────────────────
-
 function BlockEditModal({
   block, onClose, onCancel, onUpdate, onRemove, galleries, members, clubName,
 }: {
@@ -1092,7 +1073,6 @@ function BlockEditModal({
         {block.type === 'custom-content'   && <CustomContentModalBody    block={block} onChange={onUpdate} />}
         {block.type === 'affiliations'     && <AffiliationsModalBody     block={block} onChange={onUpdate} />}
         {block.type === 'competitions'     && <CompetitionsModalBody     block={block} onChange={onUpdate} />}
-        {block.type === 'news-posts'       && <NewsPostsModalBody        block={block} onChange={onUpdate} />}
       </DialogContent>
 
       {/* Visibility footer — shown for all non-fixed blocks */}
@@ -1134,7 +1114,6 @@ const BLOCK_DISPLAY_NAMES: Record<string, string> = {
   'competitions':     'Competitions (full width)',
   'member-spotlight': 'Member spotlight',
   'affiliations':     'Affiliations & links',
-  'news-posts':       'News & Posts',
 }
 
 // ── Block subtitle ─────────────────────────────────────────────────────────────
@@ -1811,7 +1790,7 @@ function PreviewBlock({ block, audience, t, compact, galleries }: { block: Conte
       const s = block.customContentSettings!
       return (
         <PbSection t={t}>
-          <PbHeading t={t}>{block.label ?? block.name}</PbHeading>
+          <PbHeading t={t}>{block.label ?? (block.name === 'Custom content' ? 'News & Notes' : block.name)}</PbHeading>
           <CustomContentGrid notes={s.notes} columns={s.columns} refs={noteRefs} preview />
         </PbSection>
       )
@@ -1858,43 +1837,6 @@ function PreviewBlock({ block, audience, t, compact, galleries }: { block: Conte
             <div style={{ borderRadius: 8, border: `1px solid ${t.borderSubtle}`, padding: '8px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 12, color: t.textSecondary, fontFamily: t.fontSans }}>Monthly Salon – July 2026</span>
               <span style={{ fontSize: 10, color: t.textTertiary, fontFamily: t.fontSans }}>Opens Jul 22</span>
-            </div>
-          )}
-        </PbSection>
-      )
-    }
-
-    case 'news-posts': {
-      const s = block.newsPostsSettings ?? { heading: 'Latest news', count: 3, layout: 'list' as const }
-      const dummyPosts = [
-        { title: 'Competition results — April 2026',           date: 'Apr 30', excerpt: 'The scores are in! Congratulations to this month\'s winners across all three categories.' },
-        { title: 'Club meeting recap: gear & technique night', date: 'Apr 18', excerpt: 'Last Thursday\'s meeting covered macro photography techniques and a show-and-tell of members\' new gear.' },
-        { title: 'Field trip to Rockwood Park — June 7',      date: 'Apr 10', excerpt: 'Join us for a morning of landscape and wildlife photography. All skill levels welcome.' },
-        { title: 'Reminder: May submissions close May 31',    date: 'Apr 5',  excerpt: 'You have until the end of the month to submit up to 3 images per category.' },
-        { title: 'Welcome to our newest members',             date: 'Apr 1',  excerpt: 'Please join us in welcoming six new members who joined this month.' },
-      ].slice(0, Math.min(s.count, 5))
-
-      return (
-        <PbSection t={t}>
-          <PbHeading t={t}>{s.heading || 'Latest news'}</PbHeading>
-          {s.layout === 'cards' ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
-              {dummyPosts.map((p, i) => (
-                <div key={i} style={{ background: t.surface1, borderRadius: 8, padding: '10px 12px', border: `1px solid ${t.borderSubtle}` }}>
-                  <div style={{ fontSize: 10, color: t.textTertiary, fontFamily: t.fontSans, marginBottom: 4 }}>{p.date}</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: t.textPrimary, fontFamily: t.fontSans, lineHeight: 1.4, marginBottom: 4 }}>{p.title}</div>
-                  <div style={{ fontSize: 11, color: t.textSecondary, fontFamily: t.fontSans, lineHeight: 1.5 }}>{p.excerpt}</div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div>
-              {dummyPosts.map((p, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '7px 0', borderBottom: i < dummyPosts.length - 1 ? `1px solid ${t.borderSubtle}` : 'none' }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: t.actionPrimary, fontFamily: t.fontSans, lineHeight: 1.4 }}>{p.title}</div>
-                  <div style={{ fontSize: 10, color: t.textTertiary, fontFamily: t.fontSans, flexShrink: 0 }}>{p.date}</div>
-                </div>
-              ))}
             </div>
           )}
         </PbSection>
