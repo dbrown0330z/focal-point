@@ -212,18 +212,6 @@ function StatusChip({ resource }: { resource: Resource }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-const COL_HEAD: object = {
-  fontSize: 11, fontWeight: 600, color: 'text.secondary',
-  textTransform: 'uppercase', letterSpacing: '0.05em',
-  py: 1, px: 1.5, whiteSpace: 'nowrap',
-}
-
-const COL_CELL: object = {
-  fontSize: 13, py: 1, px: 1.5,
-  borderBottom: '1px solid',
-  borderColor: 'divider',
-}
-
 export default function ResourcesClient({
   categories: initialCategories,
   resources:  initialResources,
@@ -310,7 +298,7 @@ export default function ResourcesClient({
             Resources
           </Typography>
           <Typography sx={{ mt: 0.5, fontSize: 13, color: 'text.secondary' }}>
-            Order here is the order members see.
+            Organize what members see in the Resources area. Reorder sections from Manage categories.
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 1.5, flexShrink: 0 }}>
@@ -409,89 +397,45 @@ export default function ResourcesClient({
         </Select>
       </Box>
 
-      {/* Table */}
-      <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
+      {/* Sections */}
+      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
 
-        {/* Start here (pinned) */}
         {pinned.length > 0 && (
-          <Box>
-            <Box sx={{
-              display: 'grid', gridTemplateColumns: '1fr auto',
-              px: 2, py: 1, bgcolor: 'background.default',
-              borderBottom: '1px solid', borderColor: 'divider',
-            }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <PushPin sx={{ fontSize: 15, color: 'text.secondary' }} />
-                <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  Start here
-                </Typography>
-                <Chip label={`${pinned.length} pinned`} size="small" sx={{ fontSize: 11 }} />
-              </Box>
-            </Box>
+          <Section
+            title="Start here"
+            icon={<PushPin sx={{ fontSize: 16, color: 'text.secondary' }} />}
+            count={pinned.length}
+            isOpen
+          >
             {pinned.map(r => (
               <ResourceRow key={r.id} resource={r} pinnedCount={pinnedCount} onRefresh={handleRefresh} clubSlug={clubSlug} />
             ))}
-          </Box>
+          </Section>
         )}
 
-        {/* Category groups */}
         {categories.filter(c => !c.is_system).map(cat => {
           const items  = filtered.filter(r => r.category_id === cat.id)
           const isOpen = !collapsed[cat.id]
-
           return (
-            <Box key={cat.id}>
-              <Box
-                sx={{
-                  display: 'flex', alignItems: 'center', gap: 1,
-                  px: 2, py: 1,
-                  bgcolor: 'background.default',
-                  borderBottom: '1px solid', borderColor: 'divider',
-                  cursor: 'pointer',
-                  opacity: cat.is_visible ? 1 : 0.6,
-                  '&:hover': { bgcolor: 'action.hover' },
-                }}
-                onClick={() => toggleCollapse(cat.id)}
-              >
-                {isOpen ? (
-                  <KeyboardArrowDown sx={{ fontSize: 16, color: 'text.secondary', flexShrink: 0 }} />
-                ) : (
-                  <KeyboardArrowRight sx={{ fontSize: 16, color: 'text.secondary', flexShrink: 0 }} />
-                )}
-                <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  {cat.name}
-                </Typography>
-                <Typography sx={{ fontSize: 12, color: 'text.disabled' }}>
-                  {items.length} {items.length === 1 ? 'item' : 'items'}
-                </Typography>
-                {!cat.is_visible && (
-                  <Chip label="Hidden" size="small" sx={{ fontSize: 10 }} />
-                )}
-              </Box>
-
-              {isOpen && (
-                <>
-                  {items.length === 0 ? (
-                    <Box sx={{ pl: 5, pr: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider', display: 'flex', alignItems: 'center', gap: 2.5 }}>
-                      <Typography sx={{ fontSize: 13, color: 'text.disabled', fontStyle: 'italic' }}>
-                        Empty
-                      </Typography>
-                      <Typography
-                        component="button"
-                        onClick={e => { e.stopPropagation(); openAddModal(cat.id) }}
-                        sx={{ fontSize: 13, color: 'primary.main', cursor: 'pointer', background: 'none', border: 'none', p: 0, '&:hover': { textDecoration: 'underline' } }}
-                      >
-                        Add resource
-                      </Typography>
-                    </Box>
-                  ) : (
-                    items.map(r => (
-                      <ResourceRow key={r.id} resource={r} pinnedCount={pinnedCount} onRefresh={handleRefresh} clubSlug={clubSlug} />
-                    ))
-                  )}
-                </>
+            <Section
+              key={cat.id}
+              title={cat.name}
+              count={items.length}
+              hidden={!cat.is_visible}
+              isOpen={isOpen}
+              onToggle={() => toggleCollapse(cat.id)}
+              onAdd={() => openAddModal(cat.id)}
+            >
+              {items.length === 0 ? (
+                <Box sx={{ px: 2.5, py: 3, textAlign: 'center' }}>
+                  <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Nothing here yet.</Typography>
+                </Box>
+              ) : (
+                items.map(r => (
+                  <ResourceRow key={r.id} resource={r} pinnedCount={pinnedCount} onRefresh={handleRefresh} clubSlug={clubSlug} />
+                ))
               )}
-            </Box>
+            </Section>
           )
         })}
 
@@ -505,10 +449,8 @@ export default function ResourcesClient({
         )}
       </Box>
 
-      {/* Column headers (hidden row for accessibility) */}
-
       {/* Add resource modal */}
-      <Dialog open={addModalOpen} onClose={() => setAddModalOpen(false)} fullWidth maxWidth="lg" scroll="paper">
+      <Dialog open={addModalOpen} onClose={() => setAddModalOpen(false)} fullWidth maxWidth="sm" scroll="paper">
         <DialogTitle sx={{ fontSize: 18, fontWeight: 600, pb: 1 }}>Add resource</DialogTitle>
         <DialogContent sx={{ pt: '8px !important' }}>
           <ResourceFormClient
@@ -533,6 +475,43 @@ export default function ResourcesClient({
   )
 }
 
+// ── Section card ──────────────────────────────────────────────────────────────
+
+function Section({
+  title, icon, count, hidden, isOpen, onToggle, onAdd, children,
+}: {
+  title:     string
+  icon?:     React.ReactNode
+  count:     number
+  hidden?:   boolean
+  isOpen:    boolean
+  onToggle?: () => void
+  onAdd?:    () => void
+  children:  React.ReactNode
+}) {
+  return (
+    <Box sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden', opacity: hidden ? 0.75 : 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, py: 1.25, borderBottom: isOpen ? '1px solid' : 0, borderColor: 'divider' }}>
+        {onToggle ? (
+          <IconButton size="small" onClick={onToggle} aria-label={isOpen ? `Collapse ${title}` : `Expand ${title}`} aria-expanded={isOpen} sx={{ ml: -0.75 }}>
+            {isOpen ? <KeyboardArrowDown fontSize="small" /> : <KeyboardArrowRight fontSize="small" />}
+          </IconButton>
+        ) : icon}
+        <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary' }}>{title}</Typography>
+        <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{count}</Typography>
+        {hidden && <Chip label="Hidden from members" size="small" sx={{ fontSize: 11 }} />}
+        <Box sx={{ flex: 1 }} />
+        {onAdd && (
+          <Button size="small" variant="outlined" color="secondary" startIcon={<Add />} onClick={onAdd}>
+            Add
+          </Button>
+        )}
+      </Box>
+      {isOpen && <Box>{children}</Box>}
+    </Box>
+  )
+}
+
 // ── Resource row ──────────────────────────────────────────────────────────────
 
 function ResourceRow({
@@ -547,71 +526,42 @@ function ResourceRow({
   clubSlug:    string
 }) {
   const typeName = mimeToType(resource)
+  const visLabel = resource.visibility === 'board' ? 'Admins only' : resource.visibility === 'public' ? 'Public' : 'Members'
+  const meta = [
+    typeName,
+    resource.url_host ?? formatBytes(resource.file_size),
+    `${resource.view_count} view${resource.view_count === 1 ? '' : 's'}`,
+  ].filter(Boolean).join(' · ')
 
   return (
     <Box
       sx={{
-        display: 'grid',
-        gridTemplateColumns: '1fr 80px 90px 110px 90px 50px 48px',
-        alignItems: 'center',
-        px: 1.5,
-        minHeight: 44,
-        borderBottom: '1px solid',
-        borderColor: 'divider',
-        '&:hover': { bgcolor: 'action.hover' },
+        display: 'flex', alignItems: 'center', gap: 2,
+        px: 2, py: 1.5, minHeight: 64,
+        borderBottom: '1px solid', borderColor: 'divider',
         '&:last-child': { borderBottom: 0 },
+        '&:hover': { bgcolor: 'action.hover' },
       }}
     >
-      {/* Title */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, overflow: 'hidden', py: 0.75 }}>
+      <Box sx={{ width: 40, height: 40, flexShrink: 0, borderRadius: 1.5, bgcolor: 'background.default', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <TypeIcon resource={resource} />
-        <Box sx={{ overflow: 'hidden' }}>
-          <Typography sx={{ fontSize: 13, fontWeight: 500, color: 'text.primary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {resource.title}
-          </Typography>
-          <Typography sx={{ fontSize: 11, color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {resource.url_host ?? resource.file_name ?? ''}
-            {resource.file_size ? ` · ${formatBytes(resource.file_size)}` : ''}
-          </Typography>
-        </Box>
       </Box>
 
-      {/* Type */}
-      <Box sx={COL_CELL}>
-        <Chip label={typeName} size="small" sx={{ fontSize: 11 }} />
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography noWrap sx={{ fontSize: 14, fontWeight: 500, color: 'text.primary' }}>{resource.title}</Typography>
+        <Typography noWrap sx={{ fontSize: 12, color: 'text.secondary', mt: 0.25 }}>{meta}</Typography>
       </Box>
 
-      {/* Visibility */}
-      <Box sx={{ ...COL_CELL, display: 'flex', alignItems: 'center', gap: 0.5 }}>
+      <Box sx={{ display: { xs: 'none', sm: 'flex' }, alignItems: 'center', gap: 0.5, width: 110, flexShrink: 0 }}>
         <VisibilityIcon vis={resource.visibility} />
-        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-          {resource.visibility === 'board' ? 'Admin only' : resource.visibility === 'public' ? 'Public' : 'Members'}
-        </Typography>
+        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{visLabel}</Typography>
       </Box>
 
-      {/* Status */}
-      <Box sx={COL_CELL}>
+      <Box sx={{ width: 96, flexShrink: 0, display: { xs: 'none', sm: 'block' } }}>
         <StatusChip resource={resource} />
       </Box>
 
-      {/* Updated */}
-      <Box sx={COL_CELL}>
-        <Typography sx={{ fontSize: 12, color: 'text.secondary', whiteSpace: 'nowrap' }}>
-          {new Date(resource.updated_at).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
-        </Typography>
-      </Box>
-
-      {/* Views */}
-      <Box sx={{ ...COL_CELL, textAlign: 'right' }}>
-        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-          {resource.view_count}
-        </Typography>
-      </Box>
-
-      {/* Actions */}
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 0.5 }}>
-        <ResourceRowMenu resource={resource} pinnedCount={pinnedCount} onRefresh={onRefresh} clubSlug={clubSlug} />
-      </Box>
+      <ResourceRowMenu resource={resource} pinnedCount={pinnedCount} onRefresh={onRefresh} clubSlug={clubSlug} />
     </Box>
   )
 }
