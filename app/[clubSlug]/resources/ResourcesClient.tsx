@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import type { ResourceCategory, Resource, ResourceCategoryLayout, ResourceSourceType } from './types'
+import type { ResourceCategory, Resource, ResourceSourceType } from './types'
 import ResourcesIllustration from '@/components/illustrations/ResourcesIllustration'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -29,16 +29,9 @@ function isUpdated(r: Resource): boolean {
   return Date.now() - new Date(r.content_updated_at).getTime() < 30 * 24 * 60 * 60 * 1000
 }
 
-function resolveLayout(r: ResourceCategoryLayout, resources: Resource[]): ResourceCategoryLayout {
-  if (r !== 'auto') return r
-  const hasVideos = resources.some(x => x.source_type === 'video')
-  const hasLinks  = resources.every(x => x.source_type === 'link')
-  if (hasVideos) return 'video_grid'
-  if (hasLinks)  return 'link_cards'
-  return 'list'
-}
-
 const PREVIEW_LIMIT = 3
+
+type ViewMode = 'thumbs' | 'list'
 
 // ── Icons ────────────────────────────────────────────────────────────────────
 
@@ -52,6 +45,12 @@ function DocIcon({ mime }: { mime: string | null }) {
   )
   if (mime.includes('powerpoint') || mime.includes('pptx')) return (
     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[10px] font-bold" style={{ background: 'rgba(230,81,0,0.10)', color: 'var(--spot-orange)' }}>PPT</span>
+  )
+  if (mime.includes('sheet') || mime.includes('excel')) return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[10px] font-bold" style={{ background: 'rgba(46,125,50,0.10)', color: 'var(--status-success)' }}>XLS</span>
+  )
+  if (mime.startsWith('image/')) return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[10px] font-bold" style={{ background: 'rgba(0,121,107,0.10)', color: 'var(--spot-green)' }}>IMG</span>
   )
   return <FileIcon />
 }
@@ -160,7 +159,7 @@ function MetaLine({ r }: { r: Resource }) {
 
 // ── Resource Row ──────────────────────────────────────────────────────────────
 
-function ResourceRow({
+export function ResourceRow({
   r, clubSlug, onVideoOpen,
 }: {
   r: Resource
@@ -237,7 +236,7 @@ function ResourceRow({
 
 // ── Video Thumbnail Card ──────────────────────────────────────────────────────
 
-function VideoCard({
+export function VideoCard({
   r, onVideoOpen,
 }: {
   r: Resource
@@ -286,26 +285,60 @@ function VideoCard({
   )
 }
 
-// ── Link Card ─────────────────────────────────────────────────────────────────
+// ── Thumbnail Card (files + links) ────────────────────────────────────────────
 
-function LinkCard({ r, clubSlug }: { r: Resource; clubSlug: string }) {
+const TILE: Record<string, { label: string; color: string; bg: string }> = {
+  pdf:   { label: 'PDF',  color: 'var(--status-error)',   bg: 'rgba(211,47,47,0.08)' },
+  doc:   { label: 'DOC',  color: 'var(--action-primary)', bg: 'rgba(26,111,196,0.08)' },
+  xls:   { label: 'XLS',  color: 'var(--status-success)', bg: 'rgba(46,125,50,0.08)' },
+  ppt:   { label: 'PPT',  color: 'var(--spot-orange)',    bg: 'rgba(230,81,0,0.08)' },
+  img:   { label: 'IMG',  color: 'var(--spot-green)',     bg: 'rgba(0,121,107,0.08)' },
+  link:  { label: 'LINK', color: 'var(--spot-green)',     bg: 'rgba(0,121,107,0.08)' },
+  other: { label: 'FILE', color: 'var(--text-secondary)', bg: 'var(--surface-0)' },
+}
+
+function tileFor(r: Resource) {
+  if (r.source_type === 'link') return TILE.link
+  const m = (r.file_mime ?? '').toLowerCase()
+  if (m.includes('pdf')) return TILE.pdf
+  if (m.includes('word') || m.includes('docx')) return TILE.doc
+  if (m.includes('sheet') || m.includes('excel')) return TILE.xls
+  if (m.includes('presentation') || m.includes('powerpoint')) return TILE.ppt
+  if (m.startsWith('image/')) return TILE.img
+  return TILE.other
+}
+
+export function ThumbCard({ r, clubSlug }: { r: Resource; clubSlug: string }) {
   const badge = isNew(r) ? 'new' : isUpdated(r) ? 'updated' : null
+  const tile  = tileFor(r)
   return (
     <a
       href={`/${clubSlug}/r/${r.id}`}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex flex-col gap-2 rounded-xl border border-border-default bg-surface-1 p-4 hover:border-border-strong transition-colors"
+      className="group flex flex-col overflow-hidden rounded-xl border border-border-default bg-surface-1 hover:border-border-strong transition-colors"
       aria-label={`${r.title} (opens in new tab)`}
     >
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-semibold text-content-primary group-hover:text-action-primary line-clamp-2 flex-1">{r.title}</h3>
-        {badge && <Badge type={badge} />}
+      <div className="relative aspect-[4/3] overflow-hidden" style={{ background: r.thumbnail_url ? 'var(--surface-0)' : tile.bg }}>
+        {r.thumbnail_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={r.thumbnail_url} alt="" className="h-full w-full object-cover object-top" />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2">
+            <span className="text-3xl font-bold tracking-wide" style={{ color: tile.color }}>{tile.label}</span>
+            {r.source_type === 'link' && r.url_host && (
+              <span className="text-xs text-content-tertiary">{r.url_host}</span>
+            )}
+          </div>
+        )}
       </div>
-      {r.description && <p className="text-xs text-content-secondary line-clamp-2">{r.description}</p>}
-      <div className="flex items-center gap-1 text-xs text-content-tertiary">
-        <ExternalIcon />
-        <span>{r.url_host ?? 'External link'}</span>
+      <div className="p-3">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-sm font-semibold text-content-primary line-clamp-2 flex-1">{r.title}</h3>
+          {badge && <Badge type={badge} />}
+        </div>
+        {r.description && <p className="mt-1 text-xs text-content-secondary line-clamp-2">{r.description}</p>}
+        <div className="mt-1.5"><MetaLine r={r} /></div>
       </div>
     </a>
   )
@@ -452,19 +485,17 @@ function CategorySection({
   items,
   clubSlug,
   onVideoOpen,
+  view,
   preview = false,
 }: {
   category: ResourceCategory
   items: Resource[]
   clubSlug: string
   onVideoOpen: (id: string) => void
+  view: ViewMode
   preview?: boolean
 }) {
-  const layout = resolveLayout(category.layout, items)
-  const shown  = preview ? items.slice(0, PREVIEW_LIMIT) : items
-
-  const videos    = shown.filter(r => r.source_type === 'video')
-  const nonVideos = shown.filter(r => r.source_type !== 'video')
+  const shown = preview ? items.slice(0, PREVIEW_LIMIT) : items
 
   return (
     <section>
@@ -480,30 +511,16 @@ function CategorySection({
         )}
       </div>
 
-      {layout === 'video_grid' && (
-        <>
-          {videos.length > 0 && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 mb-4">
-              {videos.map(r => <VideoCard key={r.id} r={r} onVideoOpen={onVideoOpen} />)}
-            </div>
-          )}
-          {nonVideos.length > 0 && (
-            <div className="divide-y divide-border-subtle">
-              {nonVideos.map(r => <ResourceRow key={r.id} r={r} clubSlug={clubSlug} onVideoOpen={onVideoOpen} />)}
-            </div>
-          )}
-        </>
-      )}
-
-      {layout === 'link_cards' && (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map(r => <LinkCard key={r.id} r={r} clubSlug={clubSlug} />)}
-        </div>
-      )}
-
-      {(layout === 'list' || layout === 'featured_cards') && (
+      {view === 'list' ? (
         <div className="divide-y divide-border-subtle">
           {shown.map(r => <ResourceRow key={r.id} r={r} clubSlug={clubSlug} onVideoOpen={onVideoOpen} />)}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map(r => r.source_type === 'video'
+            ? <VideoCard key={r.id} r={r} onVideoOpen={onVideoOpen} />
+            : <ThumbCard key={r.id} r={r} clubSlug={clubSlug} />
+          )}
         </div>
       )}
     </section>
@@ -543,6 +560,7 @@ export default function ResourcesClient({
   const [openVideoId,  setOpenVideoId]  = useState<string | null>(
     initialVideoId ?? searchParams.get('v') ?? null
   )
+  const [view,         setView]         = useState<ViewMode>(searchParams.get('view') === 'list' ? 'list' : 'thumbs')
   const [debouncedQ,   setDebouncedQ]   = useState(query)
 
   // Debounce search
@@ -559,10 +577,11 @@ export default function ResourcesClient({
     if (selectedCat) p.set('category', selectedCat)
     if (newFilter) p.set('new', '1')
     if (openVideoId) p.set('v', openVideoId)
+    if (view === 'list') p.set('view', 'list')
     const qs = p.toString()
     router.replace(qs ? `?${qs}` : window.location.pathname, { scroll: false })
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedQ, typeFilter, selectedCat, newFilter, openVideoId])
+  }, [debouncedQ, typeFilter, selectedCat, newFilter, openVideoId, view])
 
   const openVideo = useCallback((id: string) => setOpenVideoId(id), [])
   const closeVideo = useCallback(() => setOpenVideoId(null), [])
@@ -734,6 +753,28 @@ export default function ResourcesClient({
               ))}
             </div>
             <div className="flex items-center gap-3 text-sm text-content-secondary">
+              <div role="group" aria-label="View" className="flex overflow-hidden rounded-lg border border-border-default">
+                {([
+                  { v: 'thumbs' as const, label: 'Thumbnails', d: 'M4 5h6v6H4V5zm10 0h6v6h-6V5zM4 15h6v6H4v-6zm10 0h6v6h-6v-6z' },
+                  { v: 'list'   as const, label: 'List',       d: 'M4 6h16M4 12h16M4 18h16' },
+                ]).map(o => (
+                  <button
+                    key={o.v}
+                    onClick={() => setView(o.v)}
+                    aria-pressed={view === o.v}
+                    aria-label={`${o.label} view`}
+                    title={`${o.label} view`}
+                    className="flex items-center px-2.5 py-1.5 transition-colors"
+                    style={view === o.v
+                      ? { background: 'var(--toggle-selected)', color: '#fff' }
+                      : { background: 'var(--surface-2)', color: 'var(--text-secondary)' }}
+                  >
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d={o.d} />
+                    </svg>
+                  </button>
+                ))}
+              </div>
               <span aria-live="polite">
                 {debouncedQ
                   ? `${filtered.length} result${filtered.length !== 1 ? 's' : ''} for "${debouncedQ}"`
@@ -807,9 +848,15 @@ export default function ResourcesClient({
           {pinnedItems.length > 0 && !selectedCat && (
             <section className="mb-8">
               <h2 className="mb-3 text-base font-semibold text-content-primary">Start here</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {pinnedItems.map(r => <FeaturedCard key={r.id} r={r} clubSlug={clubSlug} onVideoOpen={openVideo} />)}
-              </div>
+              {view === 'list' ? (
+                <div className="divide-y divide-border-subtle">
+                  {pinnedItems.map(r => <ResourceRow key={r.id} r={r} clubSlug={clubSlug} onVideoOpen={openVideo} />)}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {pinnedItems.map(r => <FeaturedCard key={r.id} r={r} clubSlug={clubSlug} onVideoOpen={openVideo} />)}
+                </div>
+              )}
             </section>
           )}
 
@@ -825,6 +872,7 @@ export default function ResourcesClient({
                   items={items}
                   clubSlug={clubSlug}
                   onVideoOpen={openVideo}
+                  view={view}
                   preview={isPreview}
                 />
               </section>

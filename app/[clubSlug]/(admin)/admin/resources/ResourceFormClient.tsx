@@ -21,15 +21,12 @@ import {
   CheckCircle,
   Description,
   Error as ErrorIcon,
-  PictureAsPdf,
-  Image as ImageIcon,
-  Slideshow,
-  TableChart,
-  PlayCircle,
   Link as LinkIcon,
   UploadFile,
 } from '@mui/icons-material'
 import { createClient } from '@/lib/supabase/client'
+import { ThumbCard, ResourceRow, VideoCard } from '@/app/[clubSlug]/resources/ResourcesClient'
+import type { Resource as MemberResource } from '@/app/[clubSlug]/resources/types'
 import type { ResourceCategory, Resource } from './actions'
 import {
   createResource,
@@ -90,13 +87,21 @@ function fileKind(mime: string, name: string): FileKind {
   return 'file'
 }
 
-const KIND_META: Record<FileKind, { label: string; color: string; Icon: typeof PictureAsPdf }> = {
-  pdf:        { label: 'PDF',        color: '#D32F2F', Icon: PictureAsPdf },
-  word:       { label: 'Word',       color: '#1A5FB4', Icon: Description },
-  excel:      { label: 'Excel',      color: '#2E7D32', Icon: TableChart },
-  powerpoint: { label: 'PowerPoint', color: '#E65100', Icon: Slideshow },
-  image:      { label: 'Image',      color: '#00796B', Icon: ImageIcon },
-  file:       { label: 'File',       color: '#5A6C82', Icon: Description },
+/** Downscales any image source (object/data/signed URL) to a small JPEG blob for the member-side thumbnail. */
+async function toThumbBlob(src: string): Promise<Blob | null> {
+  try {
+    const img = new window.Image()
+    img.crossOrigin = 'anonymous'
+    await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('load')); img.src = src })
+    const scale = Math.min(1, 480 / img.naturalWidth)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(img.naturalWidth * scale)
+    canvas.height = Math.round(img.naturalHeight * scale)
+    canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height)
+    return await new Promise<Blob | null>(res => canvas.toBlob(b => res(b), 'image/jpeg', 0.8))
+  } catch {
+    return null
+  }
 }
 
 /** Renders page 1 of a PDF (File or signed URL) to a data URL. Returns null on any failure. */
@@ -300,6 +305,28 @@ export default function ResourceFormClient({
 
     const dbSourceType = form.isVideo ? 'video' : form.sourceType
 
+    // File resources: persist a small thumbnail (PDF first page / image) for the member page.
+    // thumbnail_url holds a storage path for files (videos keep their remote URL).
+    let thumbnailValue: string | null = form.thumbnailUrl || null
+    if (form.sourceType === 'file') {
+      const needsThumb = !!fileThumb && (!!pickedFile || !existing?.thumbnail_url)
+      if (needsThumb) {
+        const blob = await toThumbBlob(fileThumb as string)
+        if (blob) {
+          const up = await getUploadUrl(`${form.fileName}.thumb.jpg`)
+          if (up.path && !up.error) {
+            const supabase = createClient()
+            const { error: thumbErr } = await supabase.storage.from('resources').uploadToSignedUrl(up.path, up.token, blob, { contentType: 'image/jpeg' })
+            thumbnailValue = thumbErr ? null : up.path
+          }
+        } else {
+          thumbnailValue = null
+        }
+      } else if (pickedFile) {
+        thumbnailValue = null // new file with no renderable preview (Word, Excel…)
+      }
+    }
+
     const payload: Partial<Resource> = {
       source_type:    dbSourceType,
       title:          form.title.trim(),
@@ -318,7 +345,7 @@ export default function ResourceFormClient({
       url_host:       form.urlHost   || null,
       video_provider: (form.videoProvider as Resource['video_provider']) || null,
       video_id:       form.videoId   || null,
-      thumbnail_url:  form.thumbnailUrl || null,
+      thumbnail_url:  thumbnailValue,
       status:         'published',
       published_at:   existing?.published_at ?? new Date().toISOString(),
     }
@@ -478,11 +505,7 @@ export default function ResourceFormClient({
           {/* Preview */}
           <Box>
             <Typography sx={labelSx}>How it will look to members</Typography>
-            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'background.default' }}>
-              <Box sx={{ maxWidth: 340 }}>
-                <ResourcePreview form={form} isNew={!existing} kind={kind} fileThumb={fileThumb} />
-              </Box>
-            </Box>
+            <MemberPreview form={form} isNew={!existing} fileThumb={fileThumb} existing={existing} />
           </Box>
         </>
       )}
@@ -504,55 +527,40 @@ export default function ResourceFormClient({
   )
 }
 
-// ── Preview (mirrors the member-facing cards) ────────────────────────────────
+// ── Preview (uses the real member-page components) ──────────────────────────
 
-function ResourcePreview({ form, isNew, kind, fileThumb }: { form: FormState; isNew: boolean; kind: FileKind; fileThumb: string | null }) {
-  const title = form.title || 'Untitled'
-  const newBadge = isNew && (
-    <Chip label="New" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 600, textTransform: 'uppercase', bgcolor: 'rgba(46,125,50,0.10)', color: 'success.main' }} />
-  )
-  const cardSx = { borderRadius: 3, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', overflow: 'hidden' } as const
-
-  if (form.isVideo) {
-    return (
-      <Box sx={cardSx}>
-        <Box sx={{ aspectRatio: '16/9', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-          {form.thumbnailUrl
-            // eslint-disable-next-line @next/next/no-img-element
-            ? <img src={form.thumbnailUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : <PlayCircle sx={{ fontSize: 36, color: 'text.disabled' }} />}
-        </Box>
-        <Box sx={{ p: 1.5 }}>
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', justifyContent: 'space-between' }}>
-            <Typography sx={{ fontSize: 14, fontWeight: 600, flex: 1 }}>{title}</Typography>{newBadge}
-          </Box>
-          {form.description && <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>{form.description}</Typography>}
-          <Typography sx={{ fontSize: 12, color: 'text.disabled', mt: 0.75 }}>{form.videoProvider === 'youtube' ? 'YouTube' : 'Vimeo'}</Typography>
-        </Box>
-      </Box>
-    )
+function MemberPreview({ form, isNew, fileThumb, existing }: { form: FormState; isNew: boolean; fileThumb: string | null; existing?: Resource }) {
+  const now = new Date().toISOString()
+  const sourceType = form.isVideo ? 'video' : form.sourceType
+  const r: MemberResource = {
+    id: existing?.id ?? 'preview', club_id: '', category_id: form.categoryId,
+    source_type: sourceType,
+    title: form.title || 'Untitled', description: form.description || null, author: null,
+    visibility: form.visibility, status: 'published', is_pinned: false, pinned_order: null, sort_order: 0,
+    show_new_badge: isNew, published_at: existing?.published_at ?? now, content_updated_at: null,
+    file_path: form.filePath || null, file_name: form.fileName || null, file_mime: form.fileMime || null,
+    file_size: form.fileSize, page_count: null,
+    url: form.url || null, url_host: form.urlHost || null,
+    video_provider: (form.videoProvider as MemberResource['video_provider']) || null,
+    video_id: form.videoId || null, duration_seconds: null,
+    thumbnail_url: sourceType === 'file' ? fileThumb : (form.thumbnailUrl || null),
+    view_count: 0, created_at: now, updated_at: now,
   }
-
-  const isLink = form.sourceType === 'link'
-  const km = KIND_META[kind]
-  const KindIcon = isLink ? LinkIcon : km.Icon
-  const tint = isLink ? '#00796B' : km.color
-  const meta = isLink ? (form.urlHost || 'External link') : `${km.label}${form.fileSize ? ` · ${(form.fileSize / 1048576).toFixed(1)} MB` : ''}`
-
+  const noop = () => {}
+  const label = { fontSize: 11, color: 'text.secondary', mb: 0.75, display: 'block' } as const
   return (
-    <Box sx={cardSx}>
-      <Box sx={{ height: 150, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', bgcolor: fileThumb ? 'action.hover' : `${tint}14` }}>
-        {fileThumb && !isLink
-          // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={fileThumb} alt="" style={{ width: '100%', height: '100%', objectFit: kind === 'image' ? 'cover' : 'contain', objectPosition: 'top' }} />
-          : <KindIcon sx={{ fontSize: 64, color: tint }} />}
-      </Box>
-      <Box sx={{ p: 1.5 }}>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', justifyContent: 'space-between' }}>
-          <Typography sx={{ fontSize: 14, fontWeight: 600, flex: 1 }}>{title}</Typography>{newBadge}
+    <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'var(--surface-0)', fontFamily: 'var(--font-lora), Georgia, serif', pointerEvents: 'none', display: 'flex', flexDirection: 'column', gap: 2 }}>
+      <Box>
+        <Typography sx={label}>Thumbnail view</Typography>
+        <Box sx={{ maxWidth: 300 }}>
+          {r.source_type === 'video'
+            ? <VideoCard r={r} onVideoOpen={noop} />
+            : <ThumbCard r={r} clubSlug="" />}
         </Box>
-        {form.description && <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>{form.description}</Typography>}
-        <Typography sx={{ fontSize: 12, color: 'text.disabled', mt: 0.75 }}>{meta}</Typography>
+      </Box>
+      <Box>
+        <Typography sx={label}>List view</Typography>
+        <ResourceRow r={r} clubSlug="" onVideoOpen={noop} />
       </Box>
     </Box>
   )
