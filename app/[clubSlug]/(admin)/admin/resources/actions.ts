@@ -288,13 +288,17 @@ export async function deleteResource(id: string): Promise<{ error: string | null
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: row } = await (supabase as any)
     .from('resources')
-    .select('file_path')
+    .select('file_path, source_type, thumbnail_url')
     .eq('id', id)
     .eq('club_id', clubId)
     .single()
 
-  if (row?.file_path) {
-    await supabase.storage.from('resources').remove([row.file_path])
+  const toRemove: string[] = []
+  if (row?.file_path) toRemove.push(row.file_path)
+  // For file resources, thumbnail_url holds a storage path (videos store a remote URL)
+  if (row?.source_type === 'file' && row?.thumbnail_url && !row.thumbnail_url.startsWith('http')) toRemove.push(row.thumbnail_url)
+  if (toRemove.length) {
+    await supabase.storage.from('resources').remove(toRemove)
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

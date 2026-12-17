@@ -199,15 +199,15 @@ function StatusChip({ resource }: { resource: Resource }) {
   const reviewDue = resource.review_on && resource.review_on <= today
 
   if (resource.link_status === 'broken') {
-    return <Chip label="Link broken" size="small" sx={{ bgcolor: 'error.light', color: 'error.contrastText', fontSize: 11 }} />
+    return <Chip label="Link broken" size="small" sx={{ bgcolor: 'error.light', color: '#7A1515', fontSize: 11, fontWeight: 500 }} />
   }
   if (reviewDue) {
-    return <Chip label="Review due" size="small" sx={{ bgcolor: 'warning.light', color: 'warning.contrastText', fontSize: 11 }} />
+    return <Chip label="Review due" size="small" sx={{ bgcolor: 'warning.light', color: 'warning.contrastText', fontSize: 11, fontWeight: 500 }} />
   }
   if (resource.status === 'published') {
-    return <Chip label="Published" size="small" sx={{ bgcolor: 'success.light', color: 'success.contrastText', fontSize: 11 }} />
+    return <Chip label="Published" size="small" sx={{ bgcolor: 'success.light', color: 'success.contrastText', fontSize: 11, fontWeight: 500 }} />
   }
-  return <Chip label="Draft" size="small" sx={{ bgcolor: 'background.default', color: 'text.secondary', fontSize: 11 }} />
+  return <Chip label="Draft" size="small" sx={{ bgcolor: '#D8DDE7', color: '#3E5066', fontSize: 11, fontWeight: 500 }} />
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
