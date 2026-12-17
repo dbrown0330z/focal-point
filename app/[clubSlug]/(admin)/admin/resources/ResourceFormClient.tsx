@@ -21,10 +21,12 @@ import {
   CheckCircle,
   Description,
   Error as ErrorIcon,
+  FolderOpen,
   Link as LinkIcon,
   UploadFile,
 } from '@mui/icons-material'
 import { createClient } from '@/lib/supabase/client'
+import ClubDocumentPicker from './ClubDocumentPicker'
 import { ThumbCard, ResourceRow, VideoCard } from '@/app/[clubSlug]/resources/ResourcesClient'
 import type { Resource as MemberResource } from '@/app/[clubSlug]/resources/types'
 import type { ResourceCategory, Resource } from './actions'
@@ -40,7 +42,7 @@ import {
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
-type SourceType = 'file' | 'link'
+type SourceType = 'file' | 'link' | 'doc'
 type Visibility = 'public' | 'members' | 'board'
 
 type FormState = {
@@ -61,6 +63,7 @@ type FormState = {
   videoProvider: string
   videoId:       string
   thumbnailUrl:  string
+  clubDocumentId: string
 }
 
 const ACCEPT_MIME = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif'
@@ -75,9 +78,9 @@ function looksLikeVideo(url: string): boolean {
 }
 
 
-type FileKind = 'pdf' | 'word' | 'excel' | 'powerpoint' | 'image' | 'file'
+export type FileKind = 'pdf' | 'word' | 'excel' | 'powerpoint' | 'image' | 'file'
 
-function fileKind(mime: string, name: string): FileKind {
+export function fileKind(mime: string, name: string): FileKind {
   const m = mime.toLowerCase(), n = name.toLowerCase()
   if (m.startsWith('image/') || /\.(jpe?g|png|webp|gif)$/.test(n)) return 'image'
   if (m.includes('pdf') || n.endsWith('.pdf')) return 'pdf'
@@ -88,7 +91,7 @@ function fileKind(mime: string, name: string): FileKind {
 }
 
 /** Downscales any image source (object/data/signed URL) to a small JPEG blob for the member-side thumbnail. */
-async function toThumbBlob(src: string): Promise<Blob | null> {
+export async function toThumbBlob(src: string): Promise<Blob | null> {
   try {
     const img = new window.Image()
     img.crossOrigin = 'anonymous'
@@ -105,7 +108,7 @@ async function toThumbBlob(src: string): Promise<Blob | null> {
 }
 
 /** Renders page 1 of a PDF (File or signed URL) to a data URL. Returns null on any failure. */
-async function renderPdfThumb(src: File | string): Promise<string | null> {
+export async function renderPdfThumb(src: File | string): Promise<string | null> {
   try {
     const pdfjs = await import('pdfjs-dist')
     pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
@@ -169,7 +172,8 @@ export default function ResourceFormClient({
   const router = useRouter()
 
   const existingSourceType: SourceType =
-    existing?.source_type === 'video' || existing?.source_type === 'link' ? 'link' : 'file'
+    existing?.source_type === 'video' || existing?.source_type === 'link' ? 'link'
+      : existing?.club_document_id ? 'doc' : 'file'
 
   const [form, setForm] = useState<FormState>(() => ({
     sourceType:    existingSourceType,
@@ -187,6 +191,7 @@ export default function ResourceFormClient({
     videoProvider: existing?.video_provider ?? '',
     videoId:       existing?.video_id      ?? '',
     thumbnailUrl:  existing?.thumbnail_url ?? '',
+    clubDocumentId: existing?.club_document_id ?? '',
   }))
 
   const [uploadState, setUploadState] = useState<'idle' | 'uploading' | 'done' | 'error'>('idle')
@@ -200,6 +205,8 @@ export default function ResourceFormClient({
   const [saveError, setSaveError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [pickedFile, setPickedFile] = useState<File | null>(null)
+  const [pickerOpen, setPickerOpen] = useState(false)
+  const [docThumb, setDocThumb] = useState<string | null>(null)
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm(f => ({ ...f, [key]: value }))
@@ -210,6 +217,7 @@ export default function ResourceFormClient({
       ...f,
       sourceType: type,
       url: '', urlHost: '', isVideo: false, videoProvider: '', videoId: '', thumbnailUrl: '',
+      ...(type === 'doc' ? { filePath: '', fileName: '', fileMime: '', fileSize: null, clubDocumentId: '' } : {}),
     }))
     setUrlStatus(null)
   }
@@ -291,6 +299,10 @@ export default function ResourceFormClient({
       setSaveError('Title and category are required.')
       return
     }
+    if (form.sourceType === 'doc' && !form.clubDocumentId) {
+      setSaveError('Please choose a club document.')
+      return
+    }
     if (form.sourceType === 'file' && !form.filePath) {
       setSaveError('Please upload a file first.')
       return
@@ -303,12 +315,14 @@ export default function ResourceFormClient({
     setSaving(true)
     setSaveError(null)
 
-    const dbSourceType = form.isVideo ? 'video' : form.sourceType
+    const dbSourceType = form.isVideo ? 'video' : form.sourceType === 'doc' ? 'file' : form.sourceType
 
     // File resources: persist a small thumbnail (PDF first page / image) for the member page.
     // thumbnail_url holds a storage path for files (videos keep their remote URL).
     let thumbnailValue: string | null = form.thumbnailUrl || null
-    if (form.sourceType === 'file') {
+    if (form.sourceType === 'doc') {
+      thumbnailValue = form.thumbnailUrl || null // shared with the club document
+    } else if (form.sourceType === 'file') {
       const needsThumb = !!fileThumb && (!!pickedFile || !existing?.thumbnail_url)
       if (needsThumb) {
         const blob = await toThumbBlob(fileThumb as string)
@@ -346,6 +360,7 @@ export default function ResourceFormClient({
       video_provider: (form.videoProvider as Resource['video_provider']) || null,
       video_id:       form.videoId   || null,
       thumbnail_url:  thumbnailValue,
+      club_document_id: form.clubDocumentId || null,
       status:         'published',
       published_at:   existing?.published_at ?? new Date().toISOString(),
     }
@@ -372,7 +387,7 @@ export default function ResourceFormClient({
 
   const kind = fileKind(form.fileMime, form.fileName)
   const fileThumb = useFileThumb(pickedFile, existing, form.filePath, kind)
-  const hasSource = form.sourceType === 'file' ? !!form.filePath : (!!form.urlHost || !!existing)
+  const hasSource = form.sourceType === 'doc' ? !!form.clubDocumentId : form.sourceType === 'file' ? !!form.filePath : (!!form.urlHost || !!existing)
   const detailsReady = hasSource && !urlLoading
 
   const labelSx = { fontSize: 11, fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em', mb: 1 } as const
@@ -395,11 +410,42 @@ export default function ResourceFormClient({
           <ToggleButton value="link" sx={{ gap: 1, textTransform: 'none', py: 1 }}>
             <LinkIcon fontSize="small" /> Link or video
           </ToggleButton>
+          <ToggleButton value="doc" sx={{ gap: 1, textTransform: 'none', py: 1 }}>
+            <FolderOpen fontSize="small" /> Club document
+          </ToggleButton>
         </ToggleButtonGroup>
       )}
 
       {/* Source */}
-      {form.sourceType === 'file' ? (
+      {form.sourceType === 'doc' ? (
+        <Box>
+          {form.clubDocumentId ? (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1.25, borderRadius: 2, bgcolor: 'background.default' }}>
+              <CheckCircle sx={{ color: 'success.main', fontSize: 20 }} />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography noWrap sx={{ fontSize: 14, fontWeight: 500 }}>{form.fileName}</Typography>
+                <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>From Club Documents</Typography>
+              </Box>
+              {!existing && <Button size="small" variant="outlined" color="secondary" onClick={() => setPickerOpen(true)}>Change</Button>}
+            </Box>
+          ) : (
+            <Button variant="outlined" color="secondary" fullWidth startIcon={<FolderOpen />} onClick={() => setPickerOpen(true)} sx={{ py: 2.5 }}>
+              Choose from Club Documents
+            </Button>
+          )}
+          <ClubDocumentPicker open={pickerOpen} onClose={() => setPickerOpen(false)} onPick={d => {
+            setPickerOpen(false)
+            setDocThumb(null)
+            const tp = d.thumbnail_path ?? (fileKind(d.file_mime ?? '', d.file_name) === 'image' ? d.file_path : null)
+            if (tp) getSignedUrl(tp).then(r => setDocThumb(r.url))
+            setForm(f => ({
+              ...f, clubDocumentId: d.id, filePath: d.file_path, fileName: d.file_name, fileMime: d.file_mime ?? '',
+              fileSize: d.file_size, thumbnailUrl: d.thumbnail_path ?? '', title: f.title || d.title,
+              description: f.description || d.description || '',
+            }))
+          }} />
+        </Box>
+      ) : form.sourceType === 'file' ? (
         <Box>
           <input ref={fileInputRef} type="file" accept={ACCEPT_MIME} style={{ display: 'none' }} onChange={handleFileChange} />
           {form.filePath ? (
@@ -505,7 +551,7 @@ export default function ResourceFormClient({
           {/* Preview */}
           <Box>
             <Typography sx={labelSx}>How it will look to members</Typography>
-            <MemberPreview form={form} isNew={!existing} fileThumb={fileThumb} existing={existing} />
+            <MemberPreview form={form} isNew={!existing} fileThumb={fileThumb ?? docThumb} existing={existing} />
           </Box>
         </>
       )}
@@ -531,7 +577,7 @@ export default function ResourceFormClient({
 
 function MemberPreview({ form, isNew, fileThumb, existing }: { form: FormState; isNew: boolean; fileThumb: string | null; existing?: Resource }) {
   const now = new Date().toISOString()
-  const sourceType = form.isVideo ? 'video' : form.sourceType
+  const sourceType = form.isVideo ? 'video' : form.sourceType === 'doc' ? 'file' : form.sourceType
   const r: MemberResource = {
     id: existing?.id ?? 'preview', club_id: '', category_id: form.categoryId,
     source_type: sourceType,
