@@ -516,7 +516,7 @@ function CategorySection({
           {shown.map(r => <ResourceRow key={r.id} r={r} clubSlug={clubSlug} onVideoOpen={onVideoOpen} />)}
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map(r => r.source_type === 'video'
             ? <VideoCard key={r.id} r={r} onVideoOpen={onVideoOpen} />
             : <ThumbCard key={r.id} r={r} clubSlug={clubSlug} />
@@ -853,7 +853,7 @@ export default function ResourcesClient({
                   {pinnedItems.map(r => <ResourceRow key={r.id} r={r} clubSlug={clubSlug} onVideoOpen={openVideo} />)}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {pinnedItems.map(r => <FeaturedCard key={r.id} r={r} clubSlug={clubSlug} onVideoOpen={openVideo} />)}
                 </div>
               )}
