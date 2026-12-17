@@ -58,6 +58,7 @@ export type Resource = {
   link_checked_at:    string | null
   link_error:         string | null
   view_count:         number
+  club_document_id:   string | null
   created_by:         string | null
   updated_by:         string | null
   created_at:         string
@@ -288,15 +289,16 @@ export async function deleteResource(id: string): Promise<{ error: string | null
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: row } = await (supabase as any)
     .from('resources')
-    .select('file_path, source_type, thumbnail_url')
+    .select('file_path, source_type, thumbnail_url, club_document_id')
     .eq('id', id)
     .eq('club_id', clubId)
     .single()
 
+  // Club-document resources share their files with the document, so never remove them here
   const toRemove: string[] = []
-  if (row?.file_path) toRemove.push(row.file_path)
+  if (row?.file_path && !row?.club_document_id) toRemove.push(row.file_path)
   // For file resources, thumbnail_url holds a storage path (videos store a remote URL)
-  if (row?.source_type === 'file' && row?.thumbnail_url && !row.thumbnail_url.startsWith('http')) toRemove.push(row.thumbnail_url)
+  if (!row?.club_document_id && row?.source_type === 'file' && row?.thumbnail_url && !row.thumbnail_url.startsWith('http')) toRemove.push(row.thumbnail_url)
   if (toRemove.length) {
     await supabase.storage.from('resources').remove(toRemove)
   }
