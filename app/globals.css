@@ -342,3 +342,10 @@
 .about-page-content > *:last-child {
   margin-bottom: 0;
 }
+
+/* Clickable controls always show the pointer cursor (Tailwind's preflight resets buttons to default) */
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+summary {
+  cursor: pointer;
+}

@@ -4,7 +4,10 @@ import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId } from '@/lib/club-context'
 import { markSetupStep } from '@/lib/setup-progress'
-import type { ContentBlock } from '@/lib/homepage/types'
+import type { ContentBlock, ContentNote } from '@/lib/homepage/types'
+import { resolveNoteRefs } from '@/lib/homepage/note-refs'
+import type { NoteRef } from '@/components/home/CustomContentGrid'
+import { requireClubSlug } from '@/lib/club-context'
 import type { Json } from '@/types/database'
 
 export async function saveHomepageBlocks(
@@ -39,4 +42,10 @@ export async function saveHomepageBlocks(
   }
 
   return {}
+}
+
+/** Resolves resources / club documents referenced in content blocks, for the admin live preview. */
+export async function fetchNoteRefs(notes: ContentNote[]): Promise<Record<string, NoteRef>> {
+  const [clubId, clubSlug] = await Promise.all([requireClubId(), requireClubSlug()])
+  return resolveNoteRefs(notes, clubId, clubSlug, ['public', 'members', 'board'])
 }

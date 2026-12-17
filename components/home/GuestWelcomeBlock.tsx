@@ -48,12 +48,12 @@ export default function GuestWelcomeBlock({ content, clubSlug, clubName }: Guest
                 lineHeight: 1.35,
               }}
             >
-              {heading}
+              {content.mode === 'custom' && content.heading ? content.heading : heading}
             </p>
             {bodyText && (
               <p
                 className="mt-3 text-base leading-relaxed"
-                style={{ color: 'var(--text-secondary)' }}
+                style={{ color: 'var(--text-secondary)', whiteSpace: 'pre-line' }}
               >
                 {bodyText}
               </p>

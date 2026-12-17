@@ -8,6 +8,10 @@ export interface WelcomeContent {
   body:         string
   ctaLabel:     string
   ctaLink:      string
+  // 'custom' = the admin writes the headline and text themselves instead of using a template
+  mode?:        'template' | 'custom'
+  customHeading?: string
+  customBody?:    string
   templateId?:  string
   templateVars?: Record<string, string>
 }
@@ -37,9 +41,15 @@ export interface EventsSettings {
 }
 export interface ContentNote {
   id: string; heading: string; body: string  // body is HTML from rich-text editor
+  // Omitted/'article' = custom article. 'resource' / 'document' point at a resource or Club Document by refId.
+  kind?: 'article' | 'resource' | 'document' | 'empty'
+  refId?: string
+  refTitle?: string  // cached display name for the editor
 }
 export interface CustomContentSettings {
-  columns: 1 | 2 | 3; previewLines: number; notes: ContentNote[]
+  // columns = number of blocks shown (1-4). notes[i] is the content of block i; items beyond `columns`
+  // are kept (hidden) so raising the column count again restores them. 'empty' = unfilled block.
+  columns: 1 | 2 | 3 | 4; previewLines: number; notes: ContentNote[]
 }
 export type AffiliationType = 'PSA' | 'facebook' | 'instagram' | 'youtube' | 'flickr' | '500px' | 'twitter' | 'vimeo' | 'other'
 
@@ -67,12 +77,6 @@ export interface CompetitionsSettings {
   maxOpenShown:     1 | 2 | 3
 }
 
-export interface NewsPostsSettings {
-  heading: string
-  count:   number
-  layout:  'list' | 'cards'
-}
-
 export interface ContentBlock {
   id:                      string
   name:                    string
@@ -93,7 +97,6 @@ export interface ContentBlock {
   affiliationsSettings?:   AffiliationsSettings
   dualPanelSettings?:      DualPanelSettings
   competitionsSettings?:   CompetitionsSettings
-  newsPostsSettings?:      NewsPostsSettings
 }
 
 /**
@@ -102,7 +105,9 @@ export interface ContentBlock {
  * default position (immediately after the nearest preceding sibling that IS in
  * saved), rather than being appended to the end.
  */
-export function mergeBlocks(saved: ContentBlock[], defaults: ContentBlock[]): ContentBlock[] {
+export function mergeBlocks(savedAll: ContentBlock[], defaults: ContentBlock[]): ContentBlock[] {
+  // The News & Posts block was retired; news now lives in the News & Notes (custom content) block.
+  const saved = savedAll.filter(b => b.type !== 'news-posts')
   const defaultMap = new Map(defaults.map(d => [d.id, d]))
   const savedIds   = new Set(saved.map(b => b.id))
   const newDefaults = defaults.filter(d => !savedIds.has(d.id))
@@ -126,7 +131,6 @@ export function mergeBlocks(saved: ContentBlock[], defaults: ContentBlock[]): Co
     if (def.affiliationsSettings    && !b.affiliationsSettings)    patch.affiliationsSettings    = def.affiliationsSettings
     if (def.dualPanelSettings       && !b.dualPanelSettings)       patch.dualPanelSettings       = def.dualPanelSettings
     if (def.competitionsSettings    && !b.competitionsSettings)    patch.competitionsSettings    = def.competitionsSettings
-    if (def.newsPostsSettings       && !b.newsPostsSettings)       patch.newsPostsSettings       = def.newsPostsSettings
     return Object.keys(patch).length > 0 ? { ...b, ...patch } : b
   })
 
@@ -167,8 +171,20 @@ export const DEFAULT_BLOCKS: ContentBlock[] = [
     dualPanelSettings: { eventCount: 4 },
   },
   {
-    id: 'custom-content-1', name: 'Custom content', type: 'custom-content', enabled: true,
-    customContentSettings: { columns: 3, previewLines: 4, notes: [] },
+    id: 'custom-content-1', name: 'News & Notes', type: 'custom-content', enabled: true,
+    customContentSettings: {
+      columns: 2, previewLines: 4,
+      notes: [
+        {
+          id: 'default-welcome', kind: 'article', heading: 'Welcome to our new club site!',
+          body: '<p>This is your club\'s home online. Here\'s how to get started:</p><ul><li><strong>Set up your profile</strong> so fellow members know who you are.</li><li><strong>Check the calendar</strong> for meetings, field trips and deadlines.</li><li><strong>Enter the monthly competition</strong> when submissions are open.</li><li><strong>Browse Resources</strong> for club documents, tutorials and recordings.</li></ul><p>Questions? Ask any club officer. We\'re glad you\'re here.</p>',
+        },
+        {
+          id: 'default-coming-soon', kind: 'article', heading: 'More coming soon',
+          body: '<p>This space will fill up with club news, meeting recaps and announcements from the committee. Check back often.</p>',
+        },
+      ],
+    },
   },
   {
     id: 'gallery-preview', name: 'Gallery preview', type: 'gallery-preview', enabled: false,
@@ -197,10 +213,6 @@ export const DEFAULT_BLOCKS: ContentBlock[] = [
       showComingSoon:   true,
       maxOpenShown:     2,
     },
-  },
-  {
-    id: 'news-posts', name: 'News & Posts', type: 'news-posts', enabled: true,
-    newsPostsSettings: { heading: 'Latest news', count: 5, layout: 'list' },
   },
   {
     id: 'affiliations', name: 'Affiliations & links', type: 'affiliations', enabled: true,

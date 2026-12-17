@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { createContext, useContext, Fragment, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { useParams, usePathname, useRouter } from 'next/navigation'
 import {
   Box,
@@ -9,9 +9,12 @@ import {
   Divider,
   FormControl, InputLabel,
   IconButton,
+  Menu,
   MenuItem,
   Select,
   Switch,
+  ToggleButton,
+  ToggleButtonGroup,
   TextField,
   Tooltip,
   Typography,
@@ -20,8 +23,14 @@ import AddIcon              from '@mui/icons-material/Add'
 import DeleteOutlineIcon    from '@mui/icons-material/DeleteOutlined'
 import EditOutlinedIcon     from '@mui/icons-material/EditOutlined'
 import LockOutlinedIcon     from '@mui/icons-material/LockOutlined'
+import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates, useSortable, arrayMove } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import RichTextEditor       from '@/components/admin/RichTextEditor'
-import { saveHomepageBlocks } from './homepageActions'
+import { saveHomepageBlocks, fetchNoteRefs } from './homepageActions'
+import CustomContentGrid, { type NoteRef } from '@/components/home/CustomContentGrid'
+import ClubDocumentPicker from '../../resources/ClubDocumentPicker'
+import { listResources } from '../../resources/actions'
 import {
   DEFAULT_BLOCKS,
   type ContentBlock,
@@ -41,7 +50,6 @@ import {
   type AffiliationsSettings,
   type DualPanelSettings,
   type CompetitionsSettings,
-  type NewsPostsSettings,
 } from '@/lib/homepage/types'
 import { getSocialAccounts } from '@/lib/social-accounts/actions'
 import { platformLabel, type SocialAccount } from '@/lib/social-accounts/types'
@@ -69,8 +77,8 @@ const MODAL_META: Record<string, { title: string; description: string }> = {
     description: 'Upcoming events and open competitions, side by side',
   },
   'custom-content': {
-    title:       'Custom content',
-    description: 'A flexible block for announcements, links, or anything else',
+    title:       'News & Notes',
+    description: 'News posts you write, plus resources and club documents, in up to 4 columns',
   },
   'gallery-preview': {
     title:       'Gallery preview',
@@ -96,15 +104,12 @@ const MODAL_META: Record<string, { title: string; description: string }> = {
     title:       'Competitions (full width)',
     description: 'Full-width view of open competitions and recent results',
   },
-  'news-posts': {
-    title:       'News & Posts',
-    description: 'Latest published posts from the admin — a news feed on your homepage',
-  },
+
 }
 
 // ── Hook ───────────────────────────────────────────────────────────────────────
 
-const REMOVED_BLOCK_TYPES = ['grid-6', 'strip-8']
+const REMOVED_BLOCK_TYPES = ['grid-6', 'strip-8', 'news-posts']
 
 function useHomepageEditor(initialBlocks: ContentBlock[], clubSlug: string, isFirstPublish: boolean, router: ReturnType<typeof useRouter>) {
   const [blocks,      setBlocks]      = useState<ContentBlock[]>(() => {
@@ -157,11 +162,11 @@ function useHomepageEditor(initialBlocks: ContentBlock[], clubSlug: string, isFi
     const num = existing.length + 1
     const newBlock: ContentBlock = {
       id:    `custom-content-${Date.now()}`,
-      name:  'Custom content',
-      label: num === 1 ? undefined : `Custom content ${num}`,
+      name:  'News & Notes',
+      label: num === 1 ? undefined : `News & Notes ${num}`,
       type:  'custom-content',
       enabled: true,
-      customContentSettings: { columns: 1, previewLines: 4, notes: [] },
+      customContentSettings: { columns: 3, previewLines: 4, notes: [] },
     }
     setBlocks(bs => {
       const firstDisabledIdx = bs.findIndex(b => !b.enabled && !b.fixed)
@@ -324,6 +329,7 @@ function CriteriaSelect({ value, onChange }: { value: string; onChange: (v: stri
 
 function WelcomeModalBody({ block, onChange, clubName }: { block: ContentBlock; onChange: (u: Partial<ContentBlock>) => void; clubName: string }) {
   const c = block.welcomeContent!
+  const mode = c.mode ?? 'template'
   const set = (k: keyof WelcomeContent, v: string) => onChange({ welcomeContent: { ...c, [k]: v } })
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
@@ -333,12 +339,35 @@ function WelcomeModalBody({ block, onChange, clubName }: { block: ContentBlock; 
         </Typography>
       </Box>
 
-      {/* Template picker — sets heading + body; CTA fields stay editable below */}
-      <WelcomeTemplatePicker
-        clubName={clubName}
-        value={c}
-        onChange={updated => onChange({ welcomeContent: { ...c, ...updated } })}
-      />
+      <ToggleButtonGroup exclusive fullWidth size="small" value={mode} aria-label="Welcome message style"
+        onChange={(_, v: 'template' | 'custom' | null) => {
+          if (!v || v === mode) return
+          if (v === 'custom') onChange({ welcomeContent: { ...c, mode: 'custom', heading: c.customHeading ?? c.heading, body: c.customBody ?? c.body } })
+          else onChange({ welcomeContent: { ...c, mode: 'template', customHeading: c.heading, customBody: c.body } })
+        }}>
+        <ToggleButton value="template" sx={{ textTransform: 'none', py: 1 }}>Use a template</ToggleButton>
+        <ToggleButton value="custom" sx={{ textTransform: 'none', py: 1 }}>Write my own</ToggleButton>
+      </ToggleButtonGroup>
+
+      {mode === 'custom' ? (
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          <FieldRow label="Headline">
+            <TextField size="small" fullWidth value={c.heading} onChange={e => onChange({ welcomeContent: { ...c, heading: e.target.value, customHeading: e.target.value } })} sx={inputSx} />
+          </FieldRow>
+          <FieldRow label="Message">
+            <TextField size="small" fullWidth multiline minRows={5} value={c.body}
+              onChange={e => onChange({ welcomeContent: { ...c, body: e.target.value, customBody: e.target.value } })}
+              helperText="Leave a blank line between paragraphs. Type [Club Name] to insert your club's name." />
+          </FieldRow>
+        </Box>
+      ) : (
+        /* Template picker — sets heading + body; CTA fields stay editable below */
+        <WelcomeTemplatePicker
+          clubName={clubName}
+          value={c}
+          onChange={updated => onChange({ welcomeContent: { ...c, ...updated } })}
+        />
+      )}
 
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mt: 1 }}>
         <FieldRow label="CTA label">
@@ -587,20 +616,47 @@ function EventsModalBody({ block, onChange }: { block: ContentBlock; onChange: (
   )
 }
 
+const NoteRefsContext = createContext<Record<string, NoteRef>>({})
+
 function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onChange: (u: Partial<ContentBlock>) => void }) {
   const s = block.customContentSettings!
-  const MAX_ARTICLES = 4
+  const columns = Math.min(4, Math.max(1, s.columns ?? 3)) as 1 | 2 | 3 | 4
+  const [addAnchor, setAddAnchor] = useState<{ el: HTMLElement; slot: number } | null>(null)
+  const [editing, setEditing]     = useState<{ note: ContentNote; slot: number } | null>(null)   // article popup
+  const [picker, setPicker]       = useState<{ kind: 'resource' | 'document'; slot: number } | null>(null)
+  const refs = useContext(NoteRefsContext)
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }))
 
-  const updateNote = (id: string, k: keyof ContentNote, v: string) =>
-    onChange({ customContentSettings: { ...s, notes: s.notes.map(n => n.id === id ? { ...n, [k]: v } : n) } })
+  // Block i shows notes[i]. Content beyond `columns` stays saved but hidden, so raising the count restores it.
+  const slots: ContentNote[] = Array.from({ length: columns }, (_, i) => s.notes[i] ?? { id: `empty-${i}`, heading: '', body: '', kind: 'empty' as const })
+  const isEmpty = (n: ContentNote) => n.kind === 'empty'
+  const hiddenCount = s.notes.slice(columns).filter(n => !isEmpty(n)).length
 
-  const addNote = () => {
-    if (s.notes.length >= MAX_ARTICLES) return
-    onChange({ customContentSettings: { ...s, notes: [...s.notes, { id: crypto.randomUUID(), heading: '', body: '' }] } })
+  const commit = (nextSlots: ContentNote[]) =>
+    onChange({ customContentSettings: { ...s, notes: [...nextSlots, ...s.notes.slice(columns)] } })
+  const setSlot = (i: number, note: ContentNote) => commit(slots.map((n, j) => j === i ? note : n))
+  const clearSlot = (i: number) => setSlot(i, { id: crypto.randomUUID(), heading: '', body: '', kind: 'empty' })
+  const setColumns = (c: 1 | 2 | 3 | 4) => onChange({ customContentSettings: { ...s, columns: c } })
+
+  const addRef = (kind: 'resource' | 'document', refId: string, refTitle: string) => {
+    const slot = picker!.slot
+    setPicker(null)
+    setSlot(slot, { id: crypto.randomUUID(), heading: '', body: '', kind, refId, refTitle })
   }
-
-  const removeNote = (id: string) =>
-    onChange({ customContentSettings: { ...s, notes: s.notes.filter(n => n.id !== id) } })
+  const saveArticle = (note: ContentNote) => {
+    const slot = editing!.slot
+    setEditing(null)
+    setSlot(slot, note)
+  }
+  const onDragEnd = (e: DragEndEvent) => {
+    if (!e.over || e.active.id === e.over.id) return
+    const from = slots.findIndex(n => n.id === e.active.id)
+    const to   = slots.findIndex(n => n.id === e.over!.id)
+    if (from < 0 || to < 0) return
+    commit(arrayMove(slots, from, to))
+  }
+  const kindLabel = (n: ContentNote) => n.kind === 'resource' ? 'Resource' : n.kind === 'document' ? 'Club document' : 'News post'
+  const plain = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -608,81 +664,165 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
       {/* Section heading */}
       <Box>
         <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary', mb: 0.75 }}>
-          Section heading <Typography component="span" sx={{ fontSize: 12, fontWeight: 400, color: 'text.disabled' }}>(shown above articles on the homepage)</Typography>
+          Section heading <Typography component="span" sx={{ fontSize: 12, fontWeight: 400, color: 'text.disabled' }}>(shown above the items on the homepage)</Typography>
         </Typography>
-        <TextField size="small" fullWidth value={block.label ?? block.name}
+        <TextField size="small" fullWidth value={block.label ?? (block.name === 'Custom content' ? 'News & Notes' : block.name)}
           onChange={e => onChange({ label: e.target.value })} sx={inputSx}
           placeholder="e.g. News & Notes, Club Updates, Latest from the committee" />
       </Box>
 
       <Divider />
 
-      {/* Preview lines */}
-      <FieldRow label="Preview lines before 'Read more'">
-        <TextField size="small" type="number" value={s.previewLines}
-          onChange={e => onChange({ customContentSettings: { ...s, previewLines: Number(e.target.value) } })}
-          sx={{ ...inputSx, width: 80 }} slotProps={{ input: { min: 1, max: 20 } as any }} />
+      {/* Columns */}
+      <FieldRow label="Columns">
+        <ToggleButtonGroup exclusive size="small" value={columns} onChange={(_, v: number | null) => v && setColumns(v as 1 | 2 | 3 | 4)} aria-label="Number of columns">
+          {[1, 2, 3, 4].map(n => <ToggleButton key={n} value={n} sx={{ px: 2, fontSize: 13 }}>{n}</ToggleButton>)}
+        </ToggleButtonGroup>
       </FieldRow>
 
       <Divider />
 
-      {/* Articles */}
+      {/* Blocks */}
       <Box>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-          <Box>
-            <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary' }}>
-              Articles
-            </Typography>
-            <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25 }}>
-              {s.notes.length} of {MAX_ARTICLES} — displayed in a responsive grid
-            </Typography>
-          </Box>
-          {s.notes.length < MAX_ARTICLES && (
-            <Button startIcon={<AddIcon />} size="small" variant="outlined" color="secondary"
-              onClick={addNote} sx={{ textTransform: 'none', fontSize: 12 }}>
-              Add article
-            </Button>
-          )}
+        <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary' }}>Content</Typography>
+        <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25, mb: 2 }}>
+          Each block can be a news post you write, a resource, or a club document. Drag blocks to reorder.
+          {hiddenCount > 0 && ` ${hiddenCount} more block${hiddenCount === 1 ? ' is' : 's are'} saved but hidden until you add columns back.`}
+        </Typography>
+
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+          <SortableContext items={slots.map(n => n.id)} strategy={rectSortingStrategy}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: `repeat(${Math.min(columns, 2)}, 1fr)`, md: `repeat(${columns}, 1fr)` }, gap: 1.5 }}>
+              {slots.map((note, i) => (
+                <SortableSlot key={note.id} id={note.id}>
+                  {(handle) => (
+                    <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px', p: 1.5, minHeight: 120, display: 'flex', flexDirection: 'column', gap: 1, bgcolor: 'background.paper' }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Box {...handle} sx={{ cursor: 'grab', color: 'text.secondary', fontSize: 16, lineHeight: 1, px: 0.5, touchAction: 'none' }} aria-label="Drag to reorder" role="button">⠿</Box>
+                        <Typography sx={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}>
+                          {isEmpty(note) ? `Block ${i + 1}` : kindLabel(note)}
+                        </Typography>
+                        <Box sx={{ width: 24 }} />
+                      </Box>
+                      {isEmpty(note) ? (
+                        <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <Button startIcon={<AddIcon />} size="small" variant="outlined" color="secondary"
+                            onClick={e => setAddAnchor({ el: e.currentTarget, slot: i })} sx={{ textTransform: 'none', fontSize: 12 }}>
+                            Add content
+                          </Button>
+                        </Box>
+                      ) : (
+                        <>
+                          <Typography sx={{ fontSize: 13, fontWeight: 500, wordBreak: 'break-word', flex: 1 }}>
+                            {note.kind === 'resource' || note.kind === 'document'
+                              ? (note.refTitle || 'Untitled')
+                              : (note.heading || plain(note.body).slice(0, 60) || 'Untitled post')}
+                          </Typography>
+                          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
+                            {(!note.kind || note.kind === 'article') ? (
+                              <IconButton size="small" aria-label="Edit post" onClick={() => setEditing({ note, slot: i })}><EditOutlinedIcon sx={{ fontSize: 16 }} /></IconButton>
+                            ) : (
+                              <Button size="small" color="secondary" sx={{ textTransform: 'none', fontSize: 12, minWidth: 0 }}
+                                onClick={() => setPicker({ kind: note.kind as 'resource' | 'document', slot: i })}>Change</Button>
+                            )}
+                            <IconButton size="small" aria-label="Remove" onClick={() => clearSlot(i)} sx={{ color: 'text.secondary' }}>
+                              <DeleteOutlineIcon sx={{ fontSize: 16 }} />
+                            </IconButton>
+                          </Box>
+                        </>
+                      )}
+                    </Box>
+                  )}
+                </SortableSlot>
+              ))}
+            </Box>
+          </SortableContext>
+        </DndContext>
+
+        <Menu anchorEl={addAnchor?.el} open={!!addAnchor} onClose={() => setAddAnchor(null)}>
+          <MenuItem onClick={() => { const slot = addAnchor!.slot; setAddAnchor(null); setEditing({ note: { id: crypto.randomUUID(), heading: '', body: '' }, slot }) }}>Write a news post</MenuItem>
+          <MenuItem onClick={() => { const slot = addAnchor!.slot; setAddAnchor(null); setPicker({ kind: 'resource', slot }) }}>Use a resource</MenuItem>
+          <MenuItem onClick={() => { const slot = addAnchor!.slot; setAddAnchor(null); setPicker({ kind: 'document', slot }) }}>Use a club document</MenuItem>
+        </Menu>
+      </Box>
+
+      <Divider />
+      <Box>
+        <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary', mb: 0.25 }}>Live preview</Typography>
+        <Typography sx={{ fontSize: 11, color: 'text.secondary', mb: 1.5 }}>How members will see this block.</Typography>
+        <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'var(--surface-0)' }}>
+          <div style={{ fontFamily: 'var(--font-lora, Georgia, serif)', fontSize: 22, marginBottom: 10, color: 'var(--text-primary)' }}>
+            {(block.label && block.label !== 'Custom content') ? block.label : 'News & Notes'}
+          </div>
+          <CustomContentGrid notes={s.notes} columns={columns} refs={refs} preview />
         </Box>
+      </Box>
 
-        {s.notes.length === 0 && (
-          <Box sx={{ py: 4, textAlign: 'center', border: '1px dashed', borderColor: 'divider', borderRadius: '8px' }}>
-            <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 1.5 }}>
-              No articles yet. Add up to {MAX_ARTICLES}.
-            </Typography>
-            <Button startIcon={<AddIcon />} size="small" variant="outlined" color="secondary"
-              onClick={addNote} sx={{ textTransform: 'none', fontSize: 13 }}>
-              Add first article
-            </Button>
-          </Box>
-        )}
+      {editing && <ArticleDialog note={editing.note} onCancel={() => setEditing(null)} onSave={saveArticle} />}
+      <ClubDocumentPicker open={picker?.kind === 'document'} onClose={() => setPicker(null)} onPick={d => addRef('document', d.id, d.title)} />
+      <ResourcePickerDialog open={picker?.kind === 'resource'} onClose={() => setPicker(null)} onPick={r => addRef('resource', r.id, r.title)} />
+    </Box>
+  )
+}
 
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {s.notes.map((note, i) => (
-            <Box key={note.id} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px', p: 2.5 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-                <Typography sx={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}>
-                  Article {i + 1}
-                </Typography>
-                <IconButton size="small" onClick={() => removeNote(note.id)} sx={{ color: 'text.secondary' }}>
-                  <DeleteOutlineIcon sx={{ fontSize: 16 }} />
-                </IconButton>
-              </Box>
-              <TextField size="small" fullWidth value={note.heading}
-                onChange={e => updateNote(note.id, 'heading', e.target.value)}
-                placeholder="Article heading (optional)" sx={{ ...inputSx, mb: 1.5 }} />
-              <RichTextEditor
-                key={note.id}
-                initialContent={note.body}
-                onChange={html => updateNote(note.id, 'body', html)}
-                minHeight={320}
-                placeholder="Write your article content here…"
-              />
+function SortableSlot({ id, children }: { id: string; children: (handle: Record<string, unknown>) => React.ReactNode }) {
+  const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id })
+  return (
+    <div ref={setNodeRef} style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.5 : 1 }}>
+      {children({ ...attributes, ...listeners })}
+    </div>
+  )
+}
+
+function ArticleDialog({ note, onCancel, onSave }: { note: ContentNote; onCancel: () => void; onSave: (n: ContentNote) => void }) {
+  const [heading, setHeading] = useState(note.heading)
+  const [body, setBody]       = useState(note.body)
+  return (
+    <Dialog open onClose={onCancel} fullWidth maxWidth="md">
+      <DialogTitle>{note.heading || note.body ? 'Edit news post' : 'New news post'}</DialogTitle>
+      <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
+        <TextField size="small" fullWidth label="Headline" value={heading} onChange={e => setHeading(e.target.value)} />
+        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+          Members see the headline and the first few lines. If the post starts with an image, the image is shown instead of text.
+        </Typography>
+        <RichTextEditor initialContent={note.body} onChange={setBody} minHeight={300} placeholder="Write your post here…" />
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button variant="outlined" color="secondary" onClick={onCancel}>Cancel</Button>
+        <Button variant="contained" onClick={() => onSave({ ...note, kind: 'article', heading: heading.trim(), body })}>Done</Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+function ResourcePickerDialog({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (r: { id: string; title: string }) => void }) {
+  const [items, setItems] = useState<{ id: string; title: string; source_type: string; status: string }[] | null>(null)
+  const [q, setQ] = useState('')
+  useEffect(() => {
+    if (!open) return
+    listResources().then(r => setItems(r.filter(x => x.status === 'published'))).catch(() => setItems([]))
+  }, [open])
+  const shown = (items ?? []).filter(r => r.title.toLowerCase().includes(q.trim().toLowerCase()))
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+      <DialogTitle>Choose a resource</DialogTitle>
+      <DialogContent sx={{ pt: '8px !important' }}>
+        <TextField fullWidth size="small" placeholder="Search resources" value={q} onChange={e => setQ(e.target.value)} sx={{ mb: 1.5 }} />
+        <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, maxHeight: 360, overflowY: 'auto' }}>
+          {items === null && <Typography sx={{ p: 3, textAlign: 'center', fontSize: 13, color: 'text.secondary' }}>Loading…</Typography>}
+          {items !== null && shown.length === 0 && <Typography sx={{ p: 3, textAlign: 'center', fontSize: 13, color: 'text.secondary' }}>No published resources found.</Typography>}
+          {shown.map(r => (
+            <Box key={r.id} onClick={() => onPick(r)} sx={{ px: 1.5, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, cursor: 'pointer', borderBottom: '1px solid', borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
+              <Typography noWrap sx={{ fontSize: 14 }}>{r.title}</Typography>
+              <Typography sx={{ fontSize: 11, color: 'text.secondary', textTransform: 'uppercase' }}>{r.source_type}</Typography>
             </Box>
           ))}
         </Box>
-      </Box>
-    </Box>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button variant="outlined" color="secondary" onClick={onClose}>Cancel</Button>
+      </DialogActions>
+    </Dialog>
   )
 }
 
@@ -882,45 +1022,6 @@ function CompetitionsModalBody({ block, onChange }: { block: ContentBlock; onCha
   )
 }
 
-function NewsPostsModalBody({ block, onChange }: { block: ContentBlock; onChange: (u: Partial<ContentBlock>) => void }) {
-  const s = block.newsPostsSettings ?? { heading: 'Latest news', count: 5, layout: 'list' as const }
-  return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-      <TextField
-        label="Section heading"
-        value={s.heading}
-        onChange={e => onChange({ newsPostsSettings: { ...s, heading: e.target.value } })}
-        size="small" fullWidth
-      />
-      <FormControl size="small" fullWidth>
-        <InputLabel>Number of posts to show</InputLabel>
-        <Select
-          label="Number of posts to show"
-          value={s.count}
-          onChange={e => onChange({ newsPostsSettings: { ...s, count: Number(e.target.value) } })}
-        >
-          {[3, 5, 8, 10].map(n => (
-            <MenuItem key={n} value={n}>{n} posts</MenuItem>
-          ))}
-        </Select>
-      </FormControl>
-      <FormControl size="small" fullWidth>
-        <InputLabel>Layout</InputLabel>
-        <Select
-          label="Layout"
-          value={s.layout}
-          onChange={e => onChange({ newsPostsSettings: { ...s, layout: e.target.value as NewsPostsSettings['layout'] } })}
-        >
-          <MenuItem value="list">List (title + date)</MenuItem>
-          <MenuItem value="cards">Cards (title + excerpt)</MenuItem>
-        </Select>
-      </FormControl>
-    </Box>
-  )
-}
-
-// ── Block edit modal ───────────────────────────────────────────────────────────
-
 function BlockEditModal({
   block, onClose, onCancel, onUpdate, onRemove, galleries, members, clubName,
 }: {
@@ -972,7 +1073,6 @@ function BlockEditModal({
         {block.type === 'custom-content'   && <CustomContentModalBody    block={block} onChange={onUpdate} />}
         {block.type === 'affiliations'     && <AffiliationsModalBody     block={block} onChange={onUpdate} />}
         {block.type === 'competitions'     && <CompetitionsModalBody     block={block} onChange={onUpdate} />}
-        {block.type === 'news-posts'       && <NewsPostsModalBody        block={block} onChange={onUpdate} />}
       </DialogContent>
 
       {/* Visibility footer — shown for all non-fixed blocks */}
@@ -1014,7 +1114,6 @@ const BLOCK_DISPLAY_NAMES: Record<string, string> = {
   'competitions':     'Competitions (full width)',
   'member-spotlight': 'Member spotlight',
   'affiliations':     'Affiliations & links',
-  'news-posts':       'News & Posts',
 }
 
 // ── Block subtitle ─────────────────────────────────────────────────────────────
@@ -1180,10 +1279,10 @@ function getValidationIssues(blocks: ContentBlock[], galleries?: AdminGalleryDat
       }
       case 'custom-content': {
         const s = b.customContentSettings
-        if (!s || s.notes.length === 0)
+        if (!s || s.notes.slice(0, s.columns).every(n => n.kind === 'empty'))
           issues.push({ blockId: b.id, label: lbl, severity: 'warning',
             message: 'No content added yet',
-            fix: 'Open block settings and add at least one content column.' })
+            fix: 'Open block settings and add at least one news post, resource or document.' })
         break
       }
       case 'affiliations': {
@@ -1301,6 +1400,16 @@ function PbHeading({ children, t }: { children: React.ReactNode; t: PreviewTheme
 // Read-more note card (HTML body)
 function CustomNotePreview({ note, previewLines, t }: { note: ContentNote; previewLines: number; t: PreviewTheme }) {
   const [open, setOpen] = useState(false)
+  if (note.kind && note.kind !== 'article') {
+    return (
+      <div style={{ background: t.surface1, borderRadius: t.radius, padding: '14px 16px' }}>
+        <div style={{ fontFamily: t.fontSerif, fontSize: 14, fontWeight: 700, color: t.textPrimary, marginBottom: 6 }}>{note.refTitle || 'Untitled'}</div>
+        <div style={{ height: previewLines * 14, background: t.surface0 ?? 'rgba(0,0,0,0.05)', borderRadius: 4, fontFamily: t.fontSans, fontSize: 11, color: t.textTertiary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {note.kind === 'resource' ? 'Resource' : 'Club document'} thumbnail
+        </div>
+      </div>
+    )
+  }
   const hasBody = !!note.body && note.body !== '<p><br></p>' && note.body.trim() !== ''
   const maxH = previewLines * 1.6 * 14 // approx px
 
@@ -1385,6 +1494,7 @@ function Strip8Preview({ block, t, compact }: { block: ContentBlock; t: PreviewT
 }
 
 function PreviewBlock({ block, audience, t, compact, galleries }: { block: ContentBlock; audience: AudienceFilter; t: PreviewTheme; compact: boolean; galleries?: AdminGalleryData[] }) {
+  const noteRefs = useContext(NoteRefsContext)
   if (!block.enabled) return null
 
   const ctaBtn: React.CSSProperties = {
@@ -1678,29 +1788,10 @@ function PreviewBlock({ block, audience, t, compact, galleries }: { block: Conte
 
     case 'custom-content': {
       const s = block.customContentSettings!
-      const displayLabel = block.label ?? block.name
-      const placeholderNotes: ContentNote[] = s.notes.length > 0 ? s.notes : Array.from({ length: s.columns }, (_, i) => ({
-        id: `ph${i}`,
-        heading: i === 0 ? 'Headline' : i === 1 ? 'Headline' : 'Headline',
-        body: i === 0 ? '<p>Body copy goes here. This is placeholder text showing how your content will appear once you add it in the block settings.</p>'
-              : i === 1 ? '<p>Second column body copy. Replace this by editing the block and adding your own text and formatting.</p>'
-              : '<p>Third column content appears here. Use the rich text editor to add headings, links, and other formatting.</p>',
-      }))
-      const isEmpty = s.notes.length === 0
-
       return (
         <PbSection t={t}>
-          {isEmpty && (
-            <div style={{ fontFamily: t.fontSerif, fontSize: 12, color: t.textTertiary, fontStyle: 'italic', marginBottom: 12 }}>
-              {displayLabel} — showing sample content
-            </div>
-          )}
-          {!isEmpty && <PbHeading t={t}>{displayLabel}</PbHeading>}
-          <div style={{ display: 'grid', gridTemplateColumns: `repeat(${s.columns}, 1fr)`, gap: 12 }}>
-            {placeholderNotes.map(note => (
-              <CustomNotePreview key={note.id} note={note} previewLines={s.previewLines} t={t} />
-            ))}
-          </div>
+          <PbHeading t={t}>{block.label ?? (block.name === 'Custom content' ? 'News & Notes' : block.name)}</PbHeading>
+          <CustomContentGrid notes={s.notes} columns={s.columns} refs={noteRefs} preview />
         </PbSection>
       )
     }
@@ -1746,43 +1837,6 @@ function PreviewBlock({ block, audience, t, compact, galleries }: { block: Conte
             <div style={{ borderRadius: 8, border: `1px solid ${t.borderSubtle}`, padding: '8px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 12, color: t.textSecondary, fontFamily: t.fontSans }}>Monthly Salon – July 2026</span>
               <span style={{ fontSize: 10, color: t.textTertiary, fontFamily: t.fontSans }}>Opens Jul 22</span>
-            </div>
-          )}
-        </PbSection>
-      )
-    }
-
-    case 'news-posts': {
-      const s = block.newsPostsSettings ?? { heading: 'Latest news', count: 3, layout: 'list' as const }
-      const dummyPosts = [
-        { title: 'Competition results — April 2026',           date: 'Apr 30', excerpt: 'The scores are in! Congratulations to this month\'s winners across all three categories.' },
-        { title: 'Club meeting recap: gear & technique night', date: 'Apr 18', excerpt: 'Last Thursday\'s meeting covered macro photography techniques and a show-and-tell of members\' new gear.' },
-        { title: 'Field trip to Rockwood Park — June 7',      date: 'Apr 10', excerpt: 'Join us for a morning of landscape and wildlife photography. All skill levels welcome.' },
-        { title: 'Reminder: May submissions close May 31',    date: 'Apr 5',  excerpt: 'You have until the end of the month to submit up to 3 images per category.' },
-        { title: 'Welcome to our newest members',             date: 'Apr 1',  excerpt: 'Please join us in welcoming six new members who joined this month.' },
-      ].slice(0, Math.min(s.count, 5))
-
-      return (
-        <PbSection t={t}>
-          <PbHeading t={t}>{s.heading || 'Latest news'}</PbHeading>
-          {s.layout === 'cards' ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
-              {dummyPosts.map((p, i) => (
-                <div key={i} style={{ background: t.surface1, borderRadius: 8, padding: '10px 12px', border: `1px solid ${t.borderSubtle}` }}>
-                  <div style={{ fontSize: 10, color: t.textTertiary, fontFamily: t.fontSans, marginBottom: 4 }}>{p.date}</div>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: t.textPrimary, fontFamily: t.fontSans, lineHeight: 1.4, marginBottom: 4 }}>{p.title}</div>
-                  <div style={{ fontSize: 11, color: t.textSecondary, fontFamily: t.fontSans, lineHeight: 1.5 }}>{p.excerpt}</div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div>
-              {dummyPosts.map((p, i) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 10, padding: '7px 0', borderBottom: i < dummyPosts.length - 1 ? `1px solid ${t.borderSubtle}` : 'none' }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: t.actionPrimary, fontFamily: t.fontSans, lineHeight: 1.4 }}>{p.title}</div>
-                  <div style={{ fontSize: 10, color: t.textTertiary, fontFamily: t.fontSans, flexShrink: 0 }}>{p.date}</div>
-                </div>
-              ))}
             </div>
           )}
         </PbSection>
@@ -2060,6 +2114,18 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
     publish,
   } = useHomepageEditor(initialBlocks ?? DEFAULT_BLOCKS, clubSlug, isFirstPublish, router)
 
+  // Resources / club documents used in content blocks, for the live previews
+  const [noteRefs, setNoteRefs] = useState<Record<string, NoteRef>>({})
+  const refNotes = useMemo(() => blocks.flatMap(b => b.customContentSettings?.notes ?? []).filter(n => (n.kind === 'resource' || n.kind === 'document') && n.refId), [blocks])
+  const missingKey = refNotes.filter(n => !noteRefs[`${n.kind}:${n.refId}`]).map(n => `${n.kind}:${n.refId}`).join(',')
+  useEffect(() => {
+    if (!missingKey) return
+    let cancelled = false
+    fetchNoteRefs(refNotes).then(r => { if (!cancelled) setNoteRefs(prev => ({ ...prev, ...r })) }).catch(() => {})
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [missingKey])
+
   const [editingBlock,    setEditingBlock]    = useState<ContentBlock | null>(null)
   const [editOriginal,    setEditOriginal]    = useState<ContentBlock | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
@@ -2122,6 +2188,7 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
   const syncedEditBlock = editingBlock ? blocks.find(b => b.id === editingBlock.id) ?? null : null
 
   return (
+    <NoteRefsContext.Provider value={noteRefs}>
     <Box sx={{ display: 'flex', flexDirection: 'column' }}>
       {/* Top bar */}
       <Box sx={{ display: 'flex', alignItems: 'center', mb: 3, gap: 1.5 }}>
@@ -2395,5 +2462,6 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
       })()}
 
     </Box>
+    </NoteRefsContext.Provider>
   )
 }
