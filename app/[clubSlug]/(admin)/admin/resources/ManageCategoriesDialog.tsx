@@ -23,9 +23,11 @@ import {
   Lock,
   DragHandle,
   MoreHoriz,
-  KeyboardArrowUp,
-  KeyboardArrowDown,
 } from '@mui/icons-material'
+import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, useSensors } from '@dnd-kit/core'
+import type { DragEndEvent } from '@dnd-kit/core'
+import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import type { ResourceCategory, ResourceCategoryLayout, Resource } from './actions'
 import {
   upsertCategory,
@@ -94,20 +96,18 @@ export default function ManageCategoriesDialog({
     window.location.reload()
   }
 
-  async function moveUp(index: number) {
-    if (index <= 1) return // index 0 is system "Start here", can't move above it
-    const newCats = [...cats]
-    ;[newCats[index - 1], newCats[index]] = [newCats[index], newCats[index - 1]]
-    setCats(newCats)
-    onCategoriesChange(newCats)
-    await reorderCategories(newCats.map(c => c.id))
-  }
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
 
-  async function moveDown(index: number) {
-    if (index >= cats.length - 1) return
-    if (cats[index].is_system) return // system category stays at top
-    const newCats = [...cats]
-    ;[newCats[index], newCats[index + 1]] = [newCats[index + 1], newCats[index]]
+  async function handleDragEnd(e: DragEndEvent) {
+    const { active, over } = e
+    if (!over || active.id === over.id) return
+    const from = cats.findIndex(c => c.id === active.id)
+    const to   = cats.findIndex(c => c.id === over.id)
+    if (from < 0 || to < 0 || cats[to].is_system) return
+    const newCats = arrayMove(cats, from, to)
     setCats(newCats)
     onCategoriesChange(newCats)
     await reorderCategories(newCats.map(c => c.id))
@@ -132,12 +132,12 @@ export default function ManageCategoriesDialog({
             ))}
           </Box>
 
-          {cats.map((cat, index) => (
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={cats.map(c => c.id)} strategy={verticalListSortingStrategy}>
+          {cats.map(cat => (
             <CategoryRow
               key={cat.id}
               cat={cat}
-              index={index}
-              total={cats.length}
               itemCount={countInCategory(cat.id)}
               otherCats={cats.filter(c => c.id !== cat.id && !c.is_system)}
               isEditingName={editId === cat.id}
@@ -148,10 +148,10 @@ export default function ManageCategoriesDialog({
               onLayoutChange={layout => handleLayoutChange(cat, layout)}
               onVisibilityChange={visible => handleVisibilityChange(cat, visible)}
               onDelete={moveToId => handleDelete(cat, moveToId)}
-              onMoveUp={() => moveUp(index)}
-              onMoveDown={() => moveDown(index)}
             />
           ))}
+          </SortableContext>
+          </DndContext>
         </Box>
 
         {/* Add category */}
@@ -184,8 +184,6 @@ export default function ManageCategoriesDialog({
 
 function CategoryRow({
   cat,
-  index,
-  total,
   itemCount,
   otherCats,
   isEditingName,
@@ -196,12 +194,8 @@ function CategoryRow({
   onLayoutChange,
   onVisibilityChange,
   onDelete,
-  onMoveUp,
-  onMoveDown,
 }: {
   cat:              ResourceCategory
-  index:            number
-  total:            number
   itemCount:        number
   otherCats:        ResourceCategory[]
   isEditingName:    boolean
@@ -212,8 +206,6 @@ function CategoryRow({
   onLayoutChange:   (layout: ResourceCategoryLayout) => void
   onVisibilityChange: (visible: boolean) => void
   onDelete:         (moveToId?: string) => void
-  onMoveUp:         () => void
-  onMoveDown:       () => void
 }) {
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
@@ -227,23 +219,25 @@ function CategoryRow({
     { value: 'featured_cards', label: 'Featured cards' },
   ]
 
-  const isFirst = index === 0
-  const isLast  = index === total - 1
+  const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: cat.id, disabled: cat.is_system })
 
   return (
     <>
       <Box
+        ref={setNodeRef}
+        style={{ transform: CSS.Transform.toString(transform), transition, position: 'relative', zIndex: isDragging ? 2 : undefined }}
         sx={{
           display: 'grid',
           gridTemplateColumns: '36px 1fr 80px 180px 80px 48px',
           alignItems: 'center',
+          boxShadow: isDragging ? 3 : 'none',
           px: 2,
           py: 0.75,
           minHeight: 52,
           borderBottom: '1px solid',
           borderColor: 'divider',
           '&:last-child': { borderBottom: 0 },
-          bgcolor: cat.is_system ? 'action.selected' : undefined,
+          bgcolor: isDragging ? 'background.paper' : cat.is_system ? 'action.selected' : undefined,
           opacity: cat.is_visible ? 1 : 0.65,
         }}
       >
@@ -252,14 +246,12 @@ function CategoryRow({
           {cat.is_system ? (
             <Lock sx={{ fontSize: 16, color: 'text.disabled' }} />
           ) : (
-            <Box sx={{ display: 'flex', flexDirection: 'column' }}>
-              <IconButton size="small" disabled={isFirst || cats_isSecond(index)} onClick={onMoveUp} aria-label="Move category up" sx={{ p: 0.25 }}>
-                <KeyboardArrowUp fontSize="small" />
-              </IconButton>
-              <IconButton size="small" disabled={isLast} onClick={onMoveDown} aria-label="Move category down" sx={{ p: 0.25 }}>
-                <KeyboardArrowDown fontSize="small" />
-              </IconButton>
-            </Box>
+            <IconButton
+              size="small" aria-label={`Drag to reorder ${cat.name}`} {...attributes} {...listeners}
+              sx={{ cursor: 'grab', touchAction: 'none', color: 'text.secondary', '&:active': { cursor: 'grabbing' } }}
+            >
+              <DragHandle fontSize="small" />
+            </IconButton>
           )}
         </Box>
 
@@ -387,7 +379,3 @@ function CategoryRow({
   )
 }
 
-// Helper to check if index is the second item (first non-system)
-function cats_isSecond(index: number) {
-  return index === 1
-}

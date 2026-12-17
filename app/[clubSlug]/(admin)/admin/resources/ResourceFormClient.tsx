@@ -8,20 +8,20 @@ import {
   Button,
   CircularProgress,
   FormControl,
-  FormControlLabel,
-  FormLabel,
+  Chip,
   InputLabel,
   MenuItem,
-  Paper,
-  Radio,
-  RadioGroup,
   Select,
   TextField,
+  ToggleButton,
+  ToggleButtonGroup,
   Typography,
 } from '@mui/material'
 import {
   CheckCircle,
+  Description,
   Error as ErrorIcon,
+  PlayCircle,
   Link as LinkIcon,
   UploadFile,
 } from '@mui/icons-material'
@@ -269,70 +269,63 @@ export default function ResourceFormClient({
     if (onClose) { onClose() } else { router.push(`/${clubSlug}/admin/resources`) }
   }
 
-  // Whether to show the title/description section
-  const showFileDetails = form.sourceType === 'file' && !!form.filePath
-  const showLinkDetails = form.sourceType === 'link' && (!!form.urlHost || !!existing)
+  const hasSource = form.sourceType === 'file' ? !!form.filePath : (!!form.urlHost || !!existing)
+  const detailsReady = hasSource && !urlLoading
+
+  const labelSx = { fontSize: 11, fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em', mb: 1 } as const
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, pt: 0.5 }}>
       {saveError && <Alert severity="error" onClose={() => setSaveError(null)}>{saveError}</Alert>}
 
-      {/* ── Source type ───────────────────────────────────────────────────── */}
-      <Paper variant="outlined" sx={{ p: 2.5 }}>
-        <RadioGroup row value={form.sourceType} onChange={e => switchSource(e.target.value as SourceType)} sx={{ gap: 1.5 }}>
-          {([
-            { value: 'file' as const, label: 'File upload',     Icon: UploadFile },
-            { value: 'link' as const, label: 'Link or video',   Icon: LinkIcon   },
-          ]).map(({ value, label, Icon }) => (
-            <FormControlLabel
-              key={value}
-              value={value}
-              control={<Radio size="small" />}
-              label={
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                  <Icon sx={{ fontSize: 18, color: 'text.secondary' }} />
-                  <Typography sx={{ fontSize: 14 }}>{label}</Typography>
-                </Box>
-              }
-              sx={{
-                border: '1px solid',
-                borderColor: form.sourceType === value ? 'primary.main' : 'divider',
-                borderRadius: 1.5, m: 0, px: 1.5, py: 0.75, flex: 1,
-              }}
-            />
-          ))}
-        </RadioGroup>
-      </Paper>
+      {/* Source toggle */}
+      {!existing && (
+        <ToggleButtonGroup
+          exclusive fullWidth size="small"
+          value={form.sourceType}
+          onChange={(_, v: SourceType | null) => { if (v) switchSource(v) }}
+          aria-label="Resource type"
+        >
+          <ToggleButton value="file" sx={{ gap: 1, textTransform: 'none', py: 1 }}>
+            <UploadFile fontSize="small" /> Upload a file
+          </ToggleButton>
+          <ToggleButton value="link" sx={{ gap: 1, textTransform: 'none', py: 1 }}>
+            <LinkIcon fontSize="small" /> Link or video
+          </ToggleButton>
+        </ToggleButtonGroup>
+      )}
 
-      {/* ── File upload ───────────────────────────────────────────────────── */}
-      {form.sourceType === 'file' && (
-        <Paper variant="outlined" sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
+      {/* Source */}
+      {form.sourceType === 'file' ? (
+        <Box>
           <input ref={fileInputRef} type="file" accept={ACCEPT_MIME} style={{ display: 'none' }} onChange={handleFileChange} />
-
           {form.filePath ? (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5, py: 1.25, borderRadius: 2, bgcolor: 'background.default' }}>
               <CheckCircle sx={{ color: 'success.main', fontSize: 20 }} />
-              <Box sx={{ flex: 1 }}>
-                <Typography sx={{ fontSize: 14, fontWeight: 500 }}>{form.fileName}</Typography>
-                {form.fileSize && (
-                  <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-                    {(form.fileSize / 1048576).toFixed(1)} MB
-                  </Typography>
-                )}
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography noWrap sx={{ fontSize: 14, fontWeight: 500 }}>{form.fileName}</Typography>
+                {form.fileSize ? (
+                  <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>{(form.fileSize / 1048576).toFixed(1)} MB</Typography>
+                ) : null}
               </Box>
-              <Button size="small" variant="outlined" color="secondary" onClick={() => fileInputRef.current?.click()}>
-                Replace
-              </Button>
+              <Button size="small" variant="outlined" color="secondary" onClick={() => fileInputRef.current?.click()}>Replace</Button>
             </Box>
           ) : (
             <Box
-              sx={{
-                border: '2px dashed',
-                borderColor: uploadState === 'error' ? 'error.main' : 'divider',
-                borderRadius: 1.5, p: 3, textAlign: 'center', cursor: 'pointer',
-                '&:hover': { borderColor: 'primary.main', bgcolor: 'action.hover' },
-              }}
+              role="button" tabIndex={0}
               onClick={() => fileInputRef.current?.click()}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click() }}
+              onDragOver={e => e.preventDefault()}
+              onDrop={e => {
+                e.preventDefault()
+                const f = e.dataTransfer.files?.[0]
+                if (f) handleFileChange({ target: { files: [f] } } as unknown as React.ChangeEvent<HTMLInputElement>)
+              }}
+              sx={{
+                border: '1.5px dashed', borderColor: uploadState === 'error' ? 'error.main' : 'divider',
+                borderRadius: 2, py: 4, px: 2, textAlign: 'center', cursor: 'pointer',
+                '&:hover, &:focus-visible': { borderColor: 'primary.main', bgcolor: 'action.hover', outline: 'none' },
+              }}
             >
               {uploadState === 'uploading' ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
@@ -341,225 +334,145 @@ export default function ResourceFormClient({
                 </Box>
               ) : (
                 <>
-                  <UploadFile sx={{ fontSize: 32, color: 'text.disabled', mb: 1 }} />
-                  <Typography sx={{ fontSize: 14, fontWeight: 500 }}>Click to choose a file</Typography>
-                  <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-                    PDF, Word, PowerPoint · max 25 MB
-                  </Typography>
+                  <UploadFile sx={{ fontSize: 30, color: 'text.secondary', mb: 0.5 }} />
+                  <Typography sx={{ fontSize: 14, fontWeight: 500 }}>Drop a file here or click to browse</Typography>
+                  <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.25 }}>PDF, Word or PowerPoint · up to 25 MB</Typography>
                 </>
               )}
             </Box>
           )}
-
-          {uploadError && <Alert severity="error" sx={{ fontSize: 13 }}>{uploadError}</Alert>}
-
-          {showFileDetails && (
-            <>
-              <TextField
-                fullWidth size="small" label="Title"
-                value={form.title} onChange={e => set('title', e.target.value)}
-                slotProps={{ htmlInput: { maxLength: 120 } }}
-              />
-              <Box sx={{ position: 'relative' }}>
-                <TextField
-                  fullWidth size="small" multiline rows={2} label="Short description (optional)"
-                  value={form.description} onChange={e => set('description', e.target.value)}
-                  slotProps={{ htmlInput: { maxLength: 160 } }}
-                />
-                <Typography sx={{ fontSize: 11, color: form.description.length >= 150 ? 'warning.main' : 'text.disabled', position: 'absolute', bottom: 6, right: 8 }}>
-                  {form.description.length}/160
-                </Typography>
-              </Box>
-            </>
+          {uploadError && <Alert severity="error" sx={{ mt: 1.5, fontSize: 13 }}>{uploadError}</Alert>}
+        </Box>
+      ) : (
+        <Box>
+          <TextField
+            fullWidth size="small" label="Link URL" placeholder="https://…"
+            value={form.url}
+            onChange={e => { set('url', e.target.value); setUrlStatus(null) }}
+            onBlur={handleUrlBlur}
+            slotProps={{ input: { endAdornment: urlLoading ? <CircularProgress size={16} /> : undefined } }}
+            helperText={urlStatus ? undefined : 'YouTube and Vimeo links are detected automatically.'}
+          />
+          {urlStatus && (
+            <Box sx={{ mt: 0.75, display: 'flex', alignItems: 'center', gap: 0.75 }}>
+              {urlStatus.ok
+                ? <CheckCircle sx={{ fontSize: 14, color: 'success.main' }} />
+                : <ErrorIcon sx={{ fontSize: 14, color: 'error.main' }} />}
+              <Typography sx={{ fontSize: 12, color: urlStatus.ok ? 'text.secondary' : 'error.main' }}>{urlStatus.msg}</Typography>
+            </Box>
           )}
-        </Paper>
+        </Box>
       )}
 
-      {/* ── Link / video ──────────────────────────────────────────────────── */}
-      {form.sourceType === 'link' && (
-        <Paper variant="outlined" sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Box>
+      {detailsReady && (
+        <>
+          {/* Details */}
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             <TextField
-              fullWidth size="small" label="URL" placeholder="https://…"
-              value={form.url}
-              onChange={e => { set('url', e.target.value); setUrlStatus(null) }}
-              onBlur={handleUrlBlur}
-              slotProps={{ input: { endAdornment: urlLoading ? <CircularProgress size={16} /> : undefined } }}
+              fullWidth size="small" label="Title" required
+              value={form.title} onChange={e => set('title', e.target.value)}
+              slotProps={{ htmlInput: { maxLength: 120 } }}
             />
-            {!urlLoading && !urlStatus && (
-              <Typography sx={{ mt: 0.75, fontSize: 12, color: 'text.secondary' }}>
-                YouTube and Vimeo links are detected automatically.
-              </Typography>
-            )}
-            {urlStatus && (
-              <Box sx={{ mt: 0.75, display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                {urlStatus.ok
-                  ? <CheckCircle sx={{ fontSize: 14, color: 'success.main' }} />
-                  : <ErrorIcon sx={{ fontSize: 14, color: 'error.main' }} />}
-                <Typography sx={{ fontSize: 12, color: urlStatus.ok ? 'text.secondary' : 'error.main' }}>
-                  {urlStatus.msg}
-                </Typography>
-              </Box>
-            )}
+            <TextField
+              fullWidth size="small" multiline minRows={2} label="Description (optional)"
+              value={form.description} onChange={e => set('description', e.target.value)}
+              slotProps={{ htmlInput: { maxLength: 160 }, formHelperText: { sx: { textAlign: 'right' } } }}
+              helperText={`${form.description.length}/160`}
+            />
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+              <FormControl size="small" required>
+                <InputLabel>Category</InputLabel>
+                <Select value={form.categoryId} label="Category" onChange={e => set('categoryId', e.target.value)}>
+                  {categories.filter(c => !c.is_system).map(c => (
+                    <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+              <FormControl size="small">
+                <InputLabel>Who can see this</InputLabel>
+                <Select value={form.visibility} label="Who can see this" onChange={e => set('visibility', e.target.value as Visibility)}>
+                  <MenuItem value="public">Public</MenuItem>
+                  <MenuItem value="members">Members only</MenuItem>
+                  <MenuItem value="board">Admins only</MenuItem>
+                </Select>
+              </FormControl>
+            </Box>
           </Box>
 
-          {showLinkDetails && !urlLoading && (
-            <>
-              {/* Preview — mirrors the exact VideoCard / LinkCard from the member view */}
-              <Box>
-                <Typography sx={{ fontSize: 11, fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.05em', mb: 1 }}>
-                  Preview
-                </Typography>
-                <Box sx={{ maxWidth: 320 }}>
-                  {form.isVideo ? (
-                    /* VideoCard */
-                    <div style={{ display: 'flex', flexDirection: 'column', borderRadius: 12, overflow: 'hidden', border: '1px solid #B0BACA', background: '#EDF0F5', width: '100%' }}>
-                      <div style={{ position: 'relative', aspectRatio: '16/9', background: '#F7F8FA', overflow: 'hidden' }}>
-                        {form.thumbnailUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={form.thumbnailUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                        ) : (
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%', color: '#7E8EA3' }}>
-                            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 10l4.553-2.276A1 1 0 0121 8.723v6.554a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" /></svg>
-                          </div>
-                        )}
-                      </div>
-                      <div style={{ padding: 12 }}>
-                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 4 }}>
-                          <span style={{ fontSize: 14, fontWeight: 600, color: '#131F2E', flex: 1, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-                            {form.title || 'Untitled'}
-                          </span>
-                          {/* Always show NEW badge on new resources */}
-                          {!existing && (
-                            <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 9999, padding: '2px 8px', fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#2E7D32', background: 'rgba(46,125,50,0.10)', whiteSpace: 'nowrap' }}>
-                              New
-                            </span>
-                          )}
-                        </div>
-                        {form.description && (
-                          <p style={{ margin: '4px 0 0', fontSize: 12, color: '#5A6C82', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical' }}>
-                            {form.description}
-                          </p>
-                        )}
-                        <p style={{ margin: '6px 0 0', fontSize: 12, color: '#7E8EA3' }}>
-                          {form.videoProvider === 'youtube' ? 'YouTube' : 'Vimeo'}
-                          {form.title && ' · '}
-                          {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short' })}
-                        </p>
-                      </div>
-                    </div>
-                  ) : (
-                    /* LinkCard */
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, borderRadius: 12, border: '1px solid #B0BACA', background: '#EDF0F5', padding: 16 }}>
-                      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
-                        <span style={{ fontSize: 14, fontWeight: 600, color: '#131F2E', flex: 1, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-                          {form.title || 'Untitled'}
-                        </span>
-                        {!existing && (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', borderRadius: 9999, padding: '2px 8px', fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#2E7D32', background: 'rgba(46,125,50,0.10)', whiteSpace: 'nowrap' }}>
-                            New
-                          </span>
-                        )}
-                      </div>
-                      {form.description && (
-                        <p style={{ margin: 0, fontSize: 12, color: '#5A6C82', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
-                          {form.description}
-                        </p>
-                      )}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#7E8EA3' }}>
-                        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-                        <span>{form.urlHost || 'External link'}</span>
-                      </div>
-                    </div>
-                  )}
-                </Box>
+          {/* Preview */}
+          <Box>
+            <Typography sx={labelSx}>How it will look to members</Typography>
+            <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'background.default' }}>
+              <Box sx={{ maxWidth: 340 }}>
+                <ResourcePreview form={form} isNew={!existing} />
               </Box>
-
-              {/* Editable fields */}
-              <TextField
-                fullWidth size="small" label="Title"
-                value={form.title} onChange={e => set('title', e.target.value)}
-                slotProps={{ htmlInput: { maxLength: 120 } }}
-              />
-              <Box sx={{ position: 'relative' }}>
-                <TextField
-                  fullWidth size="small" multiline rows={2} label="Short description (optional)"
-                  value={form.description} onChange={e => set('description', e.target.value)}
-                  slotProps={{ htmlInput: { maxLength: 160 } }}
-                />
-                <Typography sx={{ fontSize: 11, color: form.description.length >= 150 ? 'warning.main' : 'text.disabled', position: 'absolute', bottom: 6, right: 8 }}>
-                  {form.description.length}/160
-                </Typography>
-              </Box>
-            </>
-          )}
-        </Paper>
+            </Box>
+          </Box>
+        </>
       )}
 
-      {/* ── Category + Visibility ─────────────────────────────────────────── */}
-      <Paper variant="outlined" sx={{ p: 2.5, display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-        <FormControl size="small" required>
-          <InputLabel>Category *</InputLabel>
-          <Select
-            value={form.categoryId}
-            label="Category *"
-            onChange={e => set('categoryId', e.target.value)}
-          >
-            {categories.filter(c => !c.is_system).map(c => (
-              <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-
-        <Box>
-          <FormLabel sx={{ fontSize: 13, fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', mb: 1.25 }}>
-            Who can see this
-          </FormLabel>
-          <RadioGroup row value={form.visibility} onChange={e => set('visibility', e.target.value as Visibility)} sx={{ gap: 1.5 }}>
-            {([
-              { value: 'public'  as const, label: 'Public',     sub: 'Anyone' },
-              { value: 'members' as const, label: 'Members',    sub: 'Logged-in only' },
-              { value: 'board'   as const, label: 'Admin only', sub: 'Admins only' },
-            ]).map(({ value, label, sub }) => (
-              <FormControlLabel
-                key={value}
-                value={value}
-                control={<Radio size="small" />}
-                label={
-                  <Box>
-                    <Typography sx={{ fontSize: 13, fontWeight: 500 }}>{label}</Typography>
-                    <Typography sx={{ fontSize: 11, color: 'text.secondary' }}>{sub}</Typography>
-                  </Box>
-                }
-                sx={{
-                  border: '1px solid',
-                  borderColor: form.visibility === value ? 'primary.main' : 'divider',
-                  borderRadius: 1.5, m: 0, px: 1.5, py: 0.75, flex: 1,
-                }}
-              />
-            ))}
-          </RadioGroup>
-        </Box>
-      </Paper>
-
-      {/* ── Footer ────────────────────────────────────────────────────────── */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pb: 2 }}>
-        <Button
-          variant="outlined" color="secondary" disabled={saving}
-          onClick={() => onClose ? onClose() : router.push(`/${clubSlug}/admin/resources`)}
-        >
+      {/* Footer */}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1.5, pt: 1 }}>
+        <Button variant="outlined" color="secondary" disabled={saving}
+          onClick={() => onClose ? onClose() : router.push(`/${clubSlug}/admin/resources`)}>
           Cancel
         </Button>
-        <Box sx={{ display: 'flex', gap: 1.5 }}>
-          {existing?.status === 'published' && (
-            <Button variant="outlined" color="secondary" onClick={handleUnpublish} disabled={saving}>
-              Unpublish
-            </Button>
-          )}
-          <Button variant="contained" onClick={save} disabled={saving}>
-            {saving ? <CircularProgress size={18} /> : (existing ? 'Save changes' : 'Add resource')}
-          </Button>
+        {existing?.status === 'published' && (
+          <Button variant="outlined" color="secondary" onClick={handleUnpublish} disabled={saving}>Unpublish</Button>
+        )}
+        <Button variant="contained" onClick={save} disabled={saving || !detailsReady}>
+          {saving ? <CircularProgress size={18} /> : (existing ? 'Save changes' : 'Add resource')}
+        </Button>
+      </Box>
+    </Box>
+  )
+}
+
+// ── Preview (mirrors the member-facing cards) ────────────────────────────────
+
+function ResourcePreview({ form, isNew }: { form: FormState; isNew: boolean }) {
+  const title = form.title || 'Untitled'
+  const newBadge = isNew && (
+    <Chip label="New" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 600, textTransform: 'uppercase', bgcolor: 'rgba(46,125,50,0.10)', color: 'success.main' }} />
+  )
+  const cardSx = { borderRadius: 3, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', overflow: 'hidden' } as const
+
+  if (form.isVideo) {
+    return (
+      <Box sx={cardSx}>
+        <Box sx={{ aspectRatio: '16/9', bgcolor: 'action.hover', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+          {form.thumbnailUrl
+            // eslint-disable-next-line @next/next/no-img-element
+            ? <img src={form.thumbnailUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            : <PlayCircle sx={{ fontSize: 36, color: 'text.disabled' }} />}
         </Box>
+        <Box sx={{ p: 1.5 }}>
+          <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', justifyContent: 'space-between' }}>
+            <Typography sx={{ fontSize: 14, fontWeight: 600, flex: 1 }}>{title}</Typography>{newBadge}
+          </Box>
+          {form.description && <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>{form.description}</Typography>}
+          <Typography sx={{ fontSize: 12, color: 'text.disabled', mt: 0.75 }}>{form.videoProvider === 'youtube' ? 'YouTube' : 'Vimeo'}</Typography>
+        </Box>
+      </Box>
+    )
+  }
+
+  const isLink = form.sourceType === 'link'
+  const mime = form.fileMime
+  const kind = isLink ? 'Link' : mime.includes('pdf') ? 'PDF' : mime.includes('presentation') || mime.includes('powerpoint') ? 'PowerPoint' : 'Word'
+  const meta = isLink ? (form.urlHost || 'External link') : `${kind}${form.fileSize ? ` · ${(form.fileSize / 1048576).toFixed(1)} MB` : ''}`
+
+  return (
+    <Box sx={{ ...cardSx, p: 2, display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
+      <Box sx={{ width: 40, height: 40, borderRadius: 2, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'action.hover', color: 'primary.main' }}>
+        {isLink ? <LinkIcon fontSize="small" /> : <Description fontSize="small" />}
+      </Box>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
+          <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{title}</Typography>{newBadge}
+        </Box>
+        {form.description && <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>{form.description}</Typography>}
+        <Typography sx={{ fontSize: 12, color: 'text.disabled', mt: 0.75 }}>{meta}</Typography>
       </Box>
     </Box>
   )
