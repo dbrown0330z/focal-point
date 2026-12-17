@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Alert,
@@ -21,6 +21,10 @@ import {
   CheckCircle,
   Description,
   Error as ErrorIcon,
+  PictureAsPdf,
+  Image as ImageIcon,
+  Slideshow,
+  TableChart,
   PlayCircle,
   Link as LinkIcon,
   UploadFile,
@@ -34,6 +38,7 @@ import {
   getUploadUrl,
   fetchOgData,
   fetchVideoMeta,
+  getSignedUrl,
 } from './actions'
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -61,7 +66,7 @@ type FormState = {
   thumbnailUrl:  string
 }
 
-const ACCEPT_MIME = '.pdf,.doc,.docx,.ppt,.pptx'
+const ACCEPT_MIME = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.webp,.gif'
 const MAX_BYTES   = 25 * 1024 * 1024
 
 function extractHost(url: string): string {
@@ -70,6 +75,73 @@ function extractHost(url: string): string {
 
 function looksLikeVideo(url: string): boolean {
   return /youtube\.com|youtu\.be|vimeo\.com/i.test(url)
+}
+
+
+type FileKind = 'pdf' | 'word' | 'excel' | 'powerpoint' | 'image' | 'file'
+
+function fileKind(mime: string, name: string): FileKind {
+  const m = mime.toLowerCase(), n = name.toLowerCase()
+  if (m.startsWith('image/') || /\.(jpe?g|png|webp|gif)$/.test(n)) return 'image'
+  if (m.includes('pdf') || n.endsWith('.pdf')) return 'pdf'
+  if (m.includes('word') || /\.docx?$/.test(n)) return 'word'
+  if (m.includes('sheet') || m.includes('excel') || /\.xlsx?$/.test(n)) return 'excel'
+  if (m.includes('presentation') || m.includes('powerpoint') || /\.pptx?$/.test(n)) return 'powerpoint'
+  return 'file'
+}
+
+const KIND_META: Record<FileKind, { label: string; color: string; Icon: typeof PictureAsPdf }> = {
+  pdf:        { label: 'PDF',        color: '#D32F2F', Icon: PictureAsPdf },
+  word:       { label: 'Word',       color: '#1A5FB4', Icon: Description },
+  excel:      { label: 'Excel',      color: '#2E7D32', Icon: TableChart },
+  powerpoint: { label: 'PowerPoint', color: '#E65100', Icon: Slideshow },
+  image:      { label: 'Image',      color: '#00796B', Icon: ImageIcon },
+  file:       { label: 'File',       color: '#5A6C82', Icon: Description },
+}
+
+/** Renders page 1 of a PDF (File or signed URL) to a data URL. Returns null on any failure. */
+async function renderPdfThumb(src: File | string): Promise<string | null> {
+  try {
+    const pdfjs = await import('pdfjs-dist')
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString()
+    const doc = await pdfjs.getDocument(typeof src === 'string' ? { url: src } : { data: await src.arrayBuffer() }).promise
+    const page = await doc.getPage(1)
+    const base = page.getViewport({ scale: 1 })
+    const viewport = page.getViewport({ scale: 480 / base.width })
+    const canvas = document.createElement('canvas')
+    canvas.width = viewport.width
+    canvas.height = viewport.height
+    await page.render({ canvas, viewport }).promise
+    return canvas.toDataURL('image/jpeg', 0.8)
+  } catch {
+    return null
+  }
+}
+
+function useFileThumb(file: File | null, existing: Resource | undefined, filePath: string, kind: FileKind) {
+  const key = `${file ? `${file.name}:${file.size}` : ''}|${filePath}|${kind}`
+  const [state, setState] = useState<{ key: string; url: string | null }>({ key: '', url: null })
+  useEffect(() => {
+    if (kind !== 'pdf' && kind !== 'image') return
+    let cancelled = false
+    let objectUrl: string | null = null
+    const done = (url: string | null) => { if (!cancelled) setState({ key, url }) }
+    async function run() {
+      if (file) {
+        if (kind === 'image') { objectUrl = URL.createObjectURL(file); done(objectUrl); return }
+        done(await renderPdfThumb(file))
+        return
+      }
+      if (existing?.file_path && existing.file_path === filePath) {
+        const { url } = await getSignedUrl(filePath)
+        if (!url) return done(null)
+        done(kind === 'image' ? url : await renderPdfThumb(url))
+      }
+    }
+    run()
+    return () => { cancelled = true; if (objectUrl) URL.revokeObjectURL(objectUrl) }
+  }, [key, file, existing, filePath, kind])
+  return state.key === key ? state.url : null
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
@@ -122,6 +194,7 @@ export default function ResourceFormClient({
   const [saving,    setSaving]    = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const [pickedFile, setPickedFile] = useState<File | null>(null)
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm(f => ({ ...f, [key]: value }))
@@ -153,6 +226,7 @@ export default function ResourceFormClient({
     const { error: uploadErr } = await supabase.storage.from('resources').uploadToSignedUrl(path, token, file)
     if (uploadErr) { setUploadState('error'); setUploadError(uploadErr.message); return }
     setUploadState('done')
+    setPickedFile(file)
     setForm(f => ({
       ...f,
       filePath: path,
@@ -269,6 +343,8 @@ export default function ResourceFormClient({
     if (onClose) { onClose() } else { router.push(`/${clubSlug}/admin/resources`) }
   }
 
+  const kind = fileKind(form.fileMime, form.fileName)
+  const fileThumb = useFileThumb(pickedFile, existing, form.filePath, kind)
   const hasSource = form.sourceType === 'file' ? !!form.filePath : (!!form.urlHost || !!existing)
   const detailsReady = hasSource && !urlLoading
 
@@ -336,7 +412,7 @@ export default function ResourceFormClient({
                 <>
                   <UploadFile sx={{ fontSize: 30, color: 'text.secondary', mb: 0.5 }} />
                   <Typography sx={{ fontSize: 14, fontWeight: 500 }}>Drop a file here or click to browse</Typography>
-                  <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.25 }}>PDF, Word or PowerPoint · up to 25 MB</Typography>
+                  <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.25 }}>PDF, Word, Excel, PowerPoint or image · up to 25 MB</Typography>
                 </>
               )}
             </Box>
@@ -404,7 +480,7 @@ export default function ResourceFormClient({
             <Typography sx={labelSx}>How it will look to members</Typography>
             <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'background.default' }}>
               <Box sx={{ maxWidth: 340 }}>
-                <ResourcePreview form={form} isNew={!existing} />
+                <ResourcePreview form={form} isNew={!existing} kind={kind} fileThumb={fileThumb} />
               </Box>
             </Box>
           </Box>
@@ -430,7 +506,7 @@ export default function ResourceFormClient({
 
 // ── Preview (mirrors the member-facing cards) ────────────────────────────────
 
-function ResourcePreview({ form, isNew }: { form: FormState; isNew: boolean }) {
+function ResourcePreview({ form, isNew, kind, fileThumb }: { form: FormState; isNew: boolean; kind: FileKind; fileThumb: string | null }) {
   const title = form.title || 'Untitled'
   const newBadge = isNew && (
     <Chip label="New" size="small" sx={{ height: 18, fontSize: 10, fontWeight: 600, textTransform: 'uppercase', bgcolor: 'rgba(46,125,50,0.10)', color: 'success.main' }} />
@@ -458,18 +534,22 @@ function ResourcePreview({ form, isNew }: { form: FormState; isNew: boolean }) {
   }
 
   const isLink = form.sourceType === 'link'
-  const mime = form.fileMime
-  const kind = isLink ? 'Link' : mime.includes('pdf') ? 'PDF' : mime.includes('presentation') || mime.includes('powerpoint') ? 'PowerPoint' : 'Word'
-  const meta = isLink ? (form.urlHost || 'External link') : `${kind}${form.fileSize ? ` · ${(form.fileSize / 1048576).toFixed(1)} MB` : ''}`
+  const km = KIND_META[kind]
+  const KindIcon = isLink ? LinkIcon : km.Icon
+  const tint = isLink ? '#00796B' : km.color
+  const meta = isLink ? (form.urlHost || 'External link') : `${km.label}${form.fileSize ? ` · ${(form.fileSize / 1048576).toFixed(1)} MB` : ''}`
 
   return (
-    <Box sx={{ ...cardSx, p: 2, display: 'flex', gap: 1.5, alignItems: 'flex-start' }}>
-      <Box sx={{ width: 40, height: 40, borderRadius: 2, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'action.hover', color: 'primary.main' }}>
-        {isLink ? <LinkIcon fontSize="small" /> : <Description fontSize="small" />}
+    <Box sx={cardSx}>
+      <Box sx={{ height: 150, display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', bgcolor: fileThumb ? 'action.hover' : `${tint}14` }}>
+        {fileThumb && !isLink
+          // eslint-disable-next-line @next/next/no-img-element
+          ? <img src={fileThumb} alt="" style={{ width: '100%', height: '100%', objectFit: kind === 'image' ? 'cover' : 'contain', objectPosition: 'top' }} />
+          : <KindIcon sx={{ fontSize: 64, color: tint }} />}
       </Box>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
-          <Typography sx={{ fontSize: 14, fontWeight: 600 }}>{title}</Typography>{newBadge}
+      <Box sx={{ p: 1.5 }}>
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', justifyContent: 'space-between' }}>
+          <Typography sx={{ fontSize: 14, fontWeight: 600, flex: 1 }}>{title}</Typography>{newBadge}
         </Box>
         {form.description && <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>{form.description}</Typography>}
         <Typography sx={{ fontSize: 12, color: 'text.disabled', mt: 0.75 }}>{meta}</Typography>
