@@ -120,11 +120,14 @@ function CustomContentBlock({
   label: string
   refs: Record<string, NoteRef>
 }) {
-  const { previewLines } = settings
-  // Referenced resources/documents that are missing or not visible to this viewer are skipped.
-  const notes = settings.notes.slice(0, 4).filter(n => !n.kind || n.kind === 'article' || !!refs[`${n.kind}:${n.refId}`])
+  const previewLines = 4
+  const columns = Math.min(4, Math.max(1, settings.columns ?? 3))
+  // Only the first `columns` blocks show. Empty blocks, and referenced resources/documents that are
+  // missing or not visible to this viewer, are skipped.
+  const notes = settings.notes.slice(0, columns).filter(n =>
+    n.kind === 'resource' || n.kind === 'document' ? !!refs[`${n.kind}:${n.refId}`] : n.kind !== 'empty')
   const count = notes.length
-  const gridCols = count >= 4 ? 'grid-cols-1 sm:grid-cols-2'
+  const gridCols = count >= 4 ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
                  : count === 3 ? 'grid-cols-1 sm:grid-cols-3'
                  : count === 2 ? 'grid-cols-1 sm:grid-cols-2'
                  : 'grid-cols-1'

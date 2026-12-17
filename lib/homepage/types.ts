@@ -38,12 +38,14 @@ export interface EventsSettings {
 export interface ContentNote {
   id: string; heading: string; body: string  // body is HTML from rich-text editor
   // Omitted/'article' = custom article. 'resource' / 'document' point at a resource or Club Document by refId.
-  kind?: 'article' | 'resource' | 'document'
+  kind?: 'article' | 'resource' | 'document' | 'empty'
   refId?: string
   refTitle?: string  // cached display name for the editor
 }
 export interface CustomContentSettings {
-  columns: 1 | 2 | 3; previewLines: number; notes: ContentNote[]
+  // columns = number of blocks shown (1-4). notes[i] is the content of block i; items beyond `columns`
+  // are kept (hidden) so raising the column count again restores them. 'empty' = unfilled block.
+  columns: 1 | 2 | 3 | 4; previewLines: number; notes: ContentNote[]
 }
 export type AffiliationType = 'PSA' | 'facebook' | 'instagram' | 'youtube' | 'flickr' | '500px' | 'twitter' | 'vimeo' | 'other'
 
