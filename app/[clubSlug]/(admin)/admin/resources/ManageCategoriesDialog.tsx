@@ -28,7 +28,7 @@ import { DndContext, closestCenter, PointerSensor, KeyboardSensor, useSensor, us
 import type { DragEndEvent } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import type { ResourceCategory, ResourceCategoryLayout, Resource } from './actions'
+import type { ResourceCategory, Resource } from './actions'
 import {
   upsertCategory,
   deleteCategory,
@@ -77,13 +77,6 @@ export default function ManageCategoriesDialog({
     window.location.reload()
   }
 
-  async function handleLayoutChange(cat: ResourceCategory, layout: ResourceCategoryLayout) {
-    await upsertCategory({ id: cat.id, name: cat.name, layout })
-    const updated = cats.map(c => c.id === cat.id ? { ...c, layout } : c)
-    setCats(updated)
-    onCategoriesChange(updated)
-  }
-
   async function handleVisibilityChange(cat: ResourceCategory, visible: boolean) {
     await upsertCategory({ id: cat.id, name: cat.name, is_visible: visible })
     const updated = cats.map(c => c.id === cat.id ? { ...c, is_visible: visible } : c)
@@ -121,11 +114,11 @@ export default function ManageCategoriesDialog({
           {/* Header row */}
           <Box sx={{
             display: 'grid',
-            gridTemplateColumns: '36px 1fr 80px 180px 80px 48px',
+            gridTemplateColumns: '36px 1fr 80px 80px 48px',
             px: 2, py: 1,
             bgcolor: 'background.default',
           }}>
-            {['', 'Category', 'Items', 'Layout', 'Visible', ''].map((h, i) => (
+            {['', 'Category', 'Items', 'Visible', ''].map((h, i) => (
               <Typography key={i} sx={{ fontSize: 11, fontWeight: 600, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 {h}
               </Typography>
@@ -145,7 +138,6 @@ export default function ManageCategoriesDialog({
               onStartEdit={() => { setEditId(cat.id); setEditName(cat.name) }}
               onEditNameChange={setEditName}
               onCommitRename={() => handleRename(cat)}
-              onLayoutChange={layout => handleLayoutChange(cat, layout)}
               onVisibilityChange={visible => handleVisibilityChange(cat, visible)}
               onDelete={moveToId => handleDelete(cat, moveToId)}
             />
@@ -191,7 +183,6 @@ function CategoryRow({
   onStartEdit,
   onEditNameChange,
   onCommitRename,
-  onLayoutChange,
   onVisibilityChange,
   onDelete,
 }: {
@@ -203,21 +194,12 @@ function CategoryRow({
   onStartEdit:      () => void
   onEditNameChange: (v: string) => void
   onCommitRename:   () => void
-  onLayoutChange:   (layout: ResourceCategoryLayout) => void
   onVisibilityChange: (visible: boolean) => void
   onDelete:         (moveToId?: string) => void
 }) {
   const [menuAnchor, setMenuAnchor] = useState<null | HTMLElement>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [moveTo, setMoveTo]         = useState('')
-
-  const LAYOUTS: Array<{ value: ResourceCategoryLayout; label: string }> = [
-    { value: 'auto',           label: 'Auto' },
-    { value: 'list',           label: 'List' },
-    { value: 'video_grid',     label: 'Video grid' },
-    { value: 'link_cards',     label: 'Link cards' },
-    { value: 'featured_cards', label: 'Featured cards' },
-  ]
 
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id: cat.id, disabled: cat.is_system })
 
@@ -228,7 +210,7 @@ function CategoryRow({
         style={{ transform: CSS.Transform.toString(transform), transition, position: 'relative', zIndex: isDragging ? 2 : undefined }}
         sx={{
           display: 'grid',
-          gridTemplateColumns: '36px 1fr 80px 180px 80px 48px',
+          gridTemplateColumns: '36px 1fr 80px 80px 48px',
           alignItems: 'center',
           boxShadow: isDragging ? 3 : 'none',
           px: 2,
@@ -287,19 +269,6 @@ function CategoryRow({
 
         {/* Item count */}
         <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>{itemCount}</Typography>
-
-        {/* Layout */}
-        <FormControl size="small" disabled={cat.is_system}>
-          <Select
-            value={cat.is_system ? 'featured_cards' : cat.layout}
-            onChange={e => onLayoutChange(e.target.value as ResourceCategoryLayout)}
-            sx={{ fontSize: 13 }}
-          >
-            {LAYOUTS.map(l => (
-              <MenuItem key={l.value} value={l.value}>{l.label}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
 
         {/* Visible switch */}
         <Switch

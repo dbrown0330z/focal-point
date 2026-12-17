@@ -64,6 +64,20 @@ export default async function ResourcesPage() {
   const resources:  Resource[]          = ((resResult as any)?.data as Resource[]) ?? []
   const hiddenCount: number             = (memberCountResult as any)?.count ?? 0
 
+  // File thumbnails are stored as private storage paths; swap in short-lived signed URLs.
+  const thumbPaths = resources
+    .filter(r => r.source_type === 'file' && r.thumbnail_url && !r.thumbnail_url.startsWith('http'))
+    .map(r => r.thumbnail_url as string)
+  if (thumbPaths.length > 0) {
+    const { data: signed } = await admin.storage.from('resources').createSignedUrls(thumbPaths, 3600)
+    const byPath = new Map((signed ?? []).map(x => [x.path, x.signedUrl]))
+    for (const r of resources) {
+      if (r.source_type === 'file' && r.thumbnail_url && !r.thumbnail_url.startsWith('http')) {
+        r.thumbnail_url = byPath.get(r.thumbnail_url) ?? null
+      }
+    }
+  }
+
   return (
     <ResourcesClient
       categories={categories}
