@@ -9,6 +9,7 @@ import {
   Divider,
   FormControl, InputLabel,
   IconButton,
+  Menu,
   MenuItem,
   Select,
   Switch,
@@ -22,6 +23,8 @@ import EditOutlinedIcon     from '@mui/icons-material/EditOutlined'
 import LockOutlinedIcon     from '@mui/icons-material/LockOutlined'
 import RichTextEditor       from '@/components/admin/RichTextEditor'
 import { saveHomepageBlocks } from './homepageActions'
+import ClubDocumentPicker from '../../resources/ClubDocumentPicker'
+import { listResources } from '../../resources/actions'
 import {
   DEFAULT_BLOCKS,
   type ContentBlock,
@@ -589,18 +592,30 @@ function EventsModalBody({ block, onChange }: { block: ContentBlock; onChange: (
 
 function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onChange: (u: Partial<ContentBlock>) => void }) {
   const s = block.customContentSettings!
-  const MAX_ARTICLES = 4
+  const MAX_ITEMS = 4
+  const [addAnchor, setAddAnchor] = useState<HTMLElement | null>(null)
+  const [editing, setEditing]     = useState<ContentNote | null>(null)   // article popup
+  const [picker, setPicker]       = useState<'resource' | 'document' | null>(null)
 
-  const updateNote = (id: string, k: keyof ContentNote, v: string) =>
-    onChange({ customContentSettings: { ...s, notes: s.notes.map(n => n.id === id ? { ...n, [k]: v } : n) } })
-
-  const addNote = () => {
-    if (s.notes.length >= MAX_ARTICLES) return
-    onChange({ customContentSettings: { ...s, notes: [...s.notes, { id: crypto.randomUUID(), heading: '', body: '' }] } })
+  const setNotes = (notes: ContentNote[]) => onChange({ customContentSettings: { ...s, notes } })
+  const removeNote = (id: string) => setNotes(s.notes.filter(n => n.id !== id))
+  const moveNote = (i: number, d: -1 | 1) => {
+    const j = i + d
+    if (j < 0 || j >= s.notes.length) return
+    const next = [...s.notes]; [next[i], next[j]] = [next[j], next[i]]
+    setNotes(next)
   }
-
-  const removeNote = (id: string) =>
-    onChange({ customContentSettings: { ...s, notes: s.notes.filter(n => n.id !== id) } })
+  const addRef = (kind: 'resource' | 'document', refId: string, refTitle: string) => {
+    setPicker(null)
+    if (s.notes.length >= MAX_ITEMS) return
+    setNotes([...s.notes, { id: crypto.randomUUID(), heading: '', body: '', kind, refId, refTitle }])
+  }
+  const saveArticle = (note: ContentNote) => {
+    setEditing(null)
+    setNotes(s.notes.some(n => n.id === note.id) ? s.notes.map(n => n.id === note.id ? note : n) : [...s.notes, note])
+  }
+  const kindLabel = (n: ContentNote) => n.kind === 'resource' ? 'Resource' : n.kind === 'document' ? 'Club document' : 'Article'
+  const plain = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -608,7 +623,7 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
       {/* Section heading */}
       <Box>
         <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary', mb: 0.75 }}>
-          Section heading <Typography component="span" sx={{ fontSize: 12, fontWeight: 400, color: 'text.disabled' }}>(shown above articles on the homepage)</Typography>
+          Section heading <Typography component="span" sx={{ fontSize: 12, fontWeight: 400, color: 'text.disabled' }}>(shown above the items on the homepage)</Typography>
         </Typography>
         <TextField size="small" fullWidth value={block.label ?? block.name}
           onChange={e => onChange({ label: e.target.value })} sx={inputSx}
@@ -626,63 +641,118 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
 
       <Divider />
 
-      {/* Articles */}
+      {/* Items */}
       <Box>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
           <Box>
-            <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary' }}>
-              Articles
-            </Typography>
+            <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary' }}>Content</Typography>
             <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25 }}>
-              {s.notes.length} of {MAX_ARTICLES} — displayed in a responsive grid
+              {s.notes.length} of {MAX_ITEMS} — each can be a news post you write, a resource, or a club document
             </Typography>
           </Box>
-          {s.notes.length < MAX_ARTICLES && (
+          {s.notes.length < MAX_ITEMS && (
             <Button startIcon={<AddIcon />} size="small" variant="outlined" color="secondary"
-              onClick={addNote} sx={{ textTransform: 'none', fontSize: 12 }}>
-              Add article
+              onClick={e => setAddAnchor(e.currentTarget)} sx={{ textTransform: 'none', fontSize: 12 }}>
+              Add content
             </Button>
           )}
         </Box>
 
+        <Menu anchorEl={addAnchor} open={!!addAnchor} onClose={() => setAddAnchor(null)}>
+          <MenuItem onClick={() => { setAddAnchor(null); setEditing({ id: crypto.randomUUID(), heading: '', body: '' }) }}>Write a news post or article</MenuItem>
+          <MenuItem onClick={() => { setAddAnchor(null); setPicker('resource') }}>Use a resource</MenuItem>
+          <MenuItem onClick={() => { setAddAnchor(null); setPicker('document') }}>Use a club document</MenuItem>
+        </Menu>
+
         {s.notes.length === 0 && (
           <Box sx={{ py: 4, textAlign: 'center', border: '1px dashed', borderColor: 'divider', borderRadius: '8px' }}>
-            <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 1.5 }}>
-              No articles yet. Add up to {MAX_ARTICLES}.
+            <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
+              Nothing added yet. Add up to {MAX_ITEMS} items.
             </Typography>
-            <Button startIcon={<AddIcon />} size="small" variant="outlined" color="secondary"
-              onClick={addNote} sx={{ textTransform: 'none', fontSize: 13 }}>
-              Add first article
-            </Button>
           </Box>
         )}
 
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {s.notes.map((note, i) => (
-            <Box key={note.id} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: '8px', p: 2.5 }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
-                <Typography sx={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}>
-                  Article {i + 1}
-                </Typography>
-                <IconButton size="small" onClick={() => removeNote(note.id)} sx={{ color: 'text.secondary' }}>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          {s.notes.map((note, i) => {
+            const title = note.kind && note.kind !== 'article'
+              ? (note.refTitle || 'Untitled')
+              : (note.heading || plain(note.body).slice(0, 60) || 'Untitled article')
+            return (
+              <Box key={note.id} sx={{ display: 'flex', alignItems: 'center', gap: 1, border: '1px solid', borderColor: 'divider', borderRadius: '8px', px: 1.5, py: 1 }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography sx={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}>{kindLabel(note)}</Typography>
+                  <Typography noWrap sx={{ fontSize: 13, fontWeight: 500 }}>{title}</Typography>
+                </Box>
+                <IconButton size="small" aria-label="Move earlier" disabled={i === 0} onClick={() => moveNote(i, -1)}>↑</IconButton>
+                <IconButton size="small" aria-label="Move later" disabled={i === s.notes.length - 1} onClick={() => moveNote(i, 1)}>↓</IconButton>
+                {(!note.kind || note.kind === 'article') && (
+                  <IconButton size="small" aria-label="Edit article" onClick={() => setEditing(note)}><EditOutlinedIcon sx={{ fontSize: 16 }} /></IconButton>
+                )}
+                <IconButton size="small" aria-label="Remove" onClick={() => removeNote(note.id)} sx={{ color: 'text.secondary' }}>
                   <DeleteOutlineIcon sx={{ fontSize: 16 }} />
                 </IconButton>
               </Box>
-              <TextField size="small" fullWidth value={note.heading}
-                onChange={e => updateNote(note.id, 'heading', e.target.value)}
-                placeholder="Article heading (optional)" sx={{ ...inputSx, mb: 1.5 }} />
-              <RichTextEditor
-                key={note.id}
-                initialContent={note.body}
-                onChange={html => updateNote(note.id, 'body', html)}
-                minHeight={320}
-                placeholder="Write your article content here…"
-              />
+            )
+          })}
+        </Box>
+      </Box>
+
+      {editing && <ArticleDialog note={editing} onCancel={() => setEditing(null)} onSave={saveArticle} />}
+      <ClubDocumentPicker open={picker === 'document'} onClose={() => setPicker(null)} onPick={d => addRef('document', d.id, d.title)} />
+      <ResourcePickerDialog open={picker === 'resource'} onClose={() => setPicker(null)} onPick={r => addRef('resource', r.id, r.title)} />
+    </Box>
+  )
+}
+
+function ArticleDialog({ note, onCancel, onSave }: { note: ContentNote; onCancel: () => void; onSave: (n: ContentNote) => void }) {
+  const [heading, setHeading] = useState(note.heading)
+  const [body, setBody]       = useState(note.body)
+  return (
+    <Dialog open onClose={onCancel} fullWidth maxWidth="md">
+      <DialogTitle>{note.heading || note.body ? 'Edit news post' : 'New news post'}</DialogTitle>
+      <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: '8px !important' }}>
+        <TextField size="small" fullWidth label="Headline" value={heading} onChange={e => setHeading(e.target.value)} />
+        <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
+          Members see the headline and the first few lines. If the post starts with an image, the image is shown instead of text.
+        </Typography>
+        <RichTextEditor initialContent={note.body} onChange={setBody} minHeight={300} placeholder="Write your post here…" />
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button variant="outlined" color="secondary" onClick={onCancel}>Cancel</Button>
+        <Button variant="contained" onClick={() => onSave({ ...note, kind: 'article', heading: heading.trim(), body })}>Done</Button>
+      </DialogActions>
+    </Dialog>
+  )
+}
+
+function ResourcePickerDialog({ open, onClose, onPick }: { open: boolean; onClose: () => void; onPick: (r: { id: string; title: string }) => void }) {
+  const [items, setItems] = useState<{ id: string; title: string; source_type: string; status: string }[] | null>(null)
+  const [q, setQ] = useState('')
+  useEffect(() => {
+    if (!open) return
+    listResources().then(r => setItems(r.filter(x => x.status === 'published'))).catch(() => setItems([]))
+  }, [open])
+  const shown = (items ?? []).filter(r => r.title.toLowerCase().includes(q.trim().toLowerCase()))
+  return (
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+      <DialogTitle>Choose a resource</DialogTitle>
+      <DialogContent sx={{ pt: '8px !important' }}>
+        <TextField fullWidth size="small" placeholder="Search resources" value={q} onChange={e => setQ(e.target.value)} sx={{ mb: 1.5 }} />
+        <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, maxHeight: 360, overflowY: 'auto' }}>
+          {items === null && <Typography sx={{ p: 3, textAlign: 'center', fontSize: 13, color: 'text.secondary' }}>Loading…</Typography>}
+          {items !== null && shown.length === 0 && <Typography sx={{ p: 3, textAlign: 'center', fontSize: 13, color: 'text.secondary' }}>No published resources found.</Typography>}
+          {shown.map(r => (
+            <Box key={r.id} onClick={() => onPick(r)} sx={{ px: 1.5, minHeight: 44, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, cursor: 'pointer', borderBottom: '1px solid', borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
+              <Typography noWrap sx={{ fontSize: 14 }}>{r.title}</Typography>
+              <Typography sx={{ fontSize: 11, color: 'text.secondary', textTransform: 'uppercase' }}>{r.source_type}</Typography>
             </Box>
           ))}
         </Box>
-      </Box>
-    </Box>
+      </DialogContent>
+      <DialogActions sx={{ px: 3, pb: 2 }}>
+        <Button variant="outlined" color="secondary" onClick={onClose}>Cancel</Button>
+      </DialogActions>
+    </Dialog>
   )
 }
 
@@ -1183,7 +1253,7 @@ function getValidationIssues(blocks: ContentBlock[], galleries?: AdminGalleryDat
         if (!s || s.notes.length === 0)
           issues.push({ blockId: b.id, label: lbl, severity: 'warning',
             message: 'No content added yet',
-            fix: 'Open block settings and add at least one content column.' })
+            fix: 'Open block settings and add at least one news post, resource or document.' })
         break
       }
       case 'affiliations': {
@@ -1301,6 +1371,16 @@ function PbHeading({ children, t }: { children: React.ReactNode; t: PreviewTheme
 // Read-more note card (HTML body)
 function CustomNotePreview({ note, previewLines, t }: { note: ContentNote; previewLines: number; t: PreviewTheme }) {
   const [open, setOpen] = useState(false)
+  if (note.kind && note.kind !== 'article') {
+    return (
+      <div style={{ background: t.surface1, borderRadius: t.radius, padding: '14px 16px' }}>
+        <div style={{ fontFamily: t.fontSerif, fontSize: 14, fontWeight: 700, color: t.textPrimary, marginBottom: 6 }}>{note.refTitle || 'Untitled'}</div>
+        <div style={{ height: previewLines * 14, background: t.surface0 ?? 'rgba(0,0,0,0.05)', borderRadius: 4, fontFamily: t.fontSans, fontSize: 11, color: t.textTertiary, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {note.kind === 'resource' ? 'Resource' : 'Club document'} thumbnail
+        </div>
+      </div>
+    )
+  }
   const hasBody = !!note.body && note.body !== '<p><br></p>' && note.body.trim() !== ''
   const maxH = previewLines * 1.6 * 14 // approx px
 

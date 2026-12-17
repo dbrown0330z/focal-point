@@ -60,14 +60,69 @@ function SectionHeading({ children }: { children: React.ReactNode }) {
 
 // ─── Custom content block ─────────────────────────────────────────────────────
 
+export type NoteRef = {
+  title:       string
+  description: string | null
+  href:        string
+  thumbUrl:    string | null
+  isVideo:     boolean
+  fileLabel:   string
+}
+
+function RefCard({ r, previewLines }: { r: NoteRef; previewLines: number }) {
+  return (
+    <a
+      href={r.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="rounded-lg p-4 flex flex-col"
+      style={{ background: 'var(--surface-1)', textDecoration: 'none' }}
+      aria-label={`${r.title} (opens in new tab)`}
+    >
+      {r.title && (
+        <h3 style={{ fontFamily: 'var(--font-lora, Georgia, serif)', fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 10, lineHeight: 1.3, letterSpacing: '-0.01em' }}>
+          {r.title}
+        </h3>
+      )}
+      <div style={{ height: `calc(${previewLines} * 1.6em)`, overflow: 'hidden', position: 'relative', borderRadius: 4, background: 'var(--surface-0)' }}>
+        {r.thumbUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={r.thumbUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'top', display: 'block' }} />
+        ) : (
+          <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 700, color: 'var(--text-tertiary)' }}>
+            {r.fileLabel}
+          </div>
+        )}
+        {r.isVideo && (
+          <span aria-hidden style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <span style={{ width: 40, height: 40, borderRadius: '50%', background: 'rgba(0,0,0,0.6)', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>▶</span>
+          </span>
+        )}
+      </div>
+      {r.description && (
+        <p style={{ marginTop: 8, marginBottom: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5, display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflow: 'hidden' }}>
+          {r.description}
+        </p>
+      )}
+      <span style={{ marginTop: 10, fontSize: 13, fontWeight: 500, color: 'var(--action-primary)' }}>
+        {r.isVideo ? 'Watch →' : 'Open →'}
+      </span>
+    </a>
+  )
+}
+
 function CustomContentBlock({
   settings,
   label,
+  refs,
 }: {
   settings: CustomContentSettings
   label: string
+  refs: Record<string, NoteRef>
 }) {
-  const { notes, previewLines } = settings
+  const { previewLines } = settings
+  // Referenced resources/documents that are missing or not visible to this viewer are skipped.
+  const notes = settings.notes.slice(0, 4).filter(n => !n.kind || n.kind === 'article' || !!refs[`${n.kind}:${n.refId}`])
   const count = notes.length
   const gridCols = count >= 4 ? 'grid-cols-1 sm:grid-cols-2'
                  : count === 3 ? 'grid-cols-1 sm:grid-cols-3'
@@ -85,14 +140,12 @@ function CustomContentBlock({
     <Section>
       <SectionHeading>{heading}</SectionHeading>
       <div className={`grid gap-4 ${gridCols}`}>
-        {displayNotes.map(note => (
-          <CustomContentNote
-            key={note.id}
-            heading={note.heading}
-            body={note.body}
-            previewLines={previewLines}
-          />
-        ))}
+        {displayNotes.map(note => {
+          const ref = note.kind && note.kind !== 'article' ? refs[`${note.kind}:${note.refId}`] : undefined
+          return ref
+            ? <RefCard key={note.id} r={ref} previewLines={previewLines} />
+            : <CustomContentNote key={note.id} heading={note.heading} body={note.body} previewLines={previewLines} />
+        })}
       </div>
     </Section>
   )
@@ -1151,6 +1204,50 @@ export default async function HomepageRenderer({
     }
   }
 
+  // ── Resolve resources / club documents referenced by custom content ──────
+  const noteRefs: Record<string, NoteRef> = {}
+  const refNotes = enabled.filter(b => b.type === 'custom-content').flatMap(b => b.customContentSettings?.notes ?? [])
+  const resIds = [...new Set(refNotes.filter(n => n.kind === 'resource' && n.refId).map(n => n.refId as string))]
+  const docIds = [...new Set(refNotes.filter(n => n.kind === 'document' && n.refId).map(n => n.refId as string))]
+  if (resIds.length > 0 || docIds.length > 0) {
+    const { data: { user: viewer } } = await supabase.auth.getUser()
+    const levels = viewer && !isGuest ? ['public', 'members'] : ['public']
+    const extLabel = (name: string | null) => (name?.split('.').pop() ?? 'FILE').slice(0, 4).toUpperCase()
+    const [resRes, docRes] = await Promise.all([
+      resIds.length ? svcSupabase.from('resources').select('id,title,description,source_type,thumbnail_url,file_name,url_host,visibility').eq('club_id', clubId).eq('status', 'published').in('id', resIds).in('visibility', levels) : { data: [] },
+      docIds.length ? svcSupabase.from('club_documents').select('id,title,description,thumbnail_path,file_path,file_mime,file_name').eq('club_id', clubId).in('id', docIds) : { data: [] },
+    ])
+    const paths: string[] = []
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const r of (resRes.data ?? []) as any[]) if (r.source_type === 'file' && r.thumbnail_url && !r.thumbnail_url.startsWith('http')) paths.push(r.thumbnail_url)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const d of (docRes.data ?? []) as any[]) {
+      if (d.thumbnail_path) paths.push(d.thumbnail_path)
+      else if ((d.file_mime ?? '').startsWith('image/')) paths.push(d.file_path)
+    }
+    const signed = new Map<string, string>()
+    if (paths.length) {
+      const { data: urls } = await svcSupabase.storage.from('resources').createSignedUrls(paths, 3600)
+      for (const u of urls ?? []) if (u.path && u.signedUrl) signed.set(u.path, u.signedUrl)
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const r of (resRes.data ?? []) as any[]) {
+      noteRefs[`resource:${r.id}`] = {
+        title: r.title, description: r.description, href: `/${clubSlug}/r/${r.id}`,
+        thumbUrl: r.source_type === 'file' ? (signed.get(r.thumbnail_url) ?? null) : (r.thumbnail_url ?? null),
+        isVideo: r.source_type === 'video',
+        fileLabel: r.source_type === 'file' ? extLabel(r.file_name) : (r.url_host ?? 'LINK'),
+      }
+    }
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    for (const d of (docRes.data ?? []) as any[]) {
+      noteRefs[`document:${d.id}`] = {
+        title: d.title, description: d.description, href: `/${clubSlug}/d/${d.id}`,
+        thumbUrl: signed.get(d.thumbnail_path ?? d.file_path) ?? null, isVideo: false, fileLabel: extLabel(d.file_name),
+      }
+    }
+  }
+
   // ── Fetch posts if news-posts block is on ────────────────────────────────
   const postsBlock = enabled.find(b => b.type === 'news-posts')
   let recentPosts: { id: string; title: string; published_at: string | null; body: string }[] = []
@@ -1220,6 +1317,7 @@ export default async function HomepageRenderer({
                 key={block.id}
                 settings={block.customContentSettings}
                 label={block.label ?? block.name}
+                refs={noteRefs}
               />
             ) : null
 

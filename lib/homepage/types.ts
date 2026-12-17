@@ -37,6 +37,10 @@ export interface EventsSettings {
 }
 export interface ContentNote {
   id: string; heading: string; body: string  // body is HTML from rich-text editor
+  // Omitted/'article' = custom article. 'resource' / 'document' point at a resource or Club Document by refId.
+  kind?: 'article' | 'resource' | 'document'
+  refId?: string
+  refTitle?: string  // cached display name for the editor
 }
 export interface CustomContentSettings {
   columns: 1 | 2 | 3; previewLines: number; notes: ContentNote[]
