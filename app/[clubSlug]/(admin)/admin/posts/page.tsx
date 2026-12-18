@@ -1,3 +1,6 @@
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
+import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
+import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
 import Link from 'next/link'
 import { createServiceClient } from '@/lib/supabase/service'
 import {
@@ -53,26 +56,19 @@ export default async function AdminPostsPage({
 
   return (
     <Box>
-      <Box sx={{ mb: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Box>
-          <h1 className="text-[22px] font-bold tracking-[-0.015em] text-content-primary">News &amp; Posts</h1>
-          <p className="mt-1 text-sm text-content-secondary">Create and manage club news posts for members.</p>
-        </Box>
-        <Button variant="contained" component={Link} href={`/${clubSlug}/admin/posts/new`}>
-          New post
-        </Button>
-      </Box>
+      <AdminPageHeader
+        title="News &amp; Posts"
+        subtitle="Create and manage club news posts for members."
+        action={posts?.length ? <Button variant="contained" component={Link} href={`/${clubSlug}/admin/posts/new`}>+ New post</Button> : undefined}
+      />
 
       {!posts?.length ? (
-        <Paper variant="outlined" sx={{ py: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-          <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary' }}>No posts yet</Typography>
-          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-            Create your first news post to share updates with members.
-          </Typography>
-          <Button variant="contained" component={Link} href={`/${clubSlug}/admin/posts/new`} sx={{ mt: 0.5 }}>
-            New post
-          </Button>
-        </Paper>
+        <EmptyPanel
+          icon={<ArticleOutlinedIcon sx={EMPTY_ICON_SX} />}
+          title="No posts yet"
+          body="Create your first news post to share updates with members."
+          action={<Button variant="contained" component={Link} href={`/${clubSlug}/admin/posts/new`}>+ New post</Button>}
+        />
       ) : (
         <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
           <Table size="small">

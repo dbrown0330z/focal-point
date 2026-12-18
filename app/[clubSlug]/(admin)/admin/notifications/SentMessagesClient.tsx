@@ -1,5 +1,6 @@
 'use client'
 
+import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
 import NextLink from 'next/link'
 import {
   Box,
@@ -39,23 +40,12 @@ export default function SentMessagesClient({ messages, clubSlug }: { messages: S
   return (
     <Box>
       {messages.length === 0 ? (
-        <Paper variant="outlined" sx={{ py: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-          <EmailIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-          <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary' }}>
-            No messages sent yet
-          </Typography>
-          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-            Emails sent to members will appear here.
-          </Typography>
-          <Button
-            variant="contained"
-            component={NextLink}
-            href={`/${clubSlug}/admin/notifications/compose`}
-            sx={{ mt: 0.5 }}
-          >
-            Create message
-          </Button>
-        </Paper>
+        <EmptyPanel
+          icon={<EmailIcon sx={EMPTY_ICON_SX} />}
+          title="No messages sent yet"
+          body="Emails sent to members will appear here."
+          action={<Button variant="contained" component={NextLink} href={`/${clubSlug}/admin/notifications/compose`}>+ Create email</Button>}
+        />
       ) : (
         <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
           <Table size="small">

@@ -262,7 +262,6 @@ export default function DraftBanner({ checklist }: { checklist: DraftChecklist }
     { done: hasAboutPage,   label: 'About our club',           href: `/${clubSlug}/admin/content/about` },
     { done: hasJoinPage,    label: 'Join / Renew page',        href: `/${clubSlug}/admin/content/join` },
     { done: hasCompetition, label: 'First competition',        href: `/${clubSlug}/admin/competitions/new` },
-    { done: hasPost,        label: 'Welcome post (member feed)', href: `/${clubSlug}/admin/posts/new` },
   ]
 
   const incompleteItems = items.filter(i => !i.done)

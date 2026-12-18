@@ -1188,7 +1188,7 @@ export default function NavigationClient({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-bold tracking-[-0.015em] text-content-primary">Site Pages &amp; Navigation</h1>
-          <p className="mt-1 text-[13px] text-content-secondary" style={{ maxWidth: 560 }}>
+          <p className="mt-1 text-sm text-content-secondary" style={{ maxWidth: 560 }}>
             Each block is a tab in the top bar. Drag tabs and pages to reorder. Changes are saved as a draft — click Publish to make them live for members.
           </p>
         </div>

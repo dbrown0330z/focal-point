@@ -1,5 +1,7 @@
 'use client'
 
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
+import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
 import { useState } from 'react'
 import {
   Box,
@@ -64,43 +66,20 @@ export default function CommunicationClient({
   return (
     <Box>
       {/* Page header */}
-      <Box sx={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', mb: 3 }}>
-        <Box>
-          <h1 className="text-[22px] font-bold tracking-[-0.015em] text-content-primary">
-            Communication
-          </h1>
-          <p className="mt-1 text-sm text-content-secondary">
-            Send emails to members and view message history.
-          </p>
-        </Box>
-        <Button
-          variant="contained"
-          startIcon={<EditNoteIcon />}
-          onClick={() => setComposeOpen(true)}
-          sx={{ mt: 0.5, flexShrink: 0 }}
-        >
-          Create Email
-        </Button>
-      </Box>
+      <AdminPageHeader
+        title="Communication"
+        subtitle="Send emails to members and view message history."
+        action={messages.length > 0 ? <Button variant="contained" onClick={() => setComposeOpen(true)}>+ Create email</Button> : undefined}
+      />
 
       {/* Sent messages */}
       {messages.length === 0 ? (
-        <Paper variant="outlined" sx={{ py: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-          <EmailIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-          <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary' }}>
-            No messages sent yet
-          </Typography>
-          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-            Emails sent to members will appear here.
-          </Typography>
-          <Button
-            variant="contained"
-            onClick={() => setComposeOpen(true)}
-            sx={{ mt: 0.5 }}
-          >
-            Create message
-          </Button>
-        </Paper>
+        <EmptyPanel
+          icon={<EmailIcon sx={EMPTY_ICON_SX} />}
+          title="No messages sent yet"
+          body="Emails sent to members will appear here."
+          action={<Button variant="contained" onClick={() => setComposeOpen(true)}>+ Create email</Button>}
+        />
       ) : (
         <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
           <Table size="small">

@@ -21,6 +21,8 @@ import {
   Typography,
 } from '@mui/material'
 import GavelIcon from '@mui/icons-material/Gavel'
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
+import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
 import { TrashBtn } from '@/components/ui/TrashBtn'
 import { saveJudge, deleteJudge } from './actions'
 import type { JudgeWithCount } from './page'
@@ -343,31 +345,19 @@ export default function JudgesClient({ judges: initial }: { judges: JudgeWithCou
 
   return (
     <>
-      <Box sx={{ mb: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Box>
-          <h1 className="text-[22px] font-bold tracking-[-0.015em] text-content-primary">Judges</h1>
-          <p className="mt-1 text-sm text-content-secondary">Manage judges available for competition assignments.</p>
-        </Box>
-        {judges.length > 0 && (
-          <Button variant="contained" size="small" onClick={openNew}>
-            Add judge
-          </Button>
-        )}
-      </Box>
+      <AdminPageHeader
+        title="Judges"
+        subtitle="Manage judges available for competition assignments."
+        action={judges.length > 0 ? <Button variant="contained" onClick={openNew}>+ Add judge</Button> : undefined}
+      />
 
       {judges.length === 0 ? (
-        <Paper variant="outlined" sx={{ py: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-          <GavelIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-          <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary' }}>
-            No judges added yet
-          </Typography>
-          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-            Add judges here to quickly assign them to competitions.
-          </Typography>
-          <Button variant="contained" sx={{ mt: 0.5 }} onClick={openNew}>
-            Add judge
-          </Button>
-        </Paper>
+        <EmptyPanel
+          icon={<GavelIcon sx={EMPTY_ICON_SX} />}
+          title="No judges added yet"
+          body="Add judges here to quickly assign them to competitions."
+          action={<Button variant="contained" onClick={openNew}>+ Add judge</Button>}
+        />
       ) : (
         <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
           <Table size="small">

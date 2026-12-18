@@ -1,5 +1,6 @@
 'use client'
 
+import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
 import { useState, useRef, useEffect, useTransition, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -732,26 +733,20 @@ export default function ClubGalleriesTab({
       {/* Header — only show "New gallery" button when galleries exist */}
       {galleries.length > 0 && (
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 3 }}>
-          <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
-            New gallery
+          <Button variant="contained" onClick={() => setCreateOpen(true)}>
+            + New gallery
           </Button>
         </Box>
       )}
 
       {/* Gallery grid */}
       {galleries.length === 0 ? (
-        <Paper variant="outlined" sx={{ py: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-          <CollectionsIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-          <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary' }}>
-            No galleries yet
-          </Typography>
-          <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-            Create a gallery to curate and publish competition images.
-          </Typography>
-          <Button variant="contained" sx={{ mt: 0.5 }} startIcon={<AddIcon />} onClick={() => setCreateOpen(true)}>
-            Create first gallery
-          </Button>
-        </Paper>
+        <EmptyPanel
+          icon={<CollectionsIcon sx={EMPTY_ICON_SX} />}
+          title="No galleries yet"
+          body="Create a gallery to curate and publish competition images."
+          action={<Button variant="contained" onClick={() => setCreateOpen(true)}>+ New gallery</Button>}
+        />
       ) : (
         <div style={{
           display: 'grid',

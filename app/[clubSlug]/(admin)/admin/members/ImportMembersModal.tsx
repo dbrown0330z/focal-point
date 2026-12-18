@@ -1,5 +1,6 @@
 'use client'
 
+import FileDropzone from '@/components/admin/FileDropzone'
 import React, { useCallback, useRef, useState } from 'react'
 import {
   Alert,
@@ -170,34 +171,11 @@ function DropZone({ onFile }: { onFile: (f: File) => void }) {
   }, [onFile])
 
   return (
-    <Box
-      onDragOver={e => { e.preventDefault(); setDragging(true) }}
-      onDragLeave={() => setDragging(false)}
-      onDrop={e => { e.preventDefault(); setDragging(false); handle(e.dataTransfer.files[0]) }}
-      onClick={() => ref.current?.click()}
-      sx={{
-        border: '2px dashed',
-        borderColor: dragging ? 'primary.main' : 'divider',
-        borderRadius: 2,
-        py: 6, px: 4,
-        textAlign: 'center',
-        cursor: 'pointer',
-        transition: 'border-color 0.15s',
-        '&:hover': { borderColor: 'primary.main' },
-        bgcolor: dragging ? 'rgba(30,77,140,0.04)' : 'transparent',
-      }}
-    >
-      <input ref={ref} type="file" accept=".csv,.xlsx" hidden onChange={e => handle(e.target.files?.[0])} />
-      <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24" style={{ color: '#7E8EA3', margin: '0 auto 12px' }}>
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-      </svg>
-      <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary' }}>
-        Drop a file here, or click to browse
-      </Typography>
-      <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.5 }}>
-        Accepts .xlsx (Excel) or .csv
-      </Typography>
-    </Box>
+    <FileDropzone
+      accept=".csv,.xlsx"
+      onFiles={files => handle(files[0])}
+      hint="Accepts .xlsx (Excel) or .csv"
+    />
   )
 }
 

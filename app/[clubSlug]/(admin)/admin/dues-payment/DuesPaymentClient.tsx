@@ -1,5 +1,6 @@
 'use client'
 
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
 import { useState, useTransition, useEffect, useRef } from 'react'
 import {
   Alert,
@@ -412,14 +413,7 @@ export default function DuesPaymentClient({
     <Box sx={{ pb: '80px' }}>
 
       {/* ── Page header ────────────────────────────────────────────────────── */}
-      <Box sx={{ mb: 3 }}>
-        <Typography variant="h1" sx={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.015em', color: 'text.primary' }}>
-          Dues &amp; Payments
-        </Typography>
-        <Typography sx={{ mt: 0.5, fontSize: 13, color: 'text.secondary' }}>
-          Configure membership fees and how members pay.
-        </Typography>
-      </Box>
+      <AdminPageHeader title="Dues &amp; Payments" subtitle="Configure membership fees and how members pay." />
 
       {/* ── Join/Renew page link ──────────────────────────────────────────── */}
       <Box sx={{
