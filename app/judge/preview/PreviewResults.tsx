@@ -20,9 +20,10 @@ export default function PreviewResults({ sample, scoreMax, judges, levels, anon,
   awardTypes: Tier[]            // empty when awards are off
   salonThreshold: number | null // accept/decline cut-off; null for other types
 }) {
-  const groups = levels ? ['Novice', 'Intermediate', 'Advanced'] : [null]
+  // Two sample categories without levels, so the category chart and heat map show up like a real club
+  const groups = levels ? ['Novice', 'Intermediate', 'Advanced'] : ['Open', 'Nature']
   const categories = groups.map((level, gi) => {
-    const subs = sample.filter((_, i) => levels ? i % groups.length === gi : true)
+    const subs = sample.filter((_, i) => i % groups.length === gi)
     // Awards go out in rank order, once per level
     const queue = awardTypes.flatMap(t => Array.from({ length: Math.max(1, t.fixedCount ?? 1) }, () => t))
     const entries: RankedEntry[] = subs.map((s, i) => {
@@ -37,7 +38,7 @@ export default function PreviewResults({ sample, scoreMax, judges, levels, anon,
         judgeNotes: i === 0 ? ['Strong composition and clean edges.'] : [],
       }
     })
-    return { categoryId: `cat-${gi}`, categoryName: level ? `Sample category — ${level}` : 'Sample category', entries }
+    return { categoryId: `cat-${gi}`, categoryName: `Sample category — ${level}`, entries }
   })
   const total = categories.reduce((n, c) => n + c.entries.length, 0)
   const all = categories.flatMap(c => c.entries)
@@ -56,7 +57,10 @@ export default function PreviewResults({ sample, scoreMax, judges, levels, anon,
           Accept/decline: entries scoring {salonThreshold} or higher are accepted. The real results page shows whatever scores it holds.
         </p>
       )}
-      <ResultsClient data={data} clubSlug="preview" />
+      {/* Same width and padding as the member layout's main area */}
+      <div className="mx-auto w-full max-w-6xl px-4 py-4">
+        <ResultsClient data={data} clubSlug="preview" />
+      </div>
     </div>
   )
 }
