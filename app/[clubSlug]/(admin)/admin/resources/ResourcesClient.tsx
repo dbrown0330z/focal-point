@@ -1,5 +1,8 @@
 'use client'
 
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
+import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
+import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined'
 import { useState, useMemo, useCallback } from 'react'
 import Link from 'next/link'
 import {
@@ -292,32 +295,16 @@ export default function ResourcesClient({
   return (
     <Box>
       {/* Header */}
-      <Box sx={{ mb: 3, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 2 }}>
-        <Box>
-          <Typography variant="h1" sx={{ fontSize: 22, fontWeight: 700, letterSpacing: '-0.015em', color: 'text.primary' }}>
-            Resources
-          </Typography>
-          <Typography sx={{ mt: 0.5, fontSize: 13, color: 'text.secondary' }}>
-            Organize what members see in the Resources area. Reorder sections from Manage categories.
-          </Typography>
-        </Box>
-        <Box sx={{ display: 'flex', gap: 1.5, flexShrink: 0 }}>
-          <Button
-            variant="outlined"
-            color="secondary"
-            onClick={() => setCatDialogOpen(true)}
-          >
-            Manage categories
-          </Button>
-          <Button
-            variant="contained"
-            startIcon={<Add />}
-            onClick={() => openAddModal()}
-          >
-            Add resource
-          </Button>
-        </Box>
-      </Box>
+      <AdminPageHeader
+        title="Resources"
+        subtitle="Organize what members see in the Resources area. Reorder sections from Manage categories."
+        action={categories.length > 0 ? (
+          <>
+            <Button variant="outlined" color="secondary" onClick={() => setCatDialogOpen(true)}>Manage categories</Button>
+            <Button variant="contained" onClick={() => openAddModal()}>+ Add resource</Button>
+          </>
+        ) : undefined}
+      />
 
       {/* Attention banner */}
       {attentionCount > 0 && (
@@ -440,12 +427,12 @@ export default function ResourcesClient({
         })}
 
         {categories.length === 0 && (
-          <Box sx={{ py: 8, textAlign: 'center' }}>
-            <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary' }}>No categories yet</Typography>
-            <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.5 }}>
-              Click &ldquo;Manage categories&rdquo; to get started.
-            </Typography>
-          </Box>
+          <EmptyPanel
+            icon={<FolderOutlinedIcon sx={EMPTY_ICON_SX} />}
+            title="No categories yet"
+            body="Create a category to start organizing resources for members."
+            action={<Button variant="contained" onClick={() => setCatDialogOpen(true)}>+ Add category</Button>}
+          />
         )}
       </Box>
 
@@ -502,8 +489,8 @@ function Section({
         {hidden && <Chip label="Hidden from members" size="small" sx={{ fontSize: 11 }} />}
         <Box sx={{ flex: 1 }} />
         {onAdd && (
-          <Button size="small" variant="outlined" color="secondary" startIcon={<Add />} onClick={onAdd}>
-            Add
+          <Button size="small" variant="outlined" color="secondary" onClick={onAdd}>
+            + Add
           </Button>
         )}
       </Box>

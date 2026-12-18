@@ -1,5 +1,6 @@
 'use client'
 
+import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
 import { isScheduled } from '@/lib/competition-status'
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
@@ -258,13 +259,8 @@ export default function CompetitionsListClient({
           <Button
             variant="contained"
             onClick={startCreate}
-            startIcon={
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
-              </svg>
-            }
           >
-            New competition
+            + New competition
           </Button>
         )}
         </Box>
@@ -273,18 +269,12 @@ export default function CompetitionsListClient({
       {/* Table */}
       {filtered.length === 0 ? (
         competitions.length === 0 ? (
-          <Paper variant="outlined" sx={{ py: 10, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1.5 }}>
-            <EmojiEventsIcon sx={{ fontSize: 40, color: 'text.disabled' }} />
-            <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary' }}>
-              No competitions created yet
-            </Typography>
-            <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
-              Create your first competition to get started.
-            </Typography>
-            <Button variant="contained" sx={{ mt: 0.5 }} onClick={startCreate}>
-              New competition
-            </Button>
-          </Paper>
+          <EmptyPanel
+            icon={<EmojiEventsIcon sx={EMPTY_ICON_SX} />}
+            title="No competitions created yet"
+            body="Create your first competition to get started."
+            action={<Button variant="contained" onClick={startCreate}>+ New competition</Button>}
+          />
         ) : (
           <Box sx={{ py: 8, textAlign: 'center' }}>
             <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>

@@ -7,9 +7,12 @@ import {
   TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import {
-  CreateNewFolder, Description, Folder, GridView, ImageOutlined, InsertDriveFile, MoreVert,
-  PictureAsPdf, Search, TableChart, Slideshow, ViewList, UploadFile, Movie, Article,
+  Description, Folder, FolderOpen, GridView, ImageOutlined, InsertDriveFile, MoreVert,
+  PictureAsPdf, Search, TableChart, Slideshow, ViewList, Movie, Article,
 } from '@mui/icons-material'
+import AdminPageHeader from '@/components/admin/AdminPageHeader'
+import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
+import FileDropzone from '@/components/admin/FileDropzone'
 import { createClient } from '@/lib/supabase/client'
 import { fileKind, toThumbBlob, renderPdfThumb } from '../resources/ResourceFormClient'
 import {
@@ -155,28 +158,29 @@ export default function ClubDocumentsClient({ initialFolders, initialDocuments, 
   const menuDoc = menu?.kind === 'doc' ? documents.find(d => d.id === menu.id) : undefined
   const menuFolder = menu?.kind === 'folder' ? byId.get(menu.id) : undefined
   const isEmpty = visibleFolders.length === 0 && visibleDocs.length === 0
+  const totalEmpty = documents.length === 0 && folders.length === 0 && !uploading
 
   if (setupNeeded) {
     return <Box sx={{ p: 4 }}><Alert severity="info">Club Documents will be available once the latest database update has been applied.</Alert></Box>
   }
 
   return (
-    <Box
-      sx={{ p: { xs: 2, md: 4 }, maxWidth: 1100 }}
-      onDragOver={e => e.preventDefault()}
-      onDrop={e => { e.preventDefault(); const f = Array.from(e.dataTransfer.files); if (f.length) uploadFiles(f) }}
-    >
-      <Typography variant="h1" sx={{ fontSize: 22, fontWeight: 700, mb: 0.5 }}>Club Documents</Typography>
-      <Typography sx={{ fontSize: 14, color: 'text.secondary', mb: 3 }}>
-        Store logos, club history, forms and anything else the club needs in one place. Only admins can see this area. Add a file to Resources to share it with members.
-      </Typography>
+    <Box>
+      <AdminPageHeader
+        title="Club Documents"
+        subtitle="Store logos, club history, forms and anything else the club needs in one place."
+        action={totalEmpty ? undefined : (
+          <>
+            <Button variant="outlined" color="secondary" onClick={() => setDialog({ type: 'newFolder' })}>+ New folder</Button>
+            <Button variant="contained" onClick={() => fileRef.current?.click()} disabled={!!uploading}>+ Add files</Button>
+          </>
+        )}
+      />
+      <input ref={fileRef} type="file" multiple hidden onChange={e => { const f = Array.from(e.target.files ?? []); e.target.value = ''; if (f.length) uploadFiles(f) }} />
 
       {error && <Alert severity="error" onClose={() => setError(null)} sx={{ mb: 2 }}>{error}</Alert>}
 
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center', mb: 2 }}>
-        <input ref={fileRef} type="file" multiple hidden onChange={e => { const f = Array.from(e.target.files ?? []); e.target.value = ''; if (f.length) uploadFiles(f) }} />
-        <Button variant="contained" startIcon={<UploadFile />} onClick={() => fileRef.current?.click()} disabled={!!uploading}>Upload files</Button>
-        <Button variant="outlined" color="secondary" startIcon={<CreateNewFolder />} onClick={() => setDialog({ type: 'newFolder' })}>New folder</Button>
+      {!totalEmpty && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center', mb: 2 }}>
         <TextField
           size="small" placeholder="Search all documents" value={query} onChange={e => setQuery(e.target.value)}
           sx={{ flex: 1, minWidth: 180, maxWidth: 320 }}
@@ -196,7 +200,7 @@ export default function ClubDocumentsClient({ initialFolders, initialDocuments, 
           <ToggleButton value="grid" aria-label="Grid view"><GridView fontSize="small" /></ToggleButton>
           <ToggleButton value="list" aria-label="List view"><ViewList fontSize="small" /></ToggleButton>
         </ToggleButtonGroup>
-      </Box>
+      </Box>}
 
       {uploading && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
@@ -204,7 +208,7 @@ export default function ClubDocumentsClient({ initialFolders, initialDocuments, 
         </Box>
       )}
 
-      <Breadcrumbs sx={{ mb: 2, fontSize: 14 }}>
+      {!totalEmpty && <Breadcrumbs sx={{ mb: 2, fontSize: 14 }}>
         {searching
           ? <Typography sx={{ fontSize: 14 }}>Search results</Typography>
           : [
@@ -213,12 +217,30 @@ export default function ClubDocumentsClient({ initialFolders, initialDocuments, 
               ? <Typography key={c.id} sx={{ fontSize: 14, fontWeight: 600 }}>{c.name}</Typography>
               : <MuiLink key={c.id} component="button" underline="hover" color="inherit" onClick={() => setFolderId(c.id)} sx={{ fontSize: 14 }}>{c.name}</MuiLink>),
           ]}
-      </Breadcrumbs>
+      </Breadcrumbs>}
 
-      {isEmpty && (
-        <Box sx={{ border: '1.5px dashed', borderColor: 'divider', borderRadius: 2, py: 6, textAlign: 'center' }}>
-          <Typography sx={{ fontWeight: 500 }}>{searching ? 'Nothing matches your search.' : 'This folder is empty.'}</Typography>
-          {!searching && <Typography sx={{ fontSize: 13, color: 'text.secondary', mt: 0.5 }}>Drop files anywhere on this page, or use Upload files.</Typography>}
+      {totalEmpty ? (
+        <>
+          <EmptyPanel
+            icon={<FolderOpen sx={EMPTY_ICON_SX} />}
+            title="No documents yet"
+            body="Upload logos, forms, club history and anything else the club needs."
+            action={
+              <Box sx={{ display: 'flex', gap: 1.5 }}>
+                <Button variant="contained" onClick={() => fileRef.current?.click()}>+ Add files</Button>
+                <Button variant="outlined" color="secondary" onClick={() => setDialog({ type: 'newFolder' })}>+ New folder</Button>
+              </Box>
+            }
+          />
+        </>
+      ) : (
+        <Box sx={{ mb: 2 }}>
+          <FileDropzone multiple disabled={!!uploading} onFiles={uploadFiles} hint="Any file type except executables · up to 50 MB each" />
+          {isEmpty && (
+            <Typography sx={{ mt: 1.5, fontSize: 13, color: 'text.secondary', textAlign: 'center' }}>
+              {searching ? 'Nothing matches your search.' : 'This folder is empty.'}
+            </Typography>
+          )}
         </Box>
       )}
 

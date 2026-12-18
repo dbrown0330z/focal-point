@@ -30,7 +30,8 @@ import { CreateTemplateWizard } from './CreateTemplateWizard'
 import { updateTemplate, deleteTemplate, duplicateTemplate } from './actions'
 import { TrashBtn } from '@/components/ui/TrashBtn'
 import { defaultConfig, type CompetitionConfig } from '@/types/competition'
-import EmptyState from '@/components/admin/EmptyState'
+import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -271,26 +272,18 @@ export default function TemplatesClient({
         <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>
           Reusable settings for judging rules, awards, and scoring. Templates are saved when you create a competition.
         </Typography>
-        <Button
-          variant="contained"
-          size="small"
-          sx={{ flexShrink: 0 }}
-          onClick={() => setCreateOpen(true)}
-        >
-          + New template
-        </Button>
+        {templates.length > 0 && (
+          <Button variant="contained" sx={{ flexShrink: 0 }} onClick={() => setCreateOpen(true)}>+ New template</Button>
+        )}
       </Box>
 
       {/* Template list */}
       {templates.length === 0 ? (
-        <EmptyState
-          headline="No templates yet"
+        <EmptyPanel
+          icon={<DescriptionOutlinedIcon sx={EMPTY_ICON_SX} />}
+          title="No templates yet"
           body="Templates are saved automatically the first time you create a competition. Once saved, you can reuse and edit them here."
-          action={
-            <Button variant="contained" onClick={() => router.push(`/${clubSlug}/admin/competitions/new`)}>
-              Create a competition
-            </Button>
-          }
+          action={<Button variant="contained" onClick={() => setCreateOpen(true)}>+ New template</Button>}
         />
       ) : (
         <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>

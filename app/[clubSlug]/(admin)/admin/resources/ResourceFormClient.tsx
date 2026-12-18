@@ -1,5 +1,6 @@
 'use client'
 
+import FileDropzone from '@/components/admin/FileDropzone'
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
@@ -460,35 +461,18 @@ export default function ResourceFormClient({
               <Button size="small" variant="outlined" color="secondary" onClick={() => fileInputRef.current?.click()}>Replace</Button>
             </Box>
           ) : (
-            <Box
-              role="button" tabIndex={0}
-              onClick={() => fileInputRef.current?.click()}
-              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click() }}
-              onDragOver={e => e.preventDefault()}
-              onDrop={e => {
-                e.preventDefault()
-                const f = e.dataTransfer.files?.[0]
-                if (f) handleFileChange({ target: { files: [f] } } as unknown as React.ChangeEvent<HTMLInputElement>)
-              }}
-              sx={{
-                border: '1.5px dashed', borderColor: uploadState === 'error' ? 'error.main' : 'divider',
-                borderRadius: 2, py: 4, px: 2, textAlign: 'center', cursor: 'pointer',
-                '&:hover, &:focus-visible': { borderColor: 'primary.main', bgcolor: 'action.hover', outline: 'none' },
-              }}
+            <FileDropzone
+              error={uploadState === 'error'}
+              onFiles={files => handleFileChange({ target: { files } } as unknown as React.ChangeEvent<HTMLInputElement>)}
+              hint="PDF, Word, Excel, PowerPoint or image · up to 25 MB"
             >
               {uploadState === 'uploading' ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
                   <CircularProgress size={24} />
                   <Typography sx={{ fontSize: 13, color: 'text.secondary' }}>Uploading…</Typography>
                 </Box>
-              ) : (
-                <>
-                  <UploadFile sx={{ fontSize: 30, color: 'text.secondary', mb: 0.5 }} />
-                  <Typography sx={{ fontSize: 14, fontWeight: 500 }}>Drop a file here or click to browse</Typography>
-                  <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.25 }}>PDF, Word, Excel, PowerPoint or image · up to 25 MB</Typography>
-                </>
-              )}
-            </Box>
+              ) : undefined}
+            </FileDropzone>
           )}
           {uploadError && <Alert severity="error" sx={{ mt: 1.5, fontSize: 13 }}>{uploadError}</Alert>}
         </Box>
