@@ -176,7 +176,7 @@ export default function PricingPage() {
 
                   <div style={{ height: 1, background: tier.featured ? 'rgba(255,255,255,0.12)' : 'var(--rule)', margin: '0 0 20px' }} />
 
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 24 }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                     {[
                       { label: 'Members',  val: tier.members },
                       { label: 'Images',   val: tier.images  },
@@ -188,19 +188,15 @@ export default function PricingPage() {
                       </div>
                     ))}
                   </div>
-
-                  <Link
-                    href="/start"
-                    className={tier.featured ? 'mkt-btn mkt-btn-blue' : 'mkt-btn mkt-btn-ghost'}
-                    style={{ justifyContent: 'center', marginTop: 'auto' }}
-                  >
-                    Start free trial
-                  </Link>
+                  {/* No per-plan button: clubs start one free trial and pick a plan at payment */}
                 </div>
               </Reveal>
             ))}
           </div>
 
+          <p style={{ textAlign: 'center', fontSize: 16, color: 'var(--ink-soft)', margin: '8px 0 12px' }}>
+            No need to choose now. Your trial includes everything, and you pick a plan when you add payment.
+          </p>
           <p style={{
             textAlign: 'center', fontSize: 14, color: 'var(--muted)',
             margin: '0 0 72px', fontFamily: 'var(--mono)', letterSpacing: '0.04em',
