@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import Link from 'next/link'
-import { IrisApertureLogo } from '@/components/marketing/IrisApertureLogo'
+import { ApertureRing } from '@/components/marketing/ApertureRing'
 import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { Photo } from '@/components/marketing/Photo'
 import { Reveal } from '@/components/marketing/Reveal'
@@ -53,15 +53,14 @@ export default async function HomePage({
           <div>
             <div className="mkt-kicker" style={{ marginBottom: 22 }}>
               <span className="mkt-kicker-dot" />
-              Photography club management — reimagined
+              Software for camera clubs
             </div>
             <h1 className="mkt-display" style={{ marginBottom: 22 }}>
-              Every great shot<br />
-              deserves a <em style={{ color: '#C9436F' }}>great club.</em>
+              Bring your whole club <em style={{ color: '#C9436F' }}>into focus.</em>
             </h1>
             <p className="mkt-lead" style={{ marginBottom: 30 }}>
-              Run competitions, manage members, and showcase the work your club is proud of —
-              all in one place built by people who actually love photography.
+              Competitions, judging, members and results, all in one place.
+              Built by people who actually love photography.
             </p>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
               <Link href="/start" className="mkt-btn mkt-btn-amber">
@@ -77,23 +76,7 @@ export default async function HomePage({
               <span className="mkt-chip"><span className="mkt-chip-swatch" style={{ background: '#E26A3E' }} />PSA discount available</span>
             </div>
           </div>
-          <div className="mkt-hero-art">
-            {/* bokeh radial gradients */}
-            <div style={{
-              position: 'absolute', width: '110%', height: '110%', left: '-5%', top: '-5%',
-              background: `
-                radial-gradient(circle at 50% 8%,  rgba(226,106,62,0.40) 0 4%, transparent 7%),
-                radial-gradient(circle at 86% 22%, rgba(63,127,184,0.40) 0 3.5%, transparent 6%),
-                radial-gradient(circle at 92% 60%, rgba(232,177,74,0.53) 0 3%, transparent 5.5%),
-                radial-gradient(circle at 78% 90%, rgba(122,77,170,0.40) 0 4%, transparent 7%),
-                radial-gradient(circle at 30% 92%, rgba(63,168,137,0.40) 0 3.5%, transparent 6%),
-                radial-gradient(circle at 6% 64%,  rgba(201,67,111,0.40) 0 3.5%, transparent 6%),
-                radial-gradient(circle at 14% 18%, rgba(226,106,62,0.27) 0 2.5%, transparent 5%)
-              `,
-              filter: 'blur(4px)', zIndex: 0, pointerEvents: 'none',
-            }} />
-            <IrisApertureLogo size={420} />
-          </div>
+          <ApertureRing />
         </div>
       </section>
 
