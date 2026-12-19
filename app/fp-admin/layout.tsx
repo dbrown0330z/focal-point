@@ -2,6 +2,11 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import FPAdminSidebar from '@/components/fp-admin/FPAdminSidebar'
+import type { Metadata } from 'next'
+import { ADMIN_ICONS } from '@/lib/brand/icons'
+
+// Business admin uses the outline aperture in the browser tab.
+export const metadata: Metadata = { icons: ADMIN_ICONS }
 
 export const dynamic = 'force-dynamic'
 

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getClubContext } from '@/lib/club-context'
+import { COLOR_ICONS } from '@/lib/brand/icons'
 
 /**
  * Root layout for all club-scoped routes.
@@ -14,13 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const ctx = await getClubContext()
   return {
     title: ctx?.clubName ?? 'Focal Point',
-    icons: {
-      icon: [
-        { url: '/favicon-club.ico', sizes: 'any' },
-        { url: '/favicon-club.png', type: 'image/png' },
-      ],
-      apple: '/apple-touch-icon-club.png',
-    },
+    icons: COLOR_ICONS,
   }
 }
 

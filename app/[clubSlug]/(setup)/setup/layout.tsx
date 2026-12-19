@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
+import { ADMIN_ICONS } from '@/lib/brand/icons'
 
-export const metadata: Metadata = { title: 'Club Setup — Focal Point' }
+export const metadata: Metadata = { title: 'Club Setup — Focal Point', icons: ADMIN_ICONS }
 
 export default function SetupLayout({ children }: { children: React.ReactNode }) {
   return (
