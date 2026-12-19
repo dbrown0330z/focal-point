@@ -181,7 +181,7 @@ export default function StartClient() {
           Good news — you&apos;re already set up!
         </h3>
         <p style={{ fontSize: 16, lineHeight: 1.7, color: '#4A4037', maxWidth: '34ch', margin: '0 auto 28px' }}>
-          A Focal Point site is already registered to <strong style={{ color: '#161412' }}>{em}</strong>. Sign in to access it, or check your inbox for a setup link if you haven&apos;t finished yet.
+          A Focal Point site is already registered to <strong style={{ color: '#161412' }}>{em}</strong>. Log in to access it, or check your inbox for a setup link if you haven&apos;t finished yet.
         </p>
         <Link href="/login" onClick={reset} style={{
           display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -189,7 +189,7 @@ export default function StartClient() {
           padding: '11px 24px', borderRadius: 8,
           fontSize: 15, fontWeight: 700, textDecoration: 'none',
         }}>
-          Sign in →
+          Log in →
         </Link>
         <p style={{ marginTop: 20, fontSize: 14, color: '#5C5047' }}>
           <button

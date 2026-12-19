@@ -314,7 +314,7 @@ export default function AdminDocumentsClient({
                   textAlign: 'center',
                   cursor: 'pointer',
                   transition: 'border-color 0.15s',
-                  '&:hover': { borderColor: '#1E4D8C' },
+                  '&:hover': { borderColor: '#1A6FC4' },
                 }}
               >
                 <input

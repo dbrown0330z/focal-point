@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 // Source files live in brand/favicons (see brand/BRAND.md); copies are served from public/.
 //
 //   Full-colour aperture → marketing site, judge portal, member & club sites
-//   Outline aperture     → club admin and Focal Point (business) admin
+//   Black & white       → club admin (incl. setup wizard) and Focal Point (business) admin
 
 export const COLOR_ICONS: Metadata['icons'] = {
   icon: [

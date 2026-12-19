@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
+import { BrandLockup } from '@/components/brand/BrandLockup'
 import { Lightbox, type LightboxImage } from '@/components/ui/Lightbox'
 import { updateDisplaySettings } from '@/app/[clubSlug]/(member)/library/galleries/actions'
 import type { DisplaySettings } from '@/app/[clubSlug]/(member)/library/galleries/actions'
@@ -669,8 +670,7 @@ export default function GalleryViewer({
               onMouseEnter={e => (e.currentTarget.style.opacity = '1')}
               onMouseLeave={e => (e.currentTarget.style.opacity = '0.55')}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/fp-logo-dark.svg" alt="Focal Point" width={100} height={34} style={{ display: 'block' }} />
+              <BrandLockup height={30} style="multicolor" surface="dark" />
             </a>
             <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.35)', margin: 0, lineHeight: 1.5 }}>
               © {new Date().getFullYear()}{' '}

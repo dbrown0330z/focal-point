@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import Image from 'next/image'
+import { BrandLockup } from '@/components/brand/BrandLockup'
 import { fpAdminLogout } from '@/app/fp-admin/actions'
 
 const NAV = [
@@ -40,7 +40,7 @@ export default function FPAdminSidebar() {
 
       {/* Logo + label */}
       <div className="px-4 py-5 border-b" style={{ borderColor: 'rgba(255,255,255,0.08)' }}>
-        <Image src="/fp-logo-dark.svg" alt="Focal Point" width={96} height={26} />
+        <BrandLockup height={26} style="mono" surface="dark" />
         <p className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.12em]"
            style={{ color: 'rgba(255,255,255,0.35)' }}>
           Admin Portal
@@ -79,7 +79,7 @@ export default function FPAdminSidebar() {
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
             </svg>
-            Sign out
+            Log out
           </button>
         </form>
       </div>

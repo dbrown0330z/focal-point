@@ -272,7 +272,7 @@ export function StepBasics({
               border: '1.5px solid',
               borderColor: 'primary.main',
               borderRadius: 2,
-              bgcolor: 'rgba(30,77,140,0.03)',
+              bgcolor: 'rgba(26,111,196,0.03)',
               p: 2.5,
             }}>
               <Typography sx={{ fontSize: 15, fontWeight: 700, color: 'text.primary', mb: 1.5 }}>
@@ -352,18 +352,18 @@ function TypeCard({
         borderRadius: 2,
         fontFamily: 'inherit',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        bgcolor: disabled ? 'background.default' : selected ? 'rgba(30,77,140,0.05)' : 'background.paper',
+        bgcolor: disabled ? 'background.default' : selected ? 'rgba(26,111,196,0.05)' : 'background.paper',
         borderColor: disabled ? 'divider' : selected ? 'primary.main' : 'divider',
         transition: 'all 0.12s',
         '&:hover': disabled ? {} : {
           borderColor: 'primary.main',
-          bgcolor: selected ? 'rgba(30,77,140,0.07)' : 'rgba(30,77,140,0.03)',
+          bgcolor: selected ? 'rgba(26,111,196,0.07)' : 'rgba(26,111,196,0.03)',
         },
       }}
     >
       <Box sx={{
         width: 40, height: 40, borderRadius: '50%',
-        bgcolor: disabled ? 'background.default' : 'rgba(30,77,140,0.08)',
+        bgcolor: disabled ? 'background.default' : 'rgba(26,111,196,0.08)',
         color: disabled ? 'text.secondary' : 'primary.main',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         mb: 1.5,

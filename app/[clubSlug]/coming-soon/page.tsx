@@ -68,7 +68,7 @@ export default async function ComingSoonPage({
           textDecoration: 'none',
         }}
       >
-        Club admin sign in →
+        Club admin log in →
       </a>
     </div>
   )

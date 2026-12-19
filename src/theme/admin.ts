@@ -4,8 +4,8 @@ const adminTheme = createTheme({
 
   palette: {
     primary: {
-      main: '#1E4D8C',
-      dark: '#163A6B',
+      main: '#1A6FC4',
+      dark: '#155AA3',
     },
     secondary: {
       main: '#4A6880',
@@ -39,7 +39,7 @@ const adminTheme = createTheme({
   },
 
   typography: {
-    fontFamily: "var(--font-inter, 'Inter', system-ui, sans-serif)",
+    fontFamily: "var(--font-nunito, 'Nunito', system-ui, sans-serif)",
     htmlFontSize: 15,
     fontSize: 15,
     h1: { fontSize: '22px', fontWeight: 700, letterSpacing: '-0.015em', lineHeight: 1.3 },
@@ -65,11 +65,11 @@ const adminTheme = createTheme({
           minHeight:     '34px',
           padding:       '7px 16px',
           borderRadius:  '6px',
-          fontFamily:    "var(--font-inter, 'Inter', system-ui, sans-serif)",
+          fontFamily:    "var(--font-nunito, 'Nunito', system-ui, sans-serif)",
         },
         contained: {
-          boxShadow: '0 2px 6px rgba(30,77,140,0.30), 0 1px 2px rgba(0,0,0,0.10)',
-          '&:hover': { boxShadow: '0 3px 8px rgba(30,77,140,0.35), 0 1px 3px rgba(0,0,0,0.12)' },
+          boxShadow: '0 2px 6px rgba(26,111,196,0.30), 0 1px 2px rgba(0,0,0,0.10)',
+          '&:hover': { boxShadow: '0 3px 8px rgba(26,111,196,0.35), 0 1px 3px rgba(0,0,0,0.12)' },
         },
         outlined: {
           borderWidth: '1.5px',
@@ -93,7 +93,7 @@ const adminTheme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: '4px',
-          fontFamily:   "var(--font-inter, 'Inter', system-ui, sans-serif)",
+          fontFamily:   "var(--font-nunito, 'Nunito', system-ui, sans-serif)",
           fontWeight:   500,
         },
       },
@@ -104,11 +104,11 @@ const adminTheme = createTheme({
         root: {
           borderRadius:    '6px',
           fontSize:        '13px',
-          fontFamily:      "var(--font-inter, 'Inter', system-ui, sans-serif)",
+          fontFamily:      "var(--font-nunito, 'Nunito', system-ui, sans-serif)",
           backgroundColor: '#FFFFFF',
           '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#B0BACA' },
           '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: '#1E4D8C',
+            borderColor: '#1A6FC4',
             borderWidth: '1px',
           },
         },
@@ -128,7 +128,7 @@ const adminTheme = createTheme({
             letterSpacing:   '0.04em',
             textTransform:   'uppercase',
             borderBottom:    '1px solid #D8DDE7',
-            fontFamily:      "var(--font-inter, 'Inter', system-ui, sans-serif)",
+            fontFamily:      "var(--font-nunito, 'Nunito', system-ui, sans-serif)",
           },
         },
       },
@@ -138,7 +138,7 @@ const adminTheme = createTheme({
       styleOverrides: {
         root: {
           borderColor: '#EDF0F5',
-          fontFamily:  "var(--font-inter, 'Inter', system-ui, sans-serif)",
+          fontFamily:  "var(--font-nunito, 'Nunito', system-ui, sans-serif)",
           color:       '#131F2E',
           fontSize:    '13px',
         },
@@ -155,14 +155,14 @@ const adminTheme = createTheme({
 
     MuiDialog: {
       styleOverrides: {
-        paper: { fontFamily: "var(--font-inter, 'Inter', system-ui, sans-serif)" },
+        paper: { fontFamily: "var(--font-nunito, 'Nunito', system-ui, sans-serif)" },
       },
     },
 
     MuiDialogTitle: {
       styleOverrides: {
         root: {
-          fontFamily: "var(--font-inter, 'Inter', system-ui, sans-serif)",
+          fontFamily: "var(--font-nunito, 'Nunito', system-ui, sans-serif)",
           color:      '#131F2E',
           fontSize:   '15px',
           fontWeight: 600,
@@ -172,7 +172,7 @@ const adminTheme = createTheme({
 
     MuiTypography: {
       styleOverrides: {
-        root: { fontFamily: "var(--font-inter, 'Inter', system-ui, sans-serif)" },
+        root: { fontFamily: "var(--font-nunito, 'Nunito', system-ui, sans-serif)" },
       },
     },
 

@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { IrisMark } from './IrisMark'
+import { BrandLockup } from '@/components/brand/BrandLockup'
 
 export function Footer() {
   return (
@@ -15,18 +15,7 @@ export function Footer() {
           borderBottom: '1px solid rgba(255,255,255,0.10)',
         }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <IrisMark size={42} ink="#E8E2D3" accent="#E8B14A" paper="#1A1714" />
-              <span style={{
-                fontFamily:    'var(--wordmark)',
-                fontSize:      26,
-                fontWeight:    600,
-                letterSpacing: '-0.8px',
-                color:         '#F2EDDF',
-              }}>
-                Focal<span style={{ color: '#E26A3E' }}>.</span>Point
-              </span>
-            </div>
+            <BrandLockup height={44} style="multicolor" surface="dark" />
             <p style={{ marginTop: 18, color: 'rgba(232,226,211,0.80)', maxWidth: '36ch' }}>
               Photography club management built by people who actually love the craft.
             </p>

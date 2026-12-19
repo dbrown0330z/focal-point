@@ -15,7 +15,7 @@ function base(body: string): string {
     .body { padding: 36px 40px; }
     .footer { padding: 16px 40px; background: #F5F5F5; border-top: 1px solid #E8E8E8; font-size: 12px; color: #A0A0A0; }
     a { color: #1A6FC4; }
-    .btn { display: inline-block; margin: 20px 0 8px; padding: 11px 22px; background: #1E4D8C; color: #fff !important; border-radius: 7px; font-weight: 600; font-size: 14px; text-decoration: none; }
+    .btn { display: inline-block; margin: 20px 0 8px; padding: 11px 22px; background: #1A6FC4; color: #fff !important; border-radius: 7px; font-weight: 600; font-size: 14px; text-decoration: none; }
     .warning { background: #FFFBE6; border: 1px solid #F0D060; border-radius: 7px; padding: 14px 18px; margin: 18px 0; font-size: 14px; color: #6B5000; }
     .reason { padding: 14px 18px; background: #F5F5F5; border-radius: 7px; font-size: 14px; color: #525252; font-style: italic; margin: 14px 0; }
     ul, ol { font-size: 15px; line-height: 2; color: #1A1A1A; }
@@ -166,7 +166,7 @@ export function memberEmailChanged(args: {
         <tr><td>Previous email</td><td>${args.oldEmail}</td></tr>
         <tr><td>New email</td><td><strong>${args.newEmail}</strong></td></tr>
       </table>
-      <p>Use <strong>${args.newEmail}</strong> to sign in from now on.</p>
+      <p>Use <strong>${args.newEmail}</strong> to log in from now on.</p>
       <div class="warning">Wasn't expecting this? Contact your club administrator right away${args.adminEmail ? ` at <a href="mailto:${args.adminEmail}">${args.adminEmail}</a>` : ''}.</div>
       <p style="font-size:13px;color:#737373">— ${args.clubName}</p>
     `),

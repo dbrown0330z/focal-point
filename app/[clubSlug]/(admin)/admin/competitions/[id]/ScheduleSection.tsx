@@ -124,7 +124,7 @@ function PathCard({ selected, onClick, title, description }: {
       onClick={onClick}
       className="flex-1 text-left p-4 rounded-lg border-2 cursor-pointer font-[inherit] transition-all"
       style={{
-        background:   selected ? 'rgba(30,77,140,0.05)' : 'var(--surface-2)',
+        background:   selected ? 'rgba(26,111,196,0.05)' : 'var(--surface-2)',
         borderColor:  selected ? 'var(--action-primary)' : 'var(--border-default)',
       }}
     >

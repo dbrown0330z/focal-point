@@ -285,7 +285,7 @@ export default function ApplyClient({ clubName, termsUrl, clubSlug, approvalMode
       <header style={{ borderBottom: '1px solid rgba(255,255,255,0.08)', background: '#1A1A1A' }}>
         <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
           <Link href="/" style={{ fontSize: '14px', fontWeight: 600, color: '#E8E8E8', textDecoration: 'none' }}>{clubName}</Link>
-          <Link href={clubSlug ? `/${clubSlug}/login` : '/login'} style={{ fontSize: '14px', color: '#737373', textDecoration: 'none' }}>Sign in</Link>
+          <Link href={clubSlug ? `/${clubSlug}/login` : '/login'} style={{ fontSize: '14px', color: '#737373', textDecoration: 'none' }}>Log in</Link>
         </div>
       </header>
 

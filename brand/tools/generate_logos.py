@@ -22,12 +22,12 @@ FONT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(REPO, 'brand', 'tools'
 OUT = os.path.join(REPO, 'brand', 'logos')
 os.makedirs(OUT, exist_ok=True)
 
-# ── brand master colours (from the existing logo files) ──
-INK = '#0E0E10'
-PAPER = '#F7F6F2'
-AMBER = '#D9933A'
-DOT_MULTI = '#E58A57'
-BLADES = ['#E5B25C', '#E58A57', '#E26B68', '#C998C9', '#7FA9CF', '#84C5B2']
+# ── brand master colours (BRAND.md §4: one blade palette everywhere) ──
+INK = '#161412'
+PAPER = '#F6F1E5'
+AMBER = '#E8B14A'
+DOT_MULTI = '#E26A3E'
+BLADES = ['#E8B14A', '#E26A3E', '#C9436F', '#7A4DAA', '#3F7FB8', '#3FA889']
 
 # ── wordmark outlines: Space Grotesk 600, 92px, tracking -3.5, baseline 132, x 232 ──
 inst = instancer.instantiateVariableFont(TTFont(FONT), {'wght': 600})
@@ -145,7 +145,8 @@ const WORD_DOT = '{d_dot}'
 const WORD_POINT = '{d_point}'
 
 export type BrandStyle = 'multicolor' | 'outline' | 'mono'
-export type BrandSurface = 'light' | 'dark'
+// 'auto' draws the ink in currentColor, so the logo follows the page's text colour (light/dark mode).
+export type BrandSurface = 'light' | 'dark' | 'auto'
 
 function Mark({{ style, ink }}: {{ style: BrandStyle; ink: string }}) {{
   const hexFill = style === 'multicolor' ? PAPER : style === 'outline' ? AMBER : 'none'
@@ -173,15 +174,16 @@ export function BrandLockup({{
   surface?: BrandSurface
   title?: string
 }}) {{
-  const ink = surface === 'dark' ? PAPER : INK
+  const ink = surface === 'dark' ? PAPER : surface === 'auto' ? 'currentColor' : INK
   const dot = style === 'multicolor' ? DOT_MULTI : style === 'outline' ? AMBER : ink
   return (
     <svg
       viewBox="0 0 {VB_W} 200"
       height={{height}}
       width={{(height * {VB_W}) / 200}}
-      role="img"
-      aria-label={{title}}
+      role={{title ? 'img' : undefined}}
+      aria-label={{title || undefined}}
+      aria-hidden={{title ? undefined : true}}
       style={{{{ display: 'block' }}}}
     >
       <Mark style={{style}} ink={{ink}} />
@@ -192,7 +194,7 @@ export function BrandLockup({{
   )
 }}
 
-/** Aperture mark on its own. */
+/** Aperture mark on its own. Pass title="" when it's decorative. */
 export function BrandMark({{
   size = 40,
   style = 'multicolor',
@@ -204,9 +206,9 @@ export function BrandMark({{
   surface?: BrandSurface
   title?: string
 }}) {{
-  const ink = surface === 'dark' ? PAPER : INK
+  const ink = surface === 'dark' ? PAPER : surface === 'auto' ? 'currentColor' : INK
   return (
-    <svg viewBox="0 0 200 200" width={{size}} height={{size}} role="img" aria-label={{title}} style={{{{ display: 'block' }}}}>
+    <svg viewBox="0 0 200 200" width={{size}} height={{size}} role={{title ? 'img' : undefined}} aria-label={{title || undefined}} aria-hidden={{title ? undefined : true}} style={{{{ display: 'block' }}}}>
       <Mark style={{style}} ink={{ink}} />
     </svg>
   )

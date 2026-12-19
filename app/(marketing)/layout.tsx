@@ -1,15 +1,9 @@
 import type { ReactNode } from 'react'
-import { Bitter, DM_Sans, DM_Mono, Space_Grotesk } from 'next/font/google'
+import { DM_Sans, DM_Mono } from 'next/font/google'
 import { Nav } from '@/components/marketing/Nav'
 import { Footer } from '@/components/marketing/Footer'
 import './marketing.css'
 
-const bitter = Bitter({
-  subsets:  ['latin'],
-  style:    ['normal', 'italic'],
-  variable: '--font-bitter',
-  display:  'swap',
-})
 const dmSans = DM_Sans({
   subsets:  ['latin'],
   variable: '--font-dm-sans',
@@ -21,16 +15,11 @@ const dmMono = DM_Mono({
   variable: '--font-dm-mono',
   display:  'swap',
 })
-const spaceGrotesk = Space_Grotesk({
-  subsets:  ['latin'],
-  variable: '--font-space-grotesk',
-  display:  'swap',
-})
 
 export default function MarketingLayout({ children }: { children: ReactNode }) {
   return (
     <div
-      className={`marketing-root ${bitter.variable} ${dmSans.variable} ${dmMono.variable} ${spaceGrotesk.variable}`}
+      className={`marketing-root ${dmSans.variable} ${dmMono.variable}`}
     >
       <Nav />
       <main>{children}</main>

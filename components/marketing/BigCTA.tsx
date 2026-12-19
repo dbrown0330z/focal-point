@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { IrisApertureLogo } from './IrisApertureLogo'
+import { BrandMark } from '@/components/brand/BrandLockup'
 import { IconArrow } from './Icons'
 
 export function BigCTA() {
@@ -14,7 +14,7 @@ export function BigCTA() {
           position: 'relative', overflow: 'hidden',
         }}>
           <div style={{ position: 'absolute', right: -60, bottom: -60, opacity: 0.9 }}>
-            <IrisApertureLogo size={320} ink="#F6F1E5" />
+            <BrandMark size={320} style="multicolor" surface="dark" title="" />
           </div>
           <div style={{ position: 'relative', maxWidth: '32ch' }}>
             <div className="mkt-kicker" style={{ color: 'rgba(232,226,211,0.67)', marginBottom: 18 }}>

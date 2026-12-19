@@ -536,7 +536,7 @@ export default function DuesPaymentClient({
                         {discountCategories.map(({ label, amount }, i) => (
                           <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, px: 1.25, py: 0.75, bgcolor: 'rgba(0,0,0,0.03)', borderRadius: 1.25 }}>
                             <Typography sx={{ fontSize: 13, fontWeight: 500, flex: 1, color: '#131F2E' }}>{label}</Typography>
-                            <Typography sx={{ fontSize: 13, fontWeight: 500, color: '#1E4D8C' }}>
+                            <Typography sx={{ fontSize: 13, fontWeight: 500, color: '#1A6FC4' }}>
                               {amount != null ? `-$${amount}` : 'no discount'}
                             </Typography>
                             <IconButton size="small" onClick={() => removeCategory(i)} sx={{ color: 'text.disabled', '&:hover': { color: 'error.main' } }}>
@@ -574,7 +574,7 @@ export default function DuesPaymentClient({
                       </Box>
                     ) : (
                       <Button variant="text" size="small" onClick={() => setShowAddForm(true)}
-                        sx={{ fontSize: 12, color: '#1E4D8C', textTransform: 'none', px: 0.5 }}>
+                        sx={{ fontSize: 12, color: '#1A6FC4', textTransform: 'none', px: 0.5 }}>
                         + Add another
                       </Button>
                     )}
@@ -667,7 +667,7 @@ export default function DuesPaymentClient({
                           px: 1.5, pt: 1.25, pb: enabled ? 0.75 : 1.25,
                           border: '1.5px solid',
                           borderColor: enabled ? 'primary.main' : 'divider',
-                          bgcolor: enabled ? 'rgba(30,77,140,0.04)' : 'transparent',
+                          bgcolor: enabled ? 'rgba(26,111,196,0.04)' : 'transparent',
                           borderRadius: 1.5, cursor: 'pointer',
                         }}
                         onClick={() => toggleMethod(method.value, !enabled)}

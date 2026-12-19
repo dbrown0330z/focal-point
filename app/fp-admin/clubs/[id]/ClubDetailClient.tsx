@@ -149,7 +149,7 @@ function ActionButton({
   onClick: () => void
 }) {
   const styles = {
-    primary:   'bg-[#1E4D8C] text-white hover:bg-[#163A6B]',
+    primary:   'bg-[#1A6FC4] text-white hover:bg-[#155AA3]',
     secondary: 'bg-white text-gray-700 border border-gray-300 hover:bg-gray-50',
     danger:    'bg-white text-red-600 border border-red-300 hover:bg-red-50',
   }

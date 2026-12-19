@@ -79,7 +79,7 @@ function Toggle({ on, onChange, id }: { on: boolean; onChange: (v: boolean) => v
       onClick={() => onChange(!on)}
       style={{
         width: 44, height: 24, borderRadius: 12,
-        background: on ? '#1E4D8C' : '#7E8EA3',
+        background: on ? '#1A6FC4' : '#7E8EA3',
         border: 'none', padding: 0, cursor: 'pointer',
         position: 'relative', transition: 'background 0.2s', flexShrink: 0,
       }}
@@ -223,7 +223,7 @@ function AdminShareModal({
           aria-live="polite"
           style={{
             fontSize: 14,
-            color:      isDraft ? '#1E4D8C' : '#5A6C82',
+            color:      isDraft ? '#1A6FC4' : '#5A6C82',
             fontWeight: isDraft ? 600 : 400,
             margin: '12px 0 20px', lineHeight: 1.4,
             transition: 'opacity 0.15s ease, color 0.2s ease',
@@ -311,7 +311,7 @@ function AdminShareModal({
           style={{
             width: '100%', padding: '13px 0', borderRadius: 10,
             fontSize: 15, fontWeight: 700,
-            background: saving ? '#B0BACA' : '#1E4D8C',
+            background: saving ? '#B0BACA' : '#1A6FC4',
             color: '#fff', border: 'none', cursor: saving ? 'not-allowed' : 'pointer',
             marginTop: 20,
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -382,7 +382,7 @@ function NewGalleryModal({
       >
         <p style={{
           fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
-          textTransform: 'uppercase', color: '#1E4D8C',
+          textTransform: 'uppercase', color: '#1A6FC4',
           margin: '0 0 16px',
         }}>
           New Gallery
@@ -420,7 +420,7 @@ function NewGalleryModal({
             style={{
               flex: 1, padding: '12px 0', borderRadius: 10,
               fontSize: 15, fontWeight: 700,
-              background: !name.trim() || saving ? '#B0BACA' : '#1E4D8C',
+              background: !name.trim() || saving ? '#B0BACA' : '#1A6FC4',
               color: '#fff', border: 'none',
               cursor: !name.trim() || saving ? 'not-allowed' : 'pointer',
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
@@ -781,7 +781,7 @@ export default function ClubGalleriesTab({
               minHeight:      260,
               transition:     'border-color 0.15s, background 0.15s',
             }}
-            onMouseEnter={e => { e.currentTarget.style.borderColor = '#1E4D8C'; e.currentTarget.style.background = 'rgba(30,77,140,0.04)' }}
+            onMouseEnter={e => { e.currentTarget.style.borderColor = '#1A6FC4'; e.currentTarget.style.background = 'rgba(26,111,196,0.04)' }}
             onMouseLeave={e => { e.currentTarget.style.borderColor = '#B0BACA'; e.currentTarget.style.background = 'transparent' }}
           >
             <div style={{

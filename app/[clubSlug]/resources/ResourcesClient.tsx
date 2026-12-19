@@ -889,7 +889,7 @@ export default function ResourcesClient({
                 <a href={`/${clubSlug}/login`}
                   className="rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors hover:opacity-90"
                   style={{ background: 'var(--action-primary)' }}>
-                  Sign in
+                  Log in
                 </a>
                 <a href={`/${clubSlug}/apply`}
                   className="rounded-lg px-4 py-2 text-sm font-medium transition-colors"

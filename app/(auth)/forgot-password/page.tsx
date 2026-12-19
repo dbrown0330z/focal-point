@@ -66,7 +66,7 @@ export default function ForgotPasswordPage() {
           </p>
           <p className="text-center" style={{ fontSize: '14px', color: '#9E9E9E', fontFamily: 'var(--font-nunito, Nunito, system-ui, sans-serif)' }}>
             <Link href="/login" className="font-medium hover:underline" style={{ color: 'var(--action-primary)' }}>
-              Back to sign in
+              Back to log in
             </Link>
           </p>
         </>
@@ -108,7 +108,7 @@ export default function ForgotPasswordPage() {
 
           <p className="mt-6 text-center" style={{ fontSize: '14px', color: '#9E9E9E', fontFamily: 'var(--font-nunito, Nunito, system-ui, sans-serif)' }}>
             <Link href="/login" className="hover:underline" style={{ color: 'var(--action-primary)' }}>
-              Back to sign in
+              Back to log in
             </Link>
           </p>
         </>

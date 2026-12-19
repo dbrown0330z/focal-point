@@ -88,7 +88,7 @@ export default async function HomePage({
               <span className="mkt-kicker-dot" style={{ background: '#3F7FB8' }} />
               This week on Focal Point
             </div>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--muted)' }}>
+            <span style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)' }}>
               Salon · Nature · Open · Mono
             </span>
           </div>
@@ -192,7 +192,7 @@ export default async function HomePage({
                   <div style={{ width: 48, height: 48, borderRadius: 999, background: 'linear-gradient(135deg, #C9436F, #E8B14A)', flexShrink: 0 }} />
                   <div>
                     <div style={{ fontWeight: 600 }}>Marguerite Loh</div>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--muted)', letterSpacing: '0.08em' }}>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)', letterSpacing: '0.08em' }}>
                       President · Northshore Photography Society
                     </div>
                   </div>
@@ -209,7 +209,7 @@ export default async function HomePage({
                 ] as const).map((s, i) => (
                   <div key={i}>
                     <div style={{ fontFamily: 'var(--serif)', fontSize: 56, lineHeight: 1, color: s.c }}>{s.n}</div>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.12em', color: '#E8E2D3', marginTop: 8, textTransform: 'uppercase' }}>{s.l}</div>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 14, letterSpacing: '0.06em', color: '#E8E2D3', marginTop: 8, textTransform: 'uppercase' }}>{s.l}</div>
                   </div>
                 ))}
               </div>
@@ -228,7 +228,7 @@ export default async function HomePage({
                     &ldquo;{t.q}&rdquo;
                   </p>
                   <div style={{ fontWeight: 600, fontSize: 14 }}>{t.n}</div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--muted)', letterSpacing: '0.08em' }}>{t.r}</div>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)', letterSpacing: '0.08em' }}>{t.r}</div>
                 </div>
               </Reveal>
             ))}
@@ -280,19 +280,19 @@ export default async function HomePage({
                     <div style={{
                       position: 'absolute', top: -11, left: '50%', transform: 'translateX(-50%)',
                       background: 'var(--amber)', color: 'var(--ink)',
-                      fontSize: 10, fontWeight: 700, letterSpacing: '0.08em',
+                      fontSize: 14, fontWeight: 700, letterSpacing: '0.08em',
                       textTransform: 'uppercase', padding: '3px 10px', borderRadius: 99,
                       fontFamily: 'var(--mono)', whiteSpace: 'nowrap',
                     }}>Most popular</div>
                   )}
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', opacity: 0.6, marginBottom: 6 }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 14, letterSpacing: '0.06em', textTransform: 'uppercase', opacity: 0.6, marginBottom: 6 }}>
                     {tier.name}
                   </div>
                   <div style={{ fontFamily: 'var(--serif)', fontSize: 36, lineHeight: 1, fontWeight: 700, marginBottom: 4 }}>
                     ${tier.price}
                   </div>
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, opacity: 0.6, marginBottom: 12 }}>per year</div>
-                  <div style={{ fontSize: 13, fontWeight: 600, opacity: tier.featured ? 1 : 0.85 }}>{tier.members}</div>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 14, opacity: 0.6, marginBottom: 12 }}>per year</div>
+                  <div style={{ fontSize: 14, fontWeight: 600, opacity: tier.featured ? 1 : 0.85 }}>{tier.members}</div>
                 </div>
               </Reveal>
             ))}
@@ -325,7 +325,7 @@ export default async function HomePage({
             <Link href="/pricing" className="mkt-btn mkt-btn-amber">
               See full pricing <IconArrow />
             </Link>
-            <p style={{ fontFamily: 'var(--mono)', fontSize: 12, color: 'var(--muted)', margin: 0, letterSpacing: '0.04em' }}>
+            <p style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)', margin: 0, letterSpacing: '0.04em' }}>
               60-day free trial · No credit card required · PSA members save 15%
             </p>
           </div>

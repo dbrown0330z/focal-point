@@ -339,7 +339,7 @@ export default function ImportMembersModal({ clubSlug, onClose }: Props) {
         {/* ── Step 3: Confirm ── */}
         {step === 'confirm' && (
           <Box>
-            <Box sx={{ p: '16px 18px', bgcolor: 'rgba(30,77,140,0.05)', border: '1px solid rgba(30,77,140,0.15)', borderRadius: 2, mb: 2.5 }}>
+            <Box sx={{ p: '16px 18px', bgcolor: 'rgba(26,111,196,0.05)', border: '1px solid rgba(26,111,196,0.15)', borderRadius: 2, mb: 2.5 }}>
               <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'primary.main', mb: 0.5 }}>
                 An invite email will be sent to {total} {total === 1 ? 'person' : 'people'}
               </Typography>

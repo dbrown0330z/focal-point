@@ -235,8 +235,8 @@ function IconTrash() {
 function InsertionLine() {
   return (
     <div style={{ position: 'relative', height: 2, margin: '2px 0', flexShrink: 0 }}>
-      <div style={{ position: 'absolute', inset: 0, background: '#1E4D8C', borderRadius: 1 }} />
-      <div style={{ position: 'absolute', left: -1, top: '50%', transform: 'translateY(-50%)', width: 8, height: 8, borderRadius: '50%', background: '#1E4D8C' }} />
+      <div style={{ position: 'absolute', inset: 0, background: '#1A6FC4', borderRadius: 1 }} />
+      <div style={{ position: 'absolute', left: -1, top: '50%', transform: 'translateY(-50%)', width: 8, height: 8, borderRadius: '50%', background: '#1A6FC4' }} />
     </div>
   )
 }
@@ -333,8 +333,8 @@ function WelcomeModalBody({ block, onChange, clubName }: { block: ContentBlock; 
   const set = (k: keyof WelcomeContent, v: string) => onChange({ welcomeContent: { ...c, [k]: v } })
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-      <Box sx={{ p: 1.5, background: 'rgba(30,77,140,0.05)', borderRadius: '4px', border: '1px solid rgba(30,77,140,0.12)' }}>
-        <Typography sx={{ fontSize: 12, color: '#1E4D8C', fontWeight: 500 }}>
+      <Box sx={{ p: 1.5, background: 'rgba(26,111,196,0.05)', borderRadius: '4px', border: '1px solid rgba(26,111,196,0.12)' }}>
+        <Typography sx={{ fontSize: 12, color: '#1A6FC4', fontWeight: 500 }}>
           Logged-in members see a compact "Welcome back" greeting automatically — no separate config needed.
         </Typography>
       </Box>
@@ -477,8 +477,8 @@ function ClubGalleriesModalBody({ block, onChange, galleries }: { block: Content
                 sx={{
                   display: 'flex', alignItems: 'center', gap: 1.5,
                   px: 1.5, py: 1, borderRadius: '6px',
-                  border: `1px solid ${checked ? '#1E4D8C' : '#B0BACA'}`,
-                  background: checked ? 'rgba(30,77,140,0.05)' : '#FFFFFF',
+                  border: `1px solid ${checked ? '#1A6FC4' : '#B0BACA'}`,
+                  background: checked ? 'rgba(26,111,196,0.05)' : '#FFFFFF',
                   cursor: disabled ? 'not-allowed' : 'pointer',
                   opacity: disabled ? 0.45 : 1,
                   transition: 'all 0.1s',
@@ -486,8 +486,8 @@ function ClubGalleriesModalBody({ block, onChange, galleries }: { block: Content
               >
                 <Box sx={{
                   width: 16, height: 16, borderRadius: '3px', flexShrink: 0,
-                  border: `2px solid ${checked ? '#1E4D8C' : '#B0BACA'}`,
-                  background: checked ? '#1E4D8C' : 'transparent',
+                  border: `2px solid ${checked ? '#1A6FC4' : '#B0BACA'}`,
+                  background: checked ? '#1A6FC4' : 'transparent',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
                   {checked && <span style={{ color: '#fff', fontSize: 10, fontWeight: 700, lineHeight: 1 }}>✓</span>}
@@ -542,9 +542,9 @@ function SpotlightModalBody({ block, onChange, members }: {
           {(['automatic', 'manual'] as SpotlightSettings['mode'][]).map(m => (
             <button key={m} onClick={() => onChange({ spotlightSettings: { ...s, mode: m } })} style={{
               flex: 1, padding: '7px 0', cursor: 'pointer', borderRadius: 4,
-              border: `1px solid ${s.mode === m ? '#1E4D8C' : '#B0BACA'}`,
-              background: s.mode === m ? 'rgba(30,77,140,0.07)' : '#FFFFFF',
-              color: s.mode === m ? '#1E4D8C' : '#5A6C82',
+              border: `1px solid ${s.mode === m ? '#1A6FC4' : '#B0BACA'}`,
+              background: s.mode === m ? 'rgba(26,111,196,0.07)' : '#FFFFFF',
+              color: s.mode === m ? '#1A6FC4' : '#5A6C82',
               fontSize: 13, fontWeight: 500, textTransform: 'capitalize', transition: 'all 0.1s',
             }}>{m}</button>
           ))}
@@ -594,9 +594,9 @@ function DualPanelModalBody({ block, onChange }: { block: ContentBlock; onChange
         {([3, 4, 5, 6] as const).map(n => (
           <button key={n} onClick={() => onChange({ dualPanelSettings: { eventCount: n } })} style={{
             width: 32, height: 30, cursor: 'pointer', borderRadius: 4,
-            border: `1px solid ${s.eventCount === n ? '#1E4D8C' : '#B0BACA'}`,
-            background: s.eventCount === n ? 'rgba(30,77,140,0.07)' : '#FFFFFF',
-            color: s.eventCount === n ? '#1E4D8C' : '#5A6C82',
+            border: `1px solid ${s.eventCount === n ? '#1A6FC4' : '#B0BACA'}`,
+            background: s.eventCount === n ? 'rgba(26,111,196,0.07)' : '#FFFFFF',
+            color: s.eventCount === n ? '#1A6FC4' : '#5A6C82',
             fontSize: 13, fontWeight: 600, transition: 'all 0.1s',
           }}>{n}</button>
         ))}
@@ -868,9 +868,9 @@ function AffiliationsModalBody({ block, onChange }: { block: ContentBlock; onCha
           {[1,2,3,4,5,6].map(n => (
             <button key={n} onClick={() => onChange({ affiliationsSettings: { ...s, maxColumns: n } })} style={{
               width: 32, height: 30, cursor: 'pointer', borderRadius: 4,
-              border: `1px solid ${s.maxColumns === n ? '#1E4D8C' : '#B0BACA'}`,
-              background: s.maxColumns === n ? 'rgba(30,77,140,0.07)' : '#FFFFFF',
-              color: s.maxColumns === n ? '#1E4D8C' : '#5A6C82',
+              border: `1px solid ${s.maxColumns === n ? '#1A6FC4' : '#B0BACA'}`,
+              background: s.maxColumns === n ? 'rgba(26,111,196,0.07)' : '#FFFFFF',
+              color: s.maxColumns === n ? '#1A6FC4' : '#5A6C82',
               fontSize: 13, fontWeight: 600, transition: 'all 0.1s',
             }}>{n}</button>
           ))}
@@ -985,9 +985,9 @@ function CompetitionsModalBody({ block, onChange }: { block: ContentBlock; onCha
             {([2, 3, 4] as (2 | 3 | 4)[]).map(n => (
               <button key={n} onClick={() => set('topImageCount', n)} style={{
                 width: 36, height: 30, cursor: 'pointer', borderRadius: 4,
-                border: `1px solid ${s.topImageCount === n ? '#1E4D8C' : '#B0BACA'}`,
-                background: s.topImageCount === n ? 'rgba(30,77,140,0.07)' : '#FFFFFF',
-                color: s.topImageCount === n ? '#1E4D8C' : '#5A6C82',
+                border: `1px solid ${s.topImageCount === n ? '#1A6FC4' : '#B0BACA'}`,
+                background: s.topImageCount === n ? 'rgba(26,111,196,0.07)' : '#FFFFFF',
+                color: s.topImageCount === n ? '#1A6FC4' : '#5A6C82',
                 fontSize: 13, fontWeight: 600, transition: 'all 0.1s',
               }}>{n}</button>
             ))}
@@ -1010,9 +1010,9 @@ function CompetitionsModalBody({ block, onChange }: { block: ContentBlock; onCha
           {([1, 2, 3] as (1 | 2 | 3)[]).map(n => (
             <button key={n} onClick={() => set('maxOpenShown', n)} style={{
               width: 36, height: 30, cursor: 'pointer', borderRadius: 4,
-              border: `1px solid ${s.maxOpenShown === n ? '#1E4D8C' : '#B0BACA'}`,
-              background: s.maxOpenShown === n ? 'rgba(30,77,140,0.07)' : '#FFFFFF',
-              color: s.maxOpenShown === n ? '#1E4D8C' : '#5A6C82',
+              border: `1px solid ${s.maxOpenShown === n ? '#1A6FC4' : '#B0BACA'}`,
+              background: s.maxOpenShown === n ? 'rgba(26,111,196,0.07)' : '#FFFFFF',
+              color: s.maxOpenShown === n ? '#1A6FC4' : '#5A6C82',
               fontSize: 13, fontWeight: 600, transition: 'all 0.1s',
             }}>{n}</button>
           ))}
@@ -1167,7 +1167,7 @@ function BlockCard({
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, flexWrap: 'wrap' }}>
             {block.type === 'custom-content' && (
-              <Typography component="span" sx={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: '#1E4D8C', background: 'rgba(26,111,196,0.10)', borderRadius: '3px', px: '5px', py: '1px', flexShrink: 0, lineHeight: '16px' }}>
+              <Typography component="span" sx={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: '#1A6FC4', background: 'rgba(26,111,196,0.10)', borderRadius: '3px', px: '5px', py: '1px', flexShrink: 0, lineHeight: '16px' }}>
                 Custom
               </Typography>
             )}
@@ -1209,7 +1209,7 @@ function BlockCard({
           {!block.fixed && (
             <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1px', ml: 0.5 }}>
               <Switch checked={block.enabled} onChange={onToggle} size="small" />
-              <Typography sx={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.04em', color: block.enabled ? '#1E4D8C' : '#7E8EA3', lineHeight: 1 }}>
+              <Typography sx={{ fontSize: 9, fontWeight: 700, letterSpacing: '0.04em', color: block.enabled ? '#1A6FC4' : '#7E8EA3', lineHeight: 1 }}>
                 {block.enabled ? 'ON' : 'OFF'}
               </Typography>
             </Box>
@@ -1315,14 +1315,14 @@ const MEMBER_DARK: PreviewTheme = {
   surface0: '#141414', surface1: '#1E1E1E', surface2: '#292929',
   textPrimary: '#E8E8E8', textSecondary: '#9E9E9E', textTertiary: '#737373',
   actionPrimary: '#4A90D4', borderSubtle: 'rgba(255,255,255,0.07)', borderDefault: 'rgba(255,255,255,0.12)',
-  fontSerif: 'var(--font-lora, Lora, Georgia, serif)', fontSans: 'var(--font-inter, Inter, system-ui, sans-serif)', radius: '8px',
+  fontSerif: 'var(--font-lora, Lora, Georgia, serif)', fontSans: 'var(--font-nunito, Nunito, system-ui, sans-serif)', radius: '8px',
 }
 
 const MEMBER_LIGHT: PreviewTheme = {
   surface0: '#F5F5F5', surface1: '#ECECEC', surface2: '#FFFFFF',
   textPrimary: '#1A1A1A', textSecondary: '#696969', textTertiary: '#737373',
   actionPrimary: '#1A6FC4', borderSubtle: 'rgba(0,0,0,0.08)', borderDefault: 'rgba(0,0,0,0.14)',
-  fontSerif: 'var(--font-lora, Lora, Georgia, serif)', fontSans: 'var(--font-inter, Inter, system-ui, sans-serif)', radius: '8px',
+  fontSerif: 'var(--font-lora, Lora, Georgia, serif)', fontSans: 'var(--font-nunito, Nunito, system-ui, sans-serif)', radius: '8px',
 }
 
 const PHOTO_GRADIENTS = [
@@ -1992,13 +1992,13 @@ function IssueStrip({ issues, compact }: { issues: ValidationIssue[]; compact: b
         </Box>
       )}
       {!compact && infos.length > 0 && (
-        <Box sx={{ px: 2, py: 1.25, borderRadius: '6px', background: 'rgba(30,77,140,0.05)', border: '1px solid rgba(30,77,140,0.15)' }}>
-          <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#1E4D8C', mb: 0.75, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        <Box sx={{ px: 2, py: 1.25, borderRadius: '6px', background: 'rgba(26,111,196,0.05)', border: '1px solid rgba(26,111,196,0.15)' }}>
+          <Typography sx={{ fontSize: 11, fontWeight: 700, color: '#1A6FC4', mb: 0.75, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             ℹ Image gallery sources
           </Typography>
           {infos.map(i => (
             <Box key={i.blockId} sx={{ mb: 0.5 }}>
-              <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#1E4D8C' }}>{i.label} — {i.message}</Typography>
+              <Typography sx={{ fontSize: 12, fontWeight: 600, color: '#1A6FC4' }}>{i.label} — {i.message}</Typography>
               <Typography sx={{ fontSize: 11, color: '#5A6C82' }}>{i.fix}</Typography>
             </Box>
           ))}
@@ -2025,7 +2025,7 @@ function LivePreview({ blocks, fullscreen = false, galleries }: { blocks: Conten
   const segBtn = (active: boolean, noLeft = false): React.CSSProperties => {
     const bc = active ? '#556070' : '#B0BACA'
     return {
-      fontFamily: 'var(--font-inter, system-ui)', fontSize: 12, fontWeight: 500,
+      fontFamily: 'var(--font-nunito, system-ui)', fontSize: 12, fontWeight: 500,
       padding: '4px 12px', cursor: 'pointer',
       borderTop: `1px solid ${bc}`, borderRight: `1px solid ${bc}`,
       borderBottom: `1px solid ${bc}`, borderLeft: noLeft ? 'none' : `1px solid ${bc}`,
@@ -2061,10 +2061,10 @@ function LivePreview({ blocks, fullscreen = false, galleries }: { blocks: Conten
         )}
         <Box sx={{ flex: 1 }} />
         <Box sx={{ display: 'flex', gap: 0.5 }}>
-          <Tooltip title="Desktop"><IconButton size="small" onClick={() => setDevice('desktop')} sx={{ color: device === 'desktop' ? '#1E4D8C' : 'text.secondary' }}>
+          <Tooltip title="Desktop"><IconButton size="small" onClick={() => setDevice('desktop')} sx={{ color: device === 'desktop' ? '#1A6FC4' : 'text.secondary' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M21 2H3a2 2 0 00-2 2v12a2 2 0 002 2h7v2H8v2h8v-2h-2v-2h7a2 2 0 002-2V4a2 2 0 00-2-2zm0 14H3V4h18v12z"/></svg>
           </IconButton></Tooltip>
-          <Tooltip title="Mobile"><IconButton size="small" onClick={() => setDevice('mobile')} sx={{ color: device === 'mobile' ? '#1E4D8C' : 'text.secondary' }}>
+          <Tooltip title="Mobile"><IconButton size="small" onClick={() => setDevice('mobile')} sx={{ color: device === 'mobile' ? '#1A6FC4' : 'text.secondary' }}>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg>
           </IconButton></Tooltip>
         </Box>
@@ -2084,7 +2084,7 @@ function LivePreview({ blocks, fullscreen = false, galleries }: { blocks: Conten
             <Box sx={{ display: 'flex', gap: '5px' }}>
               {['#FF5F57','#FFBD2E','#28CA41'].map(c => <span key={c} style={{ width: 10, height: 10, borderRadius: '50%', background: c, display: 'block' }} />)}
             </Box>
-            <Box sx={{ flex: 1, borderRadius: '5px', px: 1.5, py: '3px', fontSize: 11, textAlign: 'center', fontFamily: 'var(--font-inter, system-ui)', background: effectiveMode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', color: effectiveMode === 'dark' ? 'rgba(255,255,255,0.40)' : 'rgba(0,0,0,0.40)' }}>
+            <Box sx={{ flex: 1, borderRadius: '5px', px: 1.5, py: '3px', fontSize: 11, textAlign: 'center', fontFamily: 'var(--font-nunito, system-ui)', background: effectiveMode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)', color: effectiveMode === 'dark' ? 'rgba(255,255,255,0.40)' : 'rgba(0,0,0,0.40)' }}>
               focalpoint.club
             </Box>
           </Box>
@@ -2212,9 +2212,9 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
           sx={{
             textTransform: 'none', fontSize: 13, display: 'flex', alignItems: 'center', gap: 0.75,
             ...(hasChanges ? {
-              background: '#1E4D8C',
+              background: '#1A6FC4',
               boxShadow: '0 0 0 3px rgba(26,111,196,0.25)',
-              '&:hover': { background: '#163A6B', boxShadow: '0 0 0 3px rgba(26,111,196,0.35)' },
+              '&:hover': { background: '#155AA3', boxShadow: '0 0 0 3px rgba(26,111,196,0.35)' },
             } : {}),
           }}>
           {hasChanges && <span style={{ display: 'inline-block', width: 7, height: 7, borderRadius: '50%', background: '#FFCC00', flexShrink: 0 }} />}
@@ -2404,8 +2404,8 @@ export default function HomepageEditor({ initialBlocks, galleries = [], members 
                 )}
 
                 {hasGalleryBlocks && (
-                  <Box sx={{ p: 2, borderRadius: '6px', background: 'rgba(30,77,140,0.05)', border: '1px solid rgba(30,77,140,0.15)' }}>
-                    <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#1E4D8C', mb: 0.5 }}>
+                  <Box sx={{ p: 2, borderRadius: '6px', background: 'rgba(26,111,196,0.05)', border: '1px solid rgba(26,111,196,0.15)' }}>
+                    <Typography sx={{ fontSize: 13, fontWeight: 600, color: '#1A6FC4', mb: 0.5 }}>
                       ℹ Gallery blocks
                     </Typography>
                     <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.55 }}>

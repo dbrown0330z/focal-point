@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { BrandLockup } from '@/components/brand/BrandLockup'
 
 export default function HelpOuterLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -7,22 +7,7 @@ export default function HelpOuterLayout({ children }: { children: React.ReactNod
         className="border-b px-6 py-4"
         style={{ borderColor: 'var(--border-subtle)', background: 'var(--surface-2)' }}
       >
-        <Image
-          src="/fp-logo-light.svg"
-          alt="Focal Point"
-          width={110}
-          height={30}
-          className="block dark:hidden"
-          priority
-        />
-        <Image
-          src="/fp-logo-dark.svg"
-          alt="Focal Point"
-          width={110}
-          height={30}
-          className="hidden dark:block"
-          priority
-        />
+        <BrandLockup height={30} style="multicolor" surface="auto" />
         <p className="mt-1 text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
           Help &amp; Support
         </p>

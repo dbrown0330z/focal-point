@@ -101,8 +101,8 @@
   --status-success:      #2E7D32;
   --status-success-bg:   #EDFAF0;
   --status-success-text: #174A1A;
-  --font-heading: var(--font-inter, 'Inter', system-ui, sans-serif);
-  --font-body:    var(--font-inter, 'Inter', system-ui, sans-serif);
+  --font-heading: var(--font-nunito, 'Nunito', system-ui, sans-serif);
+  --font-body:    var(--font-nunito, 'Nunito', system-ui, sans-serif);
   font-family: var(--font-body);
 
   --surface-0: #F7F8FA;
@@ -114,8 +114,8 @@
   --text-tertiary:  #7E8EA3;
   --text-hint:      #A8B4C0;
 
-  --action-primary:         #1E4D8C;
-  --action-primary-hover:   #163A6B;
+  --action-primary:         #1A6FC4;
+  --action-primary-hover:   #155AA3;
   --action-secondary:       #4A6880;
   --action-secondary-hover: #3A5468;
 
@@ -127,7 +127,7 @@
   --admin-nav-bg:          #26374C;
   --admin-nav-text:        #F7F8FA;
   --admin-nav-text-muted:  #7E8EA3;
-  --admin-nav-active-bg:   #1E4D8C;
+  --admin-nav-active-bg:   #1A6FC4;
 }
 
 /* ─── Tailwind Token Mapping ─────────────────────────────────────────────────── */
@@ -170,7 +170,7 @@
   --color-admin-nav:        var(--admin-nav-bg, #26374C);
   --color-admin-nav-text:   var(--admin-nav-text, #F7F8FA);
   --color-admin-nav-muted:  var(--admin-nav-text-muted, #7E8EA3);
-  --color-admin-nav-active: var(--admin-nav-active-bg, #1E4D8C);
+  --color-admin-nav-active: var(--admin-nav-active-bg, #1A6FC4);
 
   /* Fonts */
   --font-sans:    var(--font-body);

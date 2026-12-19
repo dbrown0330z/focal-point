@@ -6,7 +6,7 @@ Focal Point marketing and brand assets. Start with **[BRAND.md](./BRAND.md)**.
 |---|---|
 | Logo for a doc, slide or email (light background) | `logos/focal-point-lockup-multicolor-on-light.png` |
 | Logo on a dark background | `logos/focal-point-lockup-multicolor-on-dark.png` |
-| One-color logo (print, watermark) | `logos/focal-point-lockup-mono-black.svg` / `-mono-white.svg` |
+| Black & white logo (admin, print, watermark) | `logos/focal-point-lockup-mono-black.svg` / `-mono-white.svg` |
 | Square avatar (social, Slack, Zoom) | `logos/focal-point-mark-multicolor-on-light.png` |
 | Favicons / app icons | `favicons/` (already installed in `public/`) |
 | Logo inside the app | `components/brand/BrandLockup.tsx` |

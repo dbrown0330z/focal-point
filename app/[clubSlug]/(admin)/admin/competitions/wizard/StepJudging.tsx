@@ -325,7 +325,7 @@ export function StepJudging({ config, onChange, showPresetChangeWarning }: Props
               </SettingRow>
               <Box sx={{ mt: 0.75 }}>
                 {scoreRangeAtDefault ? (
-                  <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 1, py: 0.25, borderRadius: '4px', bgcolor: 'rgba(30,77,140,0.08)' }}>
+                  <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 1, py: 0.25, borderRadius: '4px', bgcolor: 'rgba(26,111,196,0.08)' }}>
                     <Typography sx={{ fontSize: 11, color: 'primary.main', fontWeight: 500 }}>Default</Typography>
                   </Box>
                 ) : (
@@ -411,7 +411,7 @@ export function StepJudging({ config, onChange, showPresetChangeWarning }: Props
               </SettingRow>
               <Box sx={{ mt: 0.75 }}>
                 {config.minimumScoreToPublish === CLUB_DEFAULTS.defaultMinimumScoreToPublish ? (
-                  <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 1, py: 0.25, borderRadius: '4px', bgcolor: 'rgba(30,77,140,0.08)' }}>
+                  <Box sx={{ display: 'inline-flex', alignItems: 'center', px: 1, py: 0.25, borderRadius: '4px', bgcolor: 'rgba(26,111,196,0.08)' }}>
                     <Typography sx={{ fontSize: 11, color: 'primary.main', fontWeight: 500 }}>Default</Typography>
                   </Box>
                 ) : (

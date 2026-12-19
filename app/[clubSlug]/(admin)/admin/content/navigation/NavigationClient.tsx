@@ -322,7 +322,7 @@ function BuiltinPageRow({
       <div style={{ opacity: dimmed ? 0.45 : 1, pointerEvents: dimmed ? 'none' : 'auto' }}>
         {page.viewPath && (
           <a href={`/${clubSlug}${page.viewPath}`} target="_blank" rel="noopener noreferrer"
-            style={{ fontSize: 13, color: '#1E4D8C', textDecoration: 'none',
+            style={{ fontSize: 13, color: '#1A6FC4', textDecoration: 'none',
               display: 'inline-flex', alignItems: 'center', gap: 3 }}>
             View <ExternalIcon />
           </a>
@@ -398,7 +398,7 @@ function CustomPageRow({
       {/* Col 5 — view link */}
       <div style={{ opacity: isHidden ? 0.4 : 1, pointerEvents: isHidden ? 'none' : 'auto' }}>
         <a href={`/${clubSlug}/our-club/${page.slug}`} target="_blank" rel="noopener noreferrer"
-          style={{ fontSize: 13, color: '#1E4D8C', textDecoration: 'none',
+          style={{ fontSize: 13, color: '#1A6FC4', textDecoration: 'none',
             display: 'inline-flex', alignItems: 'center', gap: 3 }}>
           View <ExternalIcon />
         </a>
@@ -427,7 +427,7 @@ function AddPageFooter({ tabName, onClick }: { tabName: string; onClick: () => v
       style={{
         display: 'flex', alignItems: 'center', gap: 6, padding: '10px 20px',
         background: 'none', border: 'none', borderTop: '1px solid #D8DDE7',
-        cursor: 'pointer', color: '#1E4D8C', fontSize: 13, fontWeight: 500,
+        cursor: 'pointer', color: '#1A6FC4', fontSize: 13, fontWeight: 500,
         width: '100%', textAlign: 'left',
       }}
     >
@@ -1221,9 +1221,9 @@ export default function NavigationClient({
               sx={{
                 flexShrink: 0, textTransform: 'none', fontSize: 13,
                 display: 'flex', alignItems: 'center', gap: 0.75,
-                background: '#1E4D8C',
+                background: '#1A6FC4',
                 boxShadow: '0 0 0 3px rgba(26,111,196,0.25)',
-                '&:hover': { background: '#163A6B', boxShadow: '0 0 0 3px rgba(26,111,196,0.35)' },
+                '&:hover': { background: '#155AA3', boxShadow: '0 0 0 3px rgba(26,111,196,0.35)' },
               }}>
               {isPublishing
                 ? <CircularProgress size={14} sx={{ color: '#fff' }} />

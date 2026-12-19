@@ -381,7 +381,7 @@ export default function OnboardingProfilePage() {
             Stay
           </Button>
           <Button variant="contained" color="error" onClick={() => logout()}>
-            Sign out
+            Log out
           </Button>
         </DialogActions>
       </Dialog>

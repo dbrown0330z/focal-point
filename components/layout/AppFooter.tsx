@@ -1,27 +1,22 @@
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
-import { IrisMark } from '@/components/marketing/IrisMark'
+import { BrandLockup } from '@/components/brand/BrandLockup'
 
-export type FooterVariant = 'auth' | 'app' | 'judge'
+export type FooterVariant = 'auth' | 'app' | 'judge' | 'admin'
 
 const MARKETING_URL = `https://${process.env.NEXT_PUBLIC_APP_DOMAIN ?? 'focalpointhq.com'}?ref=app`
 
-// Inline wordmark — avoids font-loading issues when SVG is served as <img>
-function FocalPointWordmark() {
+// Focal.Point logo: full colour on member, judge and auth pages; black & white on admin.
+// 'auto' follows the page text colour so it works in light and dark mode; auth pages are always dark.
+function FocalPointWordmark({ variant }: { variant: FooterVariant }) {
   return (
-    <span style={{
-      display: 'inline-flex',
-      alignItems: 'center',
-      gap: 8,
-      fontFamily: "var(--font-nunito, 'Nunito', system-ui, sans-serif)",
-      fontSize: 15,
-      fontWeight: 700,
-      letterSpacing: '-0.3px',
-      color: 'var(--text-primary)',
-      lineHeight: 1,
-    }}>
-      <IrisMark size={22} />
-      Focal<span style={{ color: '#E26A3E' }}>.</span>Point
+    <span style={{ display: 'inline-block', color: 'var(--text-primary)' }}>
+      <BrandLockup
+        height={26}
+        style={variant === 'admin' ? 'mono' : 'multicolor'}
+        surface={variant === 'auth' ? 'dark' : 'auto'}
+        title=""
+      />
     </span>
   )
 }
@@ -97,7 +92,7 @@ export async function AppFooter({ variant }: { variant: FooterVariant }) {
           <div className="app-footer-body">
 
             <a href={MARKETING_URL} target="_blank" rel="noopener noreferrer" aria-label="Focal Point home" className="app-footer-logo">
-              <FocalPointWordmark />
+              <FocalPointWordmark variant={variant} />
             </a>
 
             <p className="app-footer-copy">

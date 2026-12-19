@@ -1,4 +1,4 @@
-import Image from 'next/image'
+import { BrandLockup } from '@/components/brand/BrandLockup'
 import StartClient from './StartClient'
 
 export const metadata = { title: 'Start your free trial — Focal Point' }
@@ -33,7 +33,7 @@ export default function StartPage() {
       }}>
         {/* Link to /about avoids the auth redirect that sends logged-in members to their club */}
         <a href="/about" aria-label="Focal Point — back to site">
-          <Image src="/fp-logo-light.svg" alt="Focal Point" width={130} height={34} />
+          <BrandLockup height={36} style="multicolor" surface="light" />
         </a>
       </header>
 
