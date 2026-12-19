@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { BrandMark } from '@/components/brand/BrandLockup'
+import { ApertureRing } from './ApertureRing'
 import { IconArrow } from './Icons'
 
 export function BigCTA() {
@@ -13,8 +13,8 @@ export function BigCTA() {
           borderRadius: 20, padding: '72px 56px',
           position: 'relative', overflow: 'hidden',
         }}>
-          <div style={{ position: 'absolute', right: -60, bottom: -60, opacity: 0.9 }}>
-            <BrandMark size={320} style="multicolor" surface="dark" title="" />
+          <div aria-hidden="true" style={{ position: 'absolute', right: -70, bottom: -70, width: 360, opacity: 0.95 }}>
+            <ApertureRing name="cta" stages={false} animated={false} maxWidth={360} />
           </div>
           <div style={{ position: 'relative', maxWidth: '32ch' }}>
             <div className="mkt-kicker" style={{ color: 'rgba(232,226,211,0.67)', marginBottom: 18 }}>
@@ -29,7 +29,7 @@ export function BigCTA() {
               Free for 60 days, no card required. Bring your whole club. We&apos;ll help you migrate.
             </p>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <Link href="/start" className="mkt-btn mkt-btn-amber">
+              <Link href="/start" className="mkt-btn mkt-btn-blue">
                 Start free trial <IconArrow />
               </Link>
               <Link

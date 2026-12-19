@@ -56,14 +56,14 @@ export default async function HomePage({
               Software for camera clubs
             </div>
             <h1 className="mkt-display" style={{ marginBottom: 22 }}>
-              Bring your whole club <em style={{ color: '#C9436F' }}>into focus.</em>
+              Bring your whole club <em style={{ color: '#E26A3E' }}>into focus.</em>
             </h1>
             <p className="mkt-lead" style={{ marginBottom: 30 }}>
               Competitions, judging, members and results, all in one place.
               Built by people who actually love photography.
             </p>
             <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <Link href="/start" className="mkt-btn mkt-btn-amber">
+              <Link href="/start" className="mkt-btn mkt-btn-blue">
                 Start your club <IconArrow />
               </Link>
               <Link href="/features" className="mkt-btn mkt-btn-ghost">
@@ -76,7 +76,7 @@ export default async function HomePage({
               <span className="mkt-chip"><span className="mkt-chip-swatch" style={{ background: '#E26A3E' }} />PSA discount available</span>
             </div>
           </div>
-          <ApertureRing />
+          <ApertureRing name="hero" />
         </div>
       </section>
 
@@ -322,7 +322,7 @@ export default async function HomePage({
           </div>
 
           <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-            <Link href="/pricing" className="mkt-btn mkt-btn-amber">
+            <Link href="/pricing" className="mkt-btn mkt-btn-blue">
               See full pricing <IconArrow />
             </Link>
             <p style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)', margin: 0, letterSpacing: '0.04em' }}>

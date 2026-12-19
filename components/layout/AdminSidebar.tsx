@@ -4,7 +4,6 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { logout } from '@/app/(auth)/actions'
 import { useUnsavedChanges } from '@/components/admin/UnsavedChangesProvider'
 import { useAdminTheme } from './AdminThemeContext'
-import { BrandLockup } from '@/components/brand/BrandLockup'
 
 type NavItem = {
   path:     string
@@ -133,7 +132,7 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ]
 
-export default function AdminSidebar({ clubSlug }: { clubSlug: string }) {
+export default function AdminSidebar({ clubSlug, clubName }: { clubSlug: string; clubName: string }) {
   const base         = `/${clubSlug}`
   const pathname     = usePathname()
   const searchParams = useSearchParams()
@@ -155,9 +154,8 @@ export default function AdminSidebar({ clubSlug }: { clubSlug: string }) {
     <aside className="flex h-screen w-52 flex-col bg-admin-nav">
       {/* Brand */}
       <div className="px-4 pt-5 pb-3">
-        <BrandLockup height={24} style="mono" surface="dark" />
-        <span className="mt-2 block" aria-hidden="true" />
-        <span className="block text-[17px] font-bold leading-tight tracking-[-0.01em] text-admin-nav-text">Admin</span>
+        <span className="block text-[17px] font-bold leading-tight tracking-[-0.01em] text-admin-nav-text">{clubName}</span>
+        <span className="mt-1 block text-[14px] font-medium text-admin-nav-muted">Admin</span>
       </div>
 
       {/* Go to member portal */}

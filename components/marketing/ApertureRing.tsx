@@ -6,6 +6,11 @@
 // The ring clicks through f/2 → f/4 → f/8 → f/16, and the stage list below
 // tints the matching step. All motion is CSS (see .mkt-iris in marketing.css)
 // and stops under prefers-reduced-motion, leaving a still frame at f/4.
+//
+// Props: stages=false hides the stage list; animated=false holds still at f/4
+// (use that when another iris on the same page is already moving).
+
+import { useId } from 'react'
 
 const BLADE_COLORS = ['#E8B14A', '#E26A3E', '#C9436F', '#7A4DAA', '#3F7FB8', '#3FA889']
 const INK = '#161412'
@@ -33,23 +38,37 @@ function bladeTransform(i: number) {
   return i === 0 ? 'translate(0,-100)' : `rotate(${i * 60}) translate(0,-100)`
 }
 
-export function ApertureRing() {
+export function ApertureRing({
+  stages = true,
+  animated = true,
+  maxWidth = 500,
+  name,
+}: {
+  stages?: boolean
+  animated?: boolean
+  maxWidth?: number
+  /** Unique per page (e.g. "hero", "cta") so irises never share SVG masks. */
+  name?: string
+}) {
+  const autoId = useId().replace(/[^a-zA-Z0-9]/g, '')
+  const uid = 'fp-iris-' + (name ?? autoId)
   return (
-    <div className="mkt-iris">
+    <div className={'mkt-iris' + (animated ? '' : ' mkt-iris--still')}>
       <svg
         className="mkt-iris-svg"
+        style={{ maxWidth }}
         viewBox="-136 -142 272 278"
         role="img"
         aria-label="A camera aperture ring turning through f-stops as its six blades close"
       >
         <defs>
-          <clipPath id="fp-iris-disk">
+          <clipPath id={`${uid}-disk`}>
             <circle cx="0" cy="0" r="100" />
           </clipPath>
           {BLADE_COLORS.map((_, i) => (
             <mask
               key={i}
-              id={`fp-iris-m${i}`}
+              id={`${uid}-m${i}`}
               maskUnits="userSpaceOnUse"
               x="-140" y="-140" width="280" height="280"
             >
@@ -86,9 +105,9 @@ export function ApertureRing() {
 
         {/* lens opening + blades */}
         <circle cx="0" cy="0" r="100" fill="#FFFCF5" />
-        <g clipPath="url(#fp-iris-disk)" stroke={INK} strokeWidth="4" strokeLinejoin="round">
+        <g clipPath={`url(#${uid}-disk)`} stroke={INK} strokeWidth="4" strokeLinejoin="round">
           {BLADE_COLORS.map((color, i) => (
-            <g key={color} mask={`url(#fp-iris-m${i})`}>
+            <g key={color} mask={`url(#${uid}-m${i})`}>
               <g transform={bladeTransform(i)}>
                 <polygon className="mkt-iris-blade" points={BLADE_POINTS} fill={color} />
               </g>
@@ -98,6 +117,7 @@ export function ApertureRing() {
         <circle cx="0" cy="0" r="100" fill="none" stroke={INK} strokeWidth="7" />
       </svg>
 
+      {stages && (
       <ol className="mkt-iris-stages">
         {STAGES.map((s, i) => (
           <li key={s.stop} className={`mkt-iris-stage mkt-iris-s${i + 1}`}>
@@ -106,6 +126,7 @@ export function ApertureRing() {
           </li>
         ))}
       </ol>
+      )}
     </div>
   )
 }

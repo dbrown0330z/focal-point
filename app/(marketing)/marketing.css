@@ -145,12 +145,13 @@ p.mkt-lead {
   transition: transform 120ms ease, background 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 .mkt-btn:hover              { transform: translateY(-1px); }
-.mkt-btn-primary            { background: var(--ink); color: var(--paper); }
-.mkt-btn-primary:hover      { background: #0a0907; }
+/* Primary buttons use the same action blue as the member and admin apps (BRAND.md §4) */
+.mkt-btn-primary,
+.mkt-btn-blue               { background: #1A6FC4; color: #FFFFFF; box-shadow: 0 2px 6px rgba(26,111,196,0.30), 0 1px 2px rgba(0,0,0,0.10); }
+.mkt-btn-primary:hover,
+.mkt-btn-blue:hover         { background: #155AA3; }
 .mkt-btn-ghost              { background: transparent; color: var(--ink); border-color: var(--ink); }
 .mkt-btn-ghost:hover        { background: var(--ink); color: var(--paper); }
-.mkt-btn-amber              { background: var(--amber); color: var(--ink); }
-.mkt-btn-amber:hover        { background: #e1a230; }
 .mkt-btn-sm                 { height: 38px; padding: 0 16px; font-size: 14px; }
 .mkt-btn-arrow              { transition: transform 200ms ease; }
 .mkt-btn:hover .mkt-btn-arrow { transform: translateX(3px); }
@@ -321,14 +322,16 @@ p.mkt-lead {
 .mkt-iris-s2 { animation-name: mkt-iris-s2; }
 .mkt-iris-s3 { animation-name: mkt-iris-s3; }
 .mkt-iris-s4 { animation-name: mkt-iris-s4; }
-@keyframes mkt-iris-s1 { 0% { background: var(--paper-deep); } 16% { background: transparent; } 92% { background: var(--paper-deep); } }
-@keyframes mkt-iris-s2 { 0% { background: transparent; } 16% { background: var(--paper-deep); } 38% { background: transparent; } }
-@keyframes mkt-iris-s3 { 0% { background: transparent; } 38% { background: var(--paper-deep); } 60% { background: transparent; } }
-@keyframes mkt-iris-s4 { 0% { background: transparent; } 60% { background: var(--paper-deep); } 92% { background: transparent; } }
+/* Active stage: soft tint + darker outline, in step with the ring (subtle, not a colour swap) */
+@keyframes mkt-iris-s1 { 0% { background: #E9DEC4; border-color: #8F8269; } 16% { background: transparent; border-color: #CFC5B3; } 92% { background: #E9DEC4; border-color: #8F8269; } }
+@keyframes mkt-iris-s2 { 0% { background: transparent; border-color: #CFC5B3; } 16% { background: #E9DEC4; border-color: #8F8269; } 38% { background: transparent; border-color: #CFC5B3; } }
+@keyframes mkt-iris-s3 { 0% { background: transparent; border-color: #CFC5B3; } 38% { background: #E9DEC4; border-color: #8F8269; } 60% { background: transparent; border-color: #CFC5B3; } }
+@keyframes mkt-iris-s4 { 0% { background: transparent; border-color: #CFC5B3; } 60% { background: #E9DEC4; border-color: #8F8269; } 92% { background: transparent; border-color: #CFC5B3; } }
 @media (max-width: 480px) { .mkt-iris-stages { font-size: 15px; } .mkt-iris-stage { padding: 8px 12px; } }
 @media (prefers-reduced-motion: reduce) {
   .mkt-iris-blade, .mkt-iris-ring, .mkt-iris-stage { animation: none; }
 }
+.mkt-iris--still .mkt-iris-blade, .mkt-iris--still .mkt-iris-ring, .mkt-iris--still .mkt-iris-stage { animation: none; }
 
 /* ── Page entry ── */
 .mkt-page { animation: mkt-fade-in 360ms ease; }

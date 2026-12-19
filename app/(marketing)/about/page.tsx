@@ -1,4 +1,4 @@
-import { BrandMark } from '@/components/brand/BrandLockup'
+import { ApertureRing } from '@/components/marketing/ApertureRing'
 import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
@@ -67,22 +67,8 @@ export default function AboutPage() {
               </div>
             </Reveal>
             <Reveal delay={80}>
-              <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
-                {/* bokeh halos */}
-                <div style={{
-                  position: 'absolute', inset: 0,
-                  background: `
-                    radial-gradient(circle at 30% 20%, rgba(201,67,111,0.30) 0 6%, transparent 12%),
-                    radial-gradient(circle at 70% 75%, rgba(63,168,137,0.30) 0 6%, transparent 12%),
-                    radial-gradient(circle at 80% 25%, rgba(232,177,74,0.35) 0 5%, transparent 10%),
-                    radial-gradient(circle at 20% 70%, rgba(63,127,184,0.30) 0 5%, transparent 10%)
-                  `,
-                  filter: 'blur(8px)',
-                  zIndex: 0,
-                }} />
-                <div style={{ position: 'relative', zIndex: 1 }}>
-                  <BrandMark size={360} style="multicolor" surface="light" />
-                </div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
+                <ApertureRing name="about" stages={false} maxWidth={400} />
               </div>
             </Reveal>
           </div>

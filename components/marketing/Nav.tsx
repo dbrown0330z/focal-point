@@ -33,7 +33,7 @@ export function Nav() {
           <Link href="/login" className="mkt-nav-link" style={{ marginLeft: 4 }}>
             Log in
           </Link>
-          <Link href="/pricing" className="mkt-btn mkt-btn-amber mkt-btn-sm" style={{ marginLeft: 8 }}>
+          <Link href="/pricing" className="mkt-btn mkt-btn-blue mkt-btn-sm" style={{ marginLeft: 8 }}>
             Start free trial
           </Link>
         </div>
@@ -69,7 +69,7 @@ export function Nav() {
         </Link>
         <Link
           href="/pricing"
-          className="mkt-btn mkt-btn-amber"
+          className="mkt-btn mkt-btn-blue"
           style={{ marginTop: 8, justifyContent: 'center' }}
           onClick={() => setOpen(false)}
         >

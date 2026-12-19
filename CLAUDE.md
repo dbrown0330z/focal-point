@@ -55,10 +55,11 @@ Admin pages use `adminTheme` via their own layout provider.
 ## Brand
 Full guide: `brand/BRAND.md`. Key rules for code:
 - Logo: always `BrandLockup` / `BrandMark` from `components/brand/BrandLockup` — never hand-draw the aperture or type the wordmark.
-  Full colour (`style="multicolor"`) on marketing, member, judge and auth pages; black & white (`style="mono"`) on club admin, setup and `/fp-admin`.
+  Full colour (`style="multicolor"`) on marketing, member, judge and auth pages; black & white (`style="mono"`) on setup and `/fp-admin`. The club admin sidebar shows the club's name, not the Focal Point logo.
+  Marketing/auth logos link to `/?ref=app` (the marketing home even when logged in).
 - Favicons: `COLOR_ICONS` / `ADMIN_ICONS` from `lib/brand/icons`.
 - Fonts: Lora (serif headings) + Nunito (body/UI) everywhere; Roboto Mono for codes. No Inter.
-- One action blue (`--action-primary #1A6FC4`) across member, judge and admin. Marketing keeps amber buttons.
+- One action blue (`--action-primary #1A6FC4`) for buttons everywhere: marketing, member, judge and admin.
 - Copy: "Log in / Log out" (never "Sign in"), "members" not "users". Readable text ≥ 14 px.
 
 @./design-tokens.md
