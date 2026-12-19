@@ -61,7 +61,7 @@ function Toggle({ on, onChange, id }: { on: boolean; onChange: (v: boolean) => v
       onClick={() => onChange(!on)}
       style={{
         width: 44, height: 24, borderRadius: 12,
-        background: on ? '#1E4D8C' : '#7E8EA3',
+        background: on ? '#1A6FC4' : '#7E8EA3',
         border: 'none', padding: 0, cursor: 'pointer',
         position: 'relative', transition: 'background 0.2s', flexShrink: 0,
       }}
@@ -170,7 +170,7 @@ function AdminShareModal({
         </div>
 
         <p aria-live="polite" style={{
-          fontSize: 14, color: isDraft ? '#1E4D8C' : '#5A6C82',
+          fontSize: 14, color: isDraft ? '#1A6FC4' : '#5A6C82',
           fontWeight: isDraft ? 600 : 400, margin: '12px 0 20px', lineHeight: 1.4,
           transition: 'opacity 0.15s ease, color 0.2s ease', opacity: statusOpacity,
         }}>
@@ -215,7 +215,7 @@ function AdminShareModal({
         <hr style={{ border: 'none', borderTop: '1px solid #D8DDE7', margin: 0 }} />
 
         <button type="button" onClick={() => { onSave(deriveV()); onClose() }}
-          style={{ width: '100%', padding: '13px 0', borderRadius: 10, fontSize: 15, fontWeight: 700, background: '#1E4D8C', color: '#fff', border: 'none', cursor: 'pointer', marginTop: 20 }}
+          style={{ width: '100%', padding: '13px 0', borderRadius: 10, fontSize: 15, fontWeight: 700, background: '#1A6FC4', color: '#fff', border: 'none', cursor: 'pointer', marginTop: 20 }}
         >Done</button>
       </div>
     </div>
@@ -397,7 +397,7 @@ export default function AdminDynamicGalleryPage({
           disabled={saving}
           style={{
             padding: '7px 22px', borderRadius: 9999, fontSize: 13, fontWeight: 700,
-            background: saving ? '#B0BACA' : '#1E4D8C',
+            background: saving ? '#B0BACA' : '#1A6FC4',
             color: '#fff', border: 'none', cursor: saving ? 'not-allowed' : 'pointer',
             display: 'flex', alignItems: 'center', gap: 6,
           }}

@@ -125,7 +125,7 @@ function ActivateDialog({
           maxWidth: 480,
           width: '100%',
           boxShadow: '0 24px 64px rgba(0,0,0,0.22), 0 8px 24px rgba(0,0,0,0.12)',
-          fontFamily: 'var(--font-inter, Inter, system-ui, sans-serif)',
+          fontFamily: 'var(--font-nunito, Nunito, system-ui, sans-serif)',
         }}
       >
         {/* Header */}
@@ -145,7 +145,7 @@ function ActivateDialog({
             </h2>
           </div>
           <p style={{ margin: 0, fontSize: 14, color: '#5A6C82', lineHeight: 1.6 }}>
-            Once active, members can sign in and your site is publicly visible. You can continue
+            Once active, members can log in and your site is publicly visible. You can continue
             setting things up after — nothing is locked in.
           </p>
         </div>
@@ -185,7 +185,7 @@ function ActivateDialog({
             lineHeight: 1.5,
           }}>
             <strong>Heads up:</strong> You haven&rsquo;t configured dues or payments yet — membership will be <strong>free</strong> until you do. Make sure that&rsquo;s intentional, or set it up in{' '}
-            <a href={`/${clubSlug}/admin/dues-payment`} style={{ color: '#1E4D8C', textDecoration: 'underline' }}>Dues &amp; payment</a> before activating.
+            <a href={`/${clubSlug}/admin/dues-payment`} style={{ color: '#1A6FC4', textDecoration: 'underline' }}>Dues &amp; payment</a> before activating.
           </div>
         )}
 

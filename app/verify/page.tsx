@@ -120,7 +120,7 @@ function VerifyError({ message, linkSlug }: { message: string; linkSlug?: string
         </p>
         {linkSlug ? (
           <a href={`/${linkSlug}/login`} style={{ fontSize: 15, color: '#1A6948', fontWeight: 600, textDecoration: 'none' }}>
-            Sign in to your club →
+            Log in to your club →
           </a>
         ) : (
           <a href="/start" style={{ fontSize: 15, color: '#1A6948', fontWeight: 600, textDecoration: 'none' }}>

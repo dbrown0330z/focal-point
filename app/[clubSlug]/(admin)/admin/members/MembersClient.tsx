@@ -413,11 +413,11 @@ function StatBox({ label, value, active, onClick, valueColor }: StatBoxProps) {
         px: 2,
         cursor: 'pointer',
         borderRadius: 1.5,
-        bgcolor: active ? 'rgba(30,77,140,0.06)' : 'transparent',
+        bgcolor: active ? 'rgba(26,111,196,0.06)' : 'transparent',
         borderBottom: active ? '2px solid' : '2px solid transparent',
         borderColor: active ? 'primary.main' : 'transparent',
         transition: 'background 0.15s',
-        '&:hover': { bgcolor: active ? 'rgba(30,77,140,0.08)' : 'rgba(0,0,0,0.03)' },
+        '&:hover': { bgcolor: active ? 'rgba(26,111,196,0.08)' : 'rgba(0,0,0,0.03)' },
       }}
     >
       <Typography sx={{ fontSize: 28, fontWeight: 700, lineHeight: 1, color: valueColor ?? 'text.primary', mb: 0.5 }}>
@@ -925,7 +925,7 @@ function MemberModal({
                         bgcolor: 'warning.light', border: '1px solid', borderColor: 'warning.main',
                       }}>
                         <Typography sx={{ fontSize: 12, color: 'warning.contrastText', lineHeight: 1.55 }}>
-                          <strong>This changes the member's login credential.</strong> They must use the new address to sign in immediately after saving. Both addresses will be notified by email.
+                          <strong>This changes the member's login credential.</strong> They must use the new address to log in immediately after saving. Both addresses will be notified by email.
                         </Typography>
                       </Box>
                       <TextField
@@ -1006,9 +1006,9 @@ function MemberModal({
                   {/* Admin option */}
                   <Box onClick={() => handleRoleSelect('admin')} sx={{
                     display: 'flex', alignItems: 'flex-start', gap: 1.5, p: '14px 16px',
-                    bgcolor: effectiveRole === 'admin' ? 'rgba(30,77,140,0.05)' : 'rgba(0,0,0,0.03)',
+                    bgcolor: effectiveRole === 'admin' ? 'rgba(26,111,196,0.05)' : 'rgba(0,0,0,0.03)',
                     borderRadius: 1.5, cursor: 'pointer', transition: 'background 0.15s',
-                    '&:hover': { bgcolor: effectiveRole === 'admin' ? 'rgba(30,77,140,0.08)' : 'rgba(0,0,0,0.05)' },
+                    '&:hover': { bgcolor: effectiveRole === 'admin' ? 'rgba(26,111,196,0.08)' : 'rgba(0,0,0,0.05)' },
                   }}>
                     <RadioCircle selected={effectiveRole === 'admin'} />
                     <Box>
@@ -1018,11 +1018,11 @@ function MemberModal({
                   </Box>
 
                   {/* Member option — expands to show permission rows */}
-                  <Box sx={{ bgcolor: effectiveRole === 'member' ? 'rgba(30,77,140,0.05)' : 'rgba(0,0,0,0.03)', borderRadius: 1.5, overflow: 'hidden' }}>
+                  <Box sx={{ bgcolor: effectiveRole === 'member' ? 'rgba(26,111,196,0.05)' : 'rgba(0,0,0,0.03)', borderRadius: 1.5, overflow: 'hidden' }}>
                     <Box onClick={() => handleRoleSelect('member')} sx={{
                       display: 'flex', alignItems: 'flex-start', gap: 1.5, p: '14px 16px',
                       cursor: 'pointer', transition: 'background 0.15s',
-                      '&:hover': { bgcolor: effectiveRole === 'member' ? 'rgba(30,77,140,0.08)' : 'rgba(0,0,0,0.05)' },
+                      '&:hover': { bgcolor: effectiveRole === 'member' ? 'rgba(26,111,196,0.08)' : 'rgba(0,0,0,0.05)' },
                     }}>
                       <RadioCircle selected={effectiveRole === 'member'} />
                       <Box>
@@ -1176,7 +1176,7 @@ function MemberModal({
           </Button>
           <Button variant="contained" onClick={handleFooterSave} disabled={saving}
             sx={{ fontSize: 13.5, fontWeight: 600, px: 2, py: 1.125, borderRadius: 1.25,
-              boxShadow: '0 3px 10px rgba(30,77,140,0.3)' }}>
+              boxShadow: '0 3px 10px rgba(26,111,196,0.3)' }}>
             {saving ? 'Saving…' : 'Save changes'}
           </Button>
         </Box>
@@ -1286,9 +1286,9 @@ function EnrollmentTab({ initial }: { initial: EnrollmentSettings }) {
               onClick={() => update({ approvalMode: opt.value })}
               sx={{
                 display: 'flex', alignItems: 'flex-start', gap: 1.5, p: '14px 16px',
-                bgcolor: settings.approvalMode === opt.value ? 'rgba(30,77,140,0.05)' : 'rgba(0,0,0,0.03)',
+                bgcolor: settings.approvalMode === opt.value ? 'rgba(26,111,196,0.05)' : 'rgba(0,0,0,0.03)',
                 borderRadius: 1.5, cursor: 'pointer', transition: 'background 0.15s',
-                '&:hover': { bgcolor: settings.approvalMode === opt.value ? 'rgba(30,77,140,0.08)' : 'rgba(0,0,0,0.05)' },
+                '&:hover': { bgcolor: settings.approvalMode === opt.value ? 'rgba(26,111,196,0.08)' : 'rgba(0,0,0,0.05)' },
               }}
             >
               <RadioCircle selected={settings.approvalMode === opt.value} />
@@ -1317,9 +1317,9 @@ function EnrollmentTab({ initial }: { initial: EnrollmentSettings }) {
                 flex: 1, textAlign: 'center', py: 1.25, px: 1,
                 border: '1.5px solid',
                 borderColor: settings.notifyRecipients === opt.value ? 'primary.main' : 'divider',
-                bgcolor: settings.notifyRecipients === opt.value ? 'rgba(30,77,140,0.05)' : 'transparent',
+                bgcolor: settings.notifyRecipients === opt.value ? 'rgba(26,111,196,0.05)' : 'transparent',
                 borderRadius: 1.5, cursor: 'pointer', transition: 'all 0.15s',
-                '&:hover': { borderColor: 'primary.main', bgcolor: 'rgba(30,77,140,0.04)' },
+                '&:hover': { borderColor: 'primary.main', bgcolor: 'rgba(26,111,196,0.04)' },
               }}
             >
               <Typography sx={{ fontSize: 13, fontWeight: settings.notifyRecipients === opt.value ? 600 : 400, color: settings.notifyRecipients === opt.value ? 'primary.main' : 'text.primary' }}>
@@ -1386,7 +1386,7 @@ function EnrollmentTab({ initial }: { initial: EnrollmentSettings }) {
       }}>
         <Button variant="contained" onClick={handleSave} disabled={saving}
           sx={{ fontSize: 13.5, fontWeight: 600, px: 2.5, py: 1.125, borderRadius: 1.25,
-            boxShadow: '0 3px 10px rgba(30,77,140,0.3)' }}>
+            boxShadow: '0 3px 10px rgba(26,111,196,0.3)' }}>
           {saving ? 'Saving…' : 'Save settings'}
         </Button>
         {saved && (

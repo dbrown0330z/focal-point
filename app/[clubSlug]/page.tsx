@@ -224,7 +224,7 @@ function PendingPage({ displayName }: { displayName?: string }) {
         </p>
         <form action={logout} className="mt-6">
           <button type="submit" className="text-sm text-content-tertiary hover:text-content-secondary hover:underline">
-            Sign out
+            Log out
           </button>
         </form>
       </div>
@@ -244,7 +244,7 @@ function ExpiredPage({ displayName }: { displayName?: string }) {
         </p>
         <form action={logout} className="mt-6">
           <button type="submit" className="text-sm text-content-tertiary hover:text-content-secondary hover:underline">
-            Sign out
+            Log out
           </button>
         </form>
       </div>

@@ -89,7 +89,7 @@ export default async function ResourcesLayout({
               className="rounded-lg px-3 py-1.5 font-medium text-white transition-colors hover:opacity-90"
               style={{ background: 'var(--action-primary)' }}
             >
-              Sign in
+              Log in
             </Link>
           </div>
         </div>

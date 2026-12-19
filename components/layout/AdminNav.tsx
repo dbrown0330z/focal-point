@@ -37,7 +37,7 @@ export default function AdminNav() {
         </nav>
         <form action={logout}>
           <button type="submit" className="text-sm text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors">
-            Sign out
+            Log out
           </button>
         </form>
       </div>

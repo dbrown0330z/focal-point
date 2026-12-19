@@ -61,7 +61,7 @@ export default function LoginForm({
         marginBottom: '24px', fontSize: '20px', fontWeight: 600,
         color: '#E8E8E8', fontFamily: 'var(--font-lora, Lora, Georgia, serif)',
       }}>
-        Sign in
+        Log in
       </h2>
 
       {verifiedParam && (
@@ -73,13 +73,13 @@ export default function LoginForm({
 
       {resetParam && (
         <div className="mb-4 rounded-lg border border-status-success bg-status-success-bg px-4 py-3 text-sm text-status-success-text">
-          Password updated — you can now sign in.
+          Password updated — you can now log in.
         </div>
       )}
 
       {pendingParam && (
         <div className="mb-4 rounded-lg px-4 py-3 text-sm" style={{ background: 'rgba(166,124,0,0.12)', border: '1px solid rgba(166,124,0,0.35)', color: '#FAD84A' }}>
-          Your account is pending approval. You&apos;ll be able to sign in once an admin activates it.
+          Your account is pending approval. You&apos;ll be able to log in once an admin activates it.
         </div>
       )}
 
@@ -133,7 +133,7 @@ export default function LoginForm({
             fontFamily: 'var(--font-nunito, Nunito, system-ui, sans-serif)',
           }}
         >
-          {loading ? 'Signing in…' : 'Sign in'}
+          {loading ? 'Logging in…' : 'Log in'}
         </button>
       </form>
 

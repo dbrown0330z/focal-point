@@ -119,10 +119,10 @@ function ResultsPathCard({ selected, onClick, title, description }: {
       sx={{
         flex: 1, textAlign: 'left', p: 2.5, border: '2px solid', borderRadius: 2,
         fontFamily: 'inherit', cursor: 'pointer',
-        bgcolor:     selected ? 'rgba(30,77,140,0.05)' : 'background.paper',
+        bgcolor:     selected ? 'rgba(26,111,196,0.05)' : 'background.paper',
         borderColor: selected ? 'primary.main' : 'divider',
         transition: 'all 0.12s',
-        '&:hover': { borderColor: 'primary.main', bgcolor: selected ? 'rgba(30,77,140,0.07)' : 'rgba(30,77,140,0.03)' },
+        '&:hover': { borderColor: 'primary.main', bgcolor: selected ? 'rgba(26,111,196,0.07)' : 'rgba(26,111,196,0.03)' },
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 0.75 }}>

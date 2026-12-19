@@ -1,4 +1,4 @@
-# Project: Focal Point (working title)
+# Project: Focal Point
 
 ## What This Is
 A web platform for camera clubs. Replaces existing club management tools with a single, easy-to-use platform covering:
@@ -51,5 +51,14 @@ and `src/theme/admin.ts` (admin). Both map to the tokens in
 buttons, inputs, or selects. Use `variant="contained"` for primary
 actions and `variant="outlined" color="secondary"` for secondary actions.
 Admin pages use `adminTheme` via their own layout provider.
+
+## Brand
+Full guide: `brand/BRAND.md`. Key rules for code:
+- Logo: always `BrandLockup` / `BrandMark` from `components/brand/BrandLockup` — never hand-draw the aperture or type the wordmark.
+  Full colour (`style="multicolor"`) on marketing, member, judge and auth pages; black & white (`style="mono"`) on club admin, setup and `/fp-admin`.
+- Favicons: `COLOR_ICONS` / `ADMIN_ICONS` from `lib/brand/icons`.
+- Fonts: Lora (serif headings) + Nunito (body/UI) everywhere; Roboto Mono for codes. No Inter.
+- One action blue (`--action-primary #1A6FC4`) across member, judge and admin. Marketing keeps amber buttons.
+- Copy: "Log in / Log out" (never "Sign in"), "members" not "users". Readable text ≥ 14 px.
 
 @./design-tokens.md

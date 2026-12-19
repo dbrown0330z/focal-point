@@ -2,10 +2,9 @@
 
 .marketing-root {
   /* fonts (loaded via next/font, injected as CSS vars) */
-  --serif:    var(--font-bitter, "Bitter", Georgia, serif);
+  --serif:    var(--font-lora, "Lora", Georgia, serif);
   --sans:     var(--font-dm-sans, "DM Sans", system-ui, sans-serif);
   --mono:     var(--font-dm-mono, "DM Mono", ui-monospace, monospace);
-  --wordmark: var(--font-space-grotesk, "Space Grotesk", system-ui, sans-serif);
 
   /* paper + ink */
   --paper:      #F6F1E5;
@@ -61,8 +60,8 @@
 /* ── Typography ── */
 .mkt-kicker {
   font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: 0.18em;
+  font-size: 14px;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
   display: flex;
@@ -203,7 +202,7 @@ p.mkt-lead {
 /* ── Chip ── */
 .mkt-chip {
   display: inline-flex; align-items: center; gap: 8px;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em;
+  font-family: var(--mono); font-size: 14px; letter-spacing: 0.05em;
   text-transform: uppercase; color: var(--ink-soft);
   padding: 6px 12px 6px 8px; border-radius: 999px;
   background: var(--paper-warm); border: 1px solid var(--rule);
@@ -215,7 +214,7 @@ p.mkt-lead {
 .mkt-tag {
   background: var(--paper-deep); color: var(--ink-soft);
   padding: 5px 10px; border-radius: 999px;
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em;
+  font-family: var(--mono); font-size: 14px; letter-spacing: 0.04em;
 }
 
 /* ── Pricing ── */
@@ -228,7 +227,7 @@ p.mkt-lead {
 .mkt-price-card .badge {
   position: absolute; top: -12px; left: 24px;
   background: var(--amber); color: var(--ink);
-  font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em;
+  font-family: var(--mono); font-size: 14px; letter-spacing: 0.06em;
   padding: 5px 10px; border-radius: 999px; text-transform: uppercase;
 }
 .mkt-price-amt { font-family: var(--serif); font-size: 56px; line-height: 1; }
@@ -261,7 +260,7 @@ p.mkt-lead {
 .mkt-footer { background: var(--surface-ink); color: #E8E2D3; padding: 72px 0 32px; }
 .mkt-footer a { color: #E8E2D3; text-decoration: none; opacity: 0.78; }
 .mkt-footer a:hover { opacity: 1; }
-.mkt-footer-meta { opacity: 0.55; font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; }
+.mkt-footer-meta { opacity: 0.7; font-family: var(--mono); font-size: 14px; letter-spacing: 0.04em; }
 
 /* ── Reveal animation ── */
 .mkt-reveal { opacity: 0; transform: translateY(14px); transition: opacity 700ms ease, transform 700ms ease; }

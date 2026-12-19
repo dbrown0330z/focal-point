@@ -45,7 +45,7 @@ export default function SubmitButton({
           fontSize:     16,
           fontWeight:   700,
           cursor:       'pointer',
-          boxShadow:    '0 4px 16px rgba(30,77,140,0.45)',
+          boxShadow:    '0 4px 16px rgba(26,111,196,0.45)',
         }}
       >
         {label} →

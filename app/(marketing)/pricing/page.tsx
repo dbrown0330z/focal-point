@@ -160,17 +160,17 @@ export default function PricingPage() {
                 }}>
                   {tier.featured && <span className="badge">Most popular</span>}
 
-                  <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: tier.featured ? 'rgba(255,255,255,0.55)' : 'var(--muted)', marginBottom: 6 }}>
+                  <div style={{ fontFamily: 'var(--mono)', fontSize: 14, letterSpacing: '0.06em', textTransform: 'uppercase', color: tier.featured ? 'rgba(255,255,255,0.55)' : 'var(--muted)', marginBottom: 6 }}>
                     {tier.name}
                   </div>
-                  <p style={{ fontSize: 13, color: tier.featured ? 'rgba(232,226,211,0.75)' : 'var(--muted)', margin: '0 0 16px', minHeight: '2.5em' }}>
+                  <p style={{ fontSize: 14, color: tier.featured ? 'rgba(232,226,211,0.75)' : 'var(--muted)', margin: '0 0 16px', minHeight: '2.5em' }}>
                     {tier.desc}
                   </p>
 
                   <div className="mkt-price-amt" style={{ marginBottom: 4 }}>
                     ${tier.price}<small>/year</small>
                   </div>
-                  <p style={{ fontSize: 13, color: 'var(--teal)', fontWeight: 500, margin: '0 0 20px', fontFamily: 'var(--mono)' }}>
+                  <p style={{ fontSize: 14, color: 'var(--teal)', fontWeight: 500, margin: '0 0 20px', fontFamily: 'var(--mono)' }}>
                     PSA members: ${tier.psa}/yr
                   </p>
 
@@ -182,8 +182,8 @@ export default function PricingPage() {
                       { label: 'Images',   val: tier.images  },
                       { label: 'Storage',  val: tier.storage },
                     ].map(row => (
-                      <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, gap: 8 }}>
-                        <span style={{ color: tier.featured ? 'rgba(255,255,255,0.5)' : 'var(--muted)', fontFamily: 'var(--mono)', fontSize: 12 }}>{row.label}</span>
+                      <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, gap: 8 }}>
+                        <span style={{ color: tier.featured ? 'rgba(255,255,255,0.5)' : 'var(--muted)', fontFamily: 'var(--mono)', fontSize: 14 }}>{row.label}</span>
                         <span style={{ fontWeight: 600, color: tier.featured ? 'var(--paper)' : 'var(--ink)', whiteSpace: 'nowrap' }}>{row.val}</span>
                       </div>
                     ))}
@@ -202,7 +202,7 @@ export default function PricingPage() {
           </div>
 
           <p style={{
-            textAlign: 'center', fontSize: 13, color: 'var(--muted)',
+            textAlign: 'center', fontSize: 14, color: 'var(--muted)',
             margin: '0 0 72px', fontFamily: 'var(--mono)', letterSpacing: '0.04em',
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
           }}>
@@ -298,7 +298,7 @@ export default function PricingPage() {
       <BigCTA />
 
       {/* Footer note */}
-      <p style={{ textAlign: 'center', padding: '0 20px 48px', fontSize: 13, color: 'var(--muted)', fontFamily: 'var(--mono)', letterSpacing: '0.04em' }}>
+      <p style={{ textAlign: 'center', padding: '0 20px 48px', fontSize: 14, color: 'var(--muted)', fontFamily: 'var(--mono)', letterSpacing: '0.04em' }}>
         All prices in USD &nbsp;·&nbsp; Annual plans renew automatically with 30 days advance notice &nbsp;·&nbsp;{' '}
         <a href="mailto:hello@focalpointhq.com" style={{ color: 'var(--teal)' }}>hello@focalpointhq.com</a>
       </p>

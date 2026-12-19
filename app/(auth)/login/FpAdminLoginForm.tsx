@@ -66,13 +66,13 @@ export default function FpAdminLoginForm({
           disabled={loading}
           style={{
             marginTop: 4, width: '100%',
-            background: loading ? 'rgba(30,77,140,0.60)' : '#1E4D8C',
+            background: loading ? 'rgba(26,111,196,0.60)' : '#1A6FC4',
             color: '#E8E8E8', border: 'none', borderRadius: 6,
             padding: '10px 20px', fontSize: 14, fontWeight: 600,
             cursor: loading ? 'not-allowed' : 'pointer',
           }}
         >
-          {loading ? 'Signing in…' : 'Sign in'}
+          {loading ? 'Logging in…' : 'Log in'}
         </button>
       </form>
     </div>

@@ -1,4 +1,4 @@
-import { IrisApertureLogo } from '@/components/marketing/IrisApertureLogo'
+import { BrandMark } from '@/components/brand/BrandLockup'
 import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
@@ -81,7 +81,7 @@ export default function AboutPage() {
                   zIndex: 0,
                 }} />
                 <div style={{ position: 'relative', zIndex: 1 }}>
-                  <IrisApertureLogo size={360} />
+                  <BrandMark size={360} style="multicolor" surface="light" />
                 </div>
               </div>
             </Reveal>
@@ -149,7 +149,7 @@ export default function AboutPage() {
                   { label: 'What we do', value: 'Build tools. Run competitions. Make images.' },
                 ].map(({ label, value }) => (
                   <div key={label} style={{ borderTop: '1px solid var(--rule)', paddingTop: 16 }}>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 6 }}>{label}</div>
+                    <div style={{ fontFamily: 'var(--mono)', fontSize: 14, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 6 }}>{label}</div>
                     <div style={{ fontWeight: 600, fontSize: 16 }}>{value}</div>
                   </div>
                 ))}
@@ -183,7 +183,7 @@ export default function AboutPage() {
                     { label: 'Press',   email: 'press@focalpoint.club',    note: 'Media kit and interview requests' },
                   ].map((c, i) => (
                     <div key={i}>
-                      <div style={{ fontFamily: 'var(--mono)', fontSize: 11, letterSpacing: '0.12em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 4 }}>{c.label}</div>
+                      <div style={{ fontFamily: 'var(--mono)', fontSize: 14, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 4 }}>{c.label}</div>
                       <a href={`mailto:${c.email}`} style={{ fontWeight: 600, fontSize: 17, color: 'var(--ink)', textDecoration: 'none' }}>{c.email}</a>
                       <div style={{ fontSize: 14, color: 'var(--ink-soft)', marginTop: 2 }}>{c.note}</div>
                     </div>

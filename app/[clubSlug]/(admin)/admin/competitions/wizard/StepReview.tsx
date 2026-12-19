@@ -341,7 +341,7 @@ export function StepReview({
 
       {/* ── Save as template ── */}
       {selectedTemplateId === null && (
-        <Box sx={{ border: '1px solid', borderColor: 'primary.main', borderRadius: 2, bgcolor: 'rgba(30,77,140,0.03)', p: 2.5 }}>
+        <Box sx={{ border: '1px solid', borderColor: 'primary.main', borderRadius: 2, bgcolor: 'rgba(26,111,196,0.03)', p: 2.5 }}>
           {hideTemplateCheckbox ? (
             /* Template-create mode: name is always required, no checkbox */
             <Box>

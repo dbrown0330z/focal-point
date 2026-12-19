@@ -4,6 +4,7 @@ import { usePathname, useSearchParams } from 'next/navigation'
 import { logout } from '@/app/(auth)/actions'
 import { useUnsavedChanges } from '@/components/admin/UnsavedChangesProvider'
 import { useAdminTheme } from './AdminThemeContext'
+import { BrandLockup } from '@/components/brand/BrandLockup'
 
 type NavItem = {
   path:     string
@@ -154,7 +155,8 @@ export default function AdminSidebar({ clubSlug }: { clubSlug: string }) {
     <aside className="flex h-screen w-52 flex-col bg-admin-nav">
       {/* Brand */}
       <div className="px-4 pt-5 pb-3">
-        <span className="block text-[10px] font-medium uppercase tracking-[0.06em] text-admin-nav-muted">Focal Point</span>
+        <BrandLockup height={24} style="mono" surface="dark" />
+        <span className="mt-2 block" aria-hidden="true" />
         <span className="block text-[17px] font-bold leading-tight tracking-[-0.01em] text-admin-nav-text">Admin</span>
       </div>
 
@@ -228,7 +230,7 @@ export default function AdminSidebar({ clubSlug }: { clubSlug: string }) {
             <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
             </svg>
-            Sign out
+            Log out
           </button>
         </form>
       </div>

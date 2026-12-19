@@ -97,7 +97,7 @@ export default function CodeEntry({ token }: { token: string }) {
     color: 'var(--text-primary)',
     outline: 'none',
     caretColor: 'transparent',
-    fontFamily: 'var(--font-inter, monospace)',
+    fontFamily: "var(--font-roboto-mono, 'Roboto Mono', monospace)",
     transition: 'border-color 0.15s',
   }
 

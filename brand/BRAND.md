@@ -2,32 +2,36 @@
 
 The single reference for how Focal Point looks and sounds. Logo files and favicons live next to this file; the in-app logo component is `components/brand/BrandLockup.tsx`.
 
-> **Status:** v1, December 2026. Items marked **Decision needed** are open: settle them here, then update the files.
+> **Status:** v1.1, December 2026. Name, palette, tagline, fonts, action color and wording are settled. Two marketing-only font choices remain open (§5).
 
 ---
 
-## 1. Name and wordmark
+## 1. Name, wordmark and tagline
 
 | Context | Write it as |
 |---|---|
-| Running text, emails, legal | **Focal Point** (two words, both capitalized) |
-| Logo / wordmark only | **Focal.Point**, with the dot in the accent color |
+| Running text, emails, legal | **Focal Point** (final name: two words, both capitalized) |
+| Logo / wordmark only | **Focal.Point**, with the dot in orange `#E26A3E` |
 | Never | FocalPoint, focal point, FOCAL POINT, Focal-Point |
 
-- Wordmark typeface: **Space Grotesk SemiBold (600)**, tracking −3.5 at 92 px (≈ −0.04 em).
-- In every logo file the wordmark is converted to outlines. It never depends on the font being installed, so it renders the same as an `<img>`, in email and in print.
+| Line | Use |
+|---|---|
+| **Bring your whole club into focus.** | Main tagline: homepage hero, ads, social, slides |
+| **Your camera club, online.** | Plain descriptor: search results, link previews, email footers, page metadata |
+
+- Wordmark typeface: **Space Grotesk SemiBold (600)**, converted to outlines in every logo file and in `BrandLockup`. It is never loaded as a web font.
 
 ---
 
 ## 2. Logo system
 
-The **aperture ring** is the primary graphic element. It comes in three styles:
+The **aperture ring** is the primary graphic element.
 
 | Style | Look | Use it for |
 |---|---|---|
-| **Multicolor** | Six colored blades, paper center | The default. Marketing, member and club sites, judge portal, login, social, print |
-| **Outline** | Ink ring and blades, amber center hex | Admin surfaces (club admin, business admin); quieter placements |
-| **Mono** | One color, no fills | Single-color printing, embossing, watermarks, fax/legal |
+| **Multicolor** | Six colored blades, paper center | **Marketing site, member and club sites, judge portal, login/signup**, social, print |
+| **Mono (black & white)** | One color, no fills | **Club admin, setup wizard, business admin** (`/fp-admin`); single-color print, watermarks |
+| Outline (amber center) | Ink ring and blades, amber hex | Kept in the files for special uses; not used in the product |
 
 Each style comes as a **lockup** (mark + wordmark), **mark** only, or **wordmark** only, for light and dark backgrounds.
 
@@ -38,15 +42,15 @@ Each style comes as a **lockup** (mark + wordmark), **mark** only, or **wordmark
 | `focal-point-lockup-{style}-on-{light\|dark}.svg/.png` | Primary horizontal logo |
 | `focal-point-mark-{style}-on-{light\|dark}.svg/.png` | Aperture only (avatars, app icons, stamps) |
 | `focal-point-wordmark-{style}-on-{light\|dark}.svg/.png` | Text only (tight horizontal spaces) |
-| `…-mono-black` / `…-mono-white` | One-color versions |
+| `…-mono-black` / `…-mono-white` | Black & white versions |
 
-SVG is the master. The PNGs are high-resolution exports (1600 px wide lockups, 1024 px marks) for tools that can't take SVG, such as PowerPoint, Google Slides and email builders.
+SVG is the master. The PNGs are high-resolution exports (1600 px wide lockups, 1024 px marks) for PowerPoint, Google Slides, email builders and other tools that can't take SVG.
 
 ### Usage rules
 
 - **Clear space:** keep space equal to the center hex's width (≈ 15% of the mark's diameter) clear on all sides.
 - **Minimum size:** lockup 24 px tall on screen / 12 mm in print. Mark alone: 16 px (use the favicon files below 32 px; they have heavier lines).
-- **Backgrounds:** use `-on-light` on paper/white/light photos and `-on-dark` on ink/dark photos. Never place the multicolor mark on a busy, colorful photo; use mono white instead.
+- **Backgrounds:** use `-on-light` on paper/white/light photos and `-on-dark` on ink/dark photos. On busy, colorful photos use mono white.
 - **Don't:** recolor the blades, rotate or animate the static logo, stretch it, add shadows or outlines, or set the wordmark in another font.
 - The **animated iris** on the homepage hero (`components/marketing/ApertureRing.tsx`) is an illustration, not the logo. Animate only that, never the logo itself.
 
@@ -55,11 +59,13 @@ SVG is the master. The PNGs are high-resolution exports (1600 px wide lockups, 1
 ```tsx
 import { BrandLockup, BrandMark } from '@/components/brand/BrandLockup'
 
-<BrandLockup height={40} style="multicolor" surface="light" />
-<BrandMark size={32} style="outline" surface="dark" />
+<BrandLockup height={40} style="multicolor" surface="light" />   // marketing, member, judge
+<BrandLockup height={24} style="mono" surface="dark" />          // admin sidebars
+<BrandLockup height={26} style="multicolor" surface="auto" />    // follows light/dark mode
+<BrandMark size={320} style="multicolor" surface="dark" title="" /> // decorative
 ```
 
-Older logo code still in use, to be migrated to `BrandLockup`: `components/marketing/Logo.tsx`, `IrisMark.tsx`, `AppFooter`'s inline wordmark (set in Nunito, off-brand), and `public/fp-logo-*.svg` (live text, so it falls back to Arial when shown as an image).
+Never hand-draw the aperture or type out the wordmark. Always use these components or the files.
 
 ---
 
@@ -71,72 +77,58 @@ Older logo code still in use, to be migrated to `BrandLockup`: `components/marke
 | Judge portal | Multicolor | same |
 | Member + club public sites | Multicolor | same |
 | Login, signup, onboarding | Multicolor | same |
-| **Club admin** (incl. setup wizard) | **Outline** | `favicon-admin.ico`, `favicon-admin.svg`, `icon-admin-192.png`, `apple-touch-icon-admin.png` |
-| **Business admin** (`/fp-admin`) | **Outline** | same admin set |
+| **Club admin** (incl. setup wizard) | **Black & white** | `favicon-admin.ico`, `favicon-admin.svg`, `icon-admin-192.png`, `apple-touch-icon-admin.png` |
+| **Business admin** (`/fp-admin`) | **Black & white** | same admin set |
 
-Wired through `lib/brand/icons.ts` (`COLOR_ICONS` / `ADMIN_ICONS`) in the matching layouts. Favicons use heavier line weights than the logo so they stay crisp at 16 px. The outline favicon has a paper-filled lens so it reads on dark browser tabs.
+Wired through `lib/brand/icons.ts` (`COLOR_ICONS` / `ADMIN_ICONS`) in the matching layouts. Favicons use heavier lines than the logo so they stay crisp at 16 px.
 
 ---
 
 ## 4. Color
 
-### 4a. Logo colors (masters used in `brand/logos`)
+### One blade palette everywhere
 
-| Role | Hex |
-|---|---|
-| Ink | `#0E0E10` |
-| Paper | `#F7F6F2` |
-| Amber (outline center hex, wordmark dot) | `#D9933A` |
-| Multicolor wordmark dot | `#E58A57` |
-| Blades, clockwise from right | `#E5B25C` `#E58A57` `#E26B68` `#C998C9` `#7FA9CF` `#84C5B2` |
+The same six colors are used in the logo, the homepage iris, marketing UI accents, illustrations and charts.
 
-### 4b. Marketing site palette (`app/(marketing)/marketing.css`)
-
-| Role | Token | Hex |
+| Blade | Token | Hex |
 |---|---|---|
-| Paper (page) | `--paper` | `#F6F1E5` |
-| Paper warm / deep | `--paper-warm` / `--paper-deep` | `#FBF6EC` / `#ECE5D2` |
-| Ink | `--ink` | `#161412` |
-| Muted text | `--muted` | `#6D655B` |
-| Amber (primary button) | `--amber` | `#E8B14A` |
+| Amber | `--amber` | `#E8B14A` |
 | Orange | `--orange` | `#E26A3E` |
-| Rose (headline italic) | `--rose` | `#C9436F` |
+| Rose | `--rose` | `#C9436F` |
 | Violet | `--violet` | `#7A4DAA` |
 | Blue | `--blue` | `#3F7FB8` |
 | Teal | `--teal` | `#3FA889` |
 
-### 4c. App palette
+| Neutral | Token | Hex |
+|---|---|---|
+| Ink (logo strokes, marketing text) | `--ink` | `#161412` |
+| Paper (logo center, marketing page) | `--paper` | `#F6F1E5` |
+| Paper warm / deep | `--paper-warm` / `--paper-deep` | `#FBF6EC` / `#ECE5D2` |
+| Muted text | `--muted` | `#6D655B` |
 
-The member, admin and judge apps use the neutral, blue-action system in **`design-tokens.md`**: gray ramp, `--action-primary #1A6FC4`, status colors, and the admin cool-gray theme. Brand color appears in the app only through the logo, favicons and small accents.
+### Action color
 
-### ⚠️ Decision needed: one blade palette
+| Surface | Primary button / link |
+|---|---|
+| Member app, judge portal, club admin, business admin | **Blue `#1A6FC4`** (`--action-primary`), one action color across all apps |
+| Marketing site | **Amber pill `#E8B14A`** with ink text |
 
-The blades currently exist in **three slightly different palettes**:
-
-| Blade | Logo files | Marketing CSS / homepage iris | Old favicons (replaced) |
-|---|---|---|---|
-| Amber | `#E5B25C` | `#E8B14A` | brighter |
-| Orange | `#E58A57` | `#E26A3E` | brighter |
-| Rose | `#E26B68` | `#C9436F` | brighter |
-| Violet | `#C998C9` | `#7A4DAA` | brighter |
-| Blue | `#7FA9CF` | `#3F7FB8` | brighter |
-| Teal | `#84C5B2` | `#3FA889` | brighter |
-
-The logo set is softer and pastel. The marketing set is richer and has better contrast for UI use.
-
-**Recommendation:** keep both, but name them. **Logo blades** (pastel) are only for the mark. The **marketing palette** is for UI accents, illustrations and charts. Alternatively, move the logo to the marketing palette for one set everywhere. Either way, record the choice here and regenerate with `brand/tools/generate_logos.py`.
+App neutrals, status colors and the admin cool-gray surfaces are in **`design-tokens.md`**. In the apps, brand color comes through the logo, empty-state illustrations and category colors; the blades are not used for buttons.
 
 ---
 
 ## 5. Typography
 
-| Surface | Display | Body | Labels / data | Wordmark |
-|---|---|---|---|---|
-| Marketing site | Bitter (serif) | DM Sans | DM Mono | Space Grotesk 600 |
-| Member app | Lora (serif) | Lora / Nunito | Roboto Mono | Space Grotesk 600 (via logo) |
-| Admin apps | Inter | Inter | JetBrains / Roboto Mono | Space Grotesk 600 (via logo) |
+| Role | Font | Where |
+|---|---|---|
+| Serif headings / display | **Lora** | Everywhere: marketing headlines, member, judge and admin headings |
+| Body, UI, buttons | **Nunito** | Member app, judge portal, **admin** |
+| Codes, IDs, tabular figures | **Roboto Mono** | Apps |
+| Wordmark | Space Grotesk 600 | Logo only (outlined, never loaded) |
 
-**Readability floor:** many members are older. Body copy is at least 16 px on marketing pages and 14 px in dense app tables. Avoid tiny all-caps mono labels for anything people need to read: the current 11–12 px tracked kicker and chip styles are decorative only.
+**Open, marketing site only:** body text is still **DM Sans** and small labels/prices are **DM Mono**. Recommended: DM Sans → Nunito, and DM Mono → Roboto Mono or plain Nunito, so the whole product runs on Lora + Nunito.
+
+**Readability floor:** anything people need to read is **14 px or larger**. That covers form labels, prices, captions, chips, footers and kickers. Smaller sizes are only for decorative text and inside illustrations such as the mock app screens on the Features page.
 
 ---
 
@@ -160,7 +152,7 @@ The logo set is softer and pastel. The marketing set is richer and has better co
 
 | Use | Not |
 |---|---|
-| Log in / Log out | Sign in / Sign out *(the auth forms still say "Sign in"; align them)* |
+| **Log in / Log out** | Sign in / Sign out |
 | Club | Organization, tenant, workspace |
 | Members | Users |
 | Competition | Contest |
@@ -172,15 +164,15 @@ The logo set is softer and pastel. The marketing set is richer and has better co
 
 ## 7. Marketing vs app
 
-| | Marketing site | Member / club app | Admin (club + business) |
+| | Marketing site | Member / club app + judge | Admin (club + business) |
 |---|---|---|---|
-| Job | Persuade a club to try it | Help members do a task fast | Help organizers manage the club |
-| Background | Warm paper `#F6F1E5` | Neutral surfaces (`design-tokens.md`) | Cool gray `.admin-context` |
-| Color | Full blade palette, expressive | Neutral + blue actions; color for status | Navy actions; minimal color |
-| Type | Bitter display, large sizes | Lora | Inter |
-| Primary button | Amber pill | MUI contained (blue, 8 px radius) | MUI contained (navy, 6 px radius) |
-| Logo | Multicolor lockup | Multicolor | Outline |
-| Favicon | Multicolor | Multicolor | Outline |
+| Job | Persuade a club to try it | Help members and judges do a task fast | Help organizers manage the club |
+| Background | Warm paper `#F6F1E5` | Neutral surfaces, light and dark mode | Cool gray `.admin-context`, navy sidebar |
+| Color | Full blade palette, expressive | Neutral + blue actions; color for status | Neutral + blue actions; minimal color |
+| Type | Lora headlines, DM Sans body *(open)* | Lora + Nunito | Lora + Nunito |
+| Primary button | Amber pill | Blue, 8 px radius | Blue, 6 px radius |
+| Logo | Multicolor | Multicolor | Black & white |
+| Favicon | Multicolor | Multicolor | Black & white |
 | Motion | The hero iris and gentle reveals | Functional only | Functional only |
 | Tone | Warm, a little playful | Clear, encouraging | Precise, calm |
 
@@ -188,15 +180,19 @@ Always honor `prefers-reduced-motion` and keep text contrast at 4.5:1 or higher 
 
 ---
 
-## 8. Folder map
+## 8. Folder map and regenerating
 
 ```
 brand/
   BRAND.md            ← this guide
   README.md           ← quick index
   logos/              ← lockups, marks, wordmarks (SVG masters + PNG exports)
-  favicons/           ← tab / home-screen icons, colour + admin sets
-  tools/              ← generate_logos.py (rebuilds logos + BrandLockup.tsx)
+  favicons/           ← tab / home-screen icons: colour + admin (black & white) sets
+  tools/
+    generate_logos.py    ← rebuilds brand/logos + components/brand/BrandLockup.tsx
+    generate_favicons.py ← rebuilds brand/favicons and copies them into public/
 ```
+
+To change a brand color, edit the constants at the top of `generate_logos.py`, run it, then run `generate_favicons.py`. Both scripts' headers list what they need installed.
 
 Planned (not yet created): `templates/slides/`, `templates/email/`, `social/`.

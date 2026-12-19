@@ -1,31 +1,10 @@
 import Link from 'next/link'
-import { IrisMark } from './IrisMark'
+import { BrandLockup } from '@/components/brand/BrandLockup'
 
-export function Logo({ size = 36, ink = '#161412' }: { size?: number; ink?: string }) {
+export function Logo({ height = 40 }: { height?: number }) {
   return (
-    <Link
-      href="/"
-      style={{
-        display:        'inline-flex',
-        alignItems:     'center',
-        gap:            12,
-        textDecoration: 'none',
-        color:          ink,
-      }}
-    >
-      <IrisMark size={size} ink={ink} accent="#E8B14A" />
-      <span
-        style={{
-          fontFamily:    'var(--wordmark)',
-          fontSize:      24,
-          fontWeight:    600,
-          letterSpacing: '-0.8px',
-          lineHeight:    1,
-          color:         ink,
-        }}
-      >
-        Focal<span style={{ color: '#E26A3E' }}>.</span>Point
-      </span>
+    <Link href="/" aria-label="Focal Point home" style={{ display: 'inline-flex', alignItems: 'center' }}>
+      <BrandLockup height={height} style="multicolor" surface="light" />
     </Link>
   )
 }

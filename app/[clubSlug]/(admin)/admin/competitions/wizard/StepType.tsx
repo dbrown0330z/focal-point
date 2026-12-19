@@ -41,12 +41,12 @@ export function StepType({ value, onChange, onNext }: Props) {
             borderRadius: 2.5,
             cursor: 'pointer',
             fontFamily: 'inherit',
-            bgcolor: value === 'digital' ? 'rgba(30,77,140,0.05)' : 'background.paper',
+            bgcolor: value === 'digital' ? 'rgba(26,111,196,0.05)' : 'background.paper',
             borderColor: value === 'digital' ? 'primary.main' : 'divider',
             transition: 'all 0.15s',
             '&:hover': {
               borderColor: 'primary.main',
-              bgcolor: 'rgba(30,77,140,0.04)',
+              bgcolor: 'rgba(26,111,196,0.04)',
             },
           }}
         >
@@ -54,13 +54,13 @@ export function StepType({ value, onChange, onNext }: Props) {
             width: 44,
             height: 44,
             borderRadius: '50%',
-            bgcolor: 'rgba(30,77,140,0.08)',
+            bgcolor: 'rgba(26,111,196,0.08)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             mb: 2,
           }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E4D8C" strokeWidth="1.75">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A6FC4" strokeWidth="1.75">
               <rect x="2" y="3" width="20" height="14" rx="2" />
               <path strokeLinecap="round" d="M8 21h8M12 17v4" />
             </svg>

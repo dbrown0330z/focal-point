@@ -2,20 +2,23 @@
 
 ## Fonts
 
-Fonts are loaded via `next/font/google` in `app/layout.tsx`, which injects optimised CSS variables on `<html>`:
+One type system across every surface (see `brand/BRAND.md` §5). Loaded via `next/font/google` in `app/layout.tsx`, which injects CSS variables on `<html>`:
 
 ```tsx
-const lora  = Lora({ subsets: ['latin'], weight: ['400','500','700'], style: ['normal','italic'], variable: '--font-lora' })
-const inter = Inter({ subsets: ['latin'], weight: ['400','500','600','700'], variable: '--font-inter' })
+const lora       = Lora({ subsets: ['latin'], style: ['normal','italic'], variable: '--font-lora' })
+const nunito     = Nunito({ subsets: ['latin'], variable: '--font-nunito' })
+const robotoMono = Roboto_Mono({ subsets: ['latin'], variable: '--font-roboto-mono' })
 ```
 
-`--font-primary` defaults to Lora for the main app. The admin area uses the MUI `adminTheme` which sets `fontFamily` directly to `var(--font-inter, 'Inter', system-ui, sans-serif)`.
-
-| Token | Value | Notes |
+| Token | Value | Use |
 |---|---|---|
-| `--font-primary` | `var(--font-lora)` → Lora | Main app body and headings (serif) |
-| `--font-inter` | Inter | Admin area — set via MUI adminTheme |
-| `--font-code` | `'JetBrains Mono', 'Menlo', monospace` | Code, tokens, IDs (`--font-mono` in Tailwind) |
+| `--font-lora` | Lora | All serif: headings in member, judge and admin; marketing headlines |
+| `--font-nunito` | Nunito | Body, UI and buttons in member, judge **and admin** (MUI `adminTheme` included) |
+| `--font-roboto-mono` | Roboto Mono | Codes, IDs, tabular data |
+
+The wordmark (Space Grotesk) lives only inside the logo as outlines (`components/brand/BrandLockup`), so it is never loaded as a font. Inter has been retired.
+
+**Text-size floor:** anything people need to read is 14 px or larger. The 11–12 px `label`/`small` scales below are for decorative or non-essential text only.
 
 ---
 
@@ -265,7 +268,7 @@ All meet AA 4.5:1 minimum on white surfaces.
 
 ## Admin Stylesheet
 
-Light mode only. Cool gray palette + Inter. Markedly distinct from the main app — users know they are not in the app here.
+Light mode only. Cool gray palette + Nunito, with the same blue actions as the member app. The cool grays, sidebar and black & white logo signal "admin"; the action colour does not change.
 
 ### Admin Cool Gray Ramp
 
@@ -297,9 +300,9 @@ Light mode only. Cool gray palette + Inter. Markedly distinct from the main app 
 
 | Token | Hex | Notes |
 |---|---|---|
-| `--action-primary` | `#1E4D8C` | Deep navy — distinct from app's bright blue |
-| `--action-primary-hover` | `#163A6B` | |
-| `--action-primary-shadow` | `0 2px 6px rgba(30,77,140,0.30), 0 1px 2px rgba(0,0,0,0.10)` | |
+| `--action-primary` | `#1A6FC4` | Same blue as the member app — one action colour across all apps |
+| `--action-primary-hover` | `#155AA3` | |
+| `--action-primary-shadow` | `0 2px 6px rgba(26,111,196,0.30), 0 1px 2px rgba(0,0,0,0.10)` | |
 | `--action-secondary` | `#4A6880` | |
 | `--action-secondary-hover` | `#3A5468` | |
 
@@ -317,7 +320,7 @@ Light mode only. Cool gray palette + Inter. Markedly distinct from the main app 
 | `--admin-nav-bg` | `#26374C` | Sidebar background |
 | `--admin-nav-text` | `#F7F8FA` | Active nav item |
 | `--admin-nav-text-muted` | `#7E8EA3` | Inactive nav items |
-| `--admin-nav-active-bg` | `#1E4D8C` | Active item highlight |
+| `--admin-nav-active-bg` | `#1A6FC4` | Active item highlight |
 
 ### Admin Borders
 
@@ -339,7 +342,7 @@ Light mode only. Cool gray palette + Inter. Markedly distinct from the main app 
 
   /* Fonts */
   --font-primary: var(--font-lora, 'Lora', Georgia, serif);   /* set by next/font */
-  --font-code:    'JetBrains Mono', 'Menlo', monospace;
+  --font-code:    var(--font-roboto-mono, 'Roboto Mono'), 'Menlo', monospace;
 
   /* Gray Ramp */
   --gray-50:  #F9F9F9;
@@ -505,9 +508,9 @@ Light mode only. Cool gray palette + Inter. Markedly distinct from the main app 
   --text-tertiary:  #7E8EA3;
   --text-hint:      #A8B4C0;
 
-  --action-primary:               #1E4D8C;
-  --action-primary-hover:         #163A6B;
-  --action-primary-shadow:        0 2px 6px rgba(30,77,140,0.30), 0 1px 2px rgba(0,0,0,0.10);
+  --action-primary:               #1A6FC4;
+  --action-primary-hover:         #155AA3;
+  --action-primary-shadow:        0 2px 6px rgba(26,111,196,0.30), 0 1px 2px rgba(0,0,0,0.10);
   --action-secondary:             #4A6880;
   --action-secondary-hover:       #3A5468;
 
@@ -517,7 +520,7 @@ Light mode only. Cool gray palette + Inter. Markedly distinct from the main app 
   --admin-nav-bg:          #26374C;
   --admin-nav-text:        #F7F8FA;
   --admin-nav-text-muted:  #7E8EA3;
-  --admin-nav-active-bg:   #1E4D8C;
+  --admin-nav-active-bg:   #1A6FC4;
 
   --border-subtle:  #D8DDE7;
   --border-default: #B0BACA;

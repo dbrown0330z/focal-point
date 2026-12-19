@@ -87,7 +87,7 @@ export default async function AdminLayout({
 
   return (
     <AdminThemeProvider>
-      <AdminShell clubSlug={clubSlug} banner={draftBanner} footer={<AppFooter variant="app" />}>
+      <AdminShell clubSlug={clubSlug} banner={draftBanner} footer={<AppFooter variant="admin" />}>
         {children}
       </AdminShell>
     </AdminThemeProvider>

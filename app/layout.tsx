@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Lora, Nunito, Roboto_Mono, Inter } from 'next/font/google'
+import { Lora, Nunito, Roboto_Mono } from 'next/font/google'
 import ThemeProvider from '@/components/layout/ThemeProvider'
 import { Providers } from '@/src/app/providers'
 import './globals.css'
@@ -26,12 +26,6 @@ const robotoMono = Roboto_Mono({
   display: 'swap',
 })
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-})
-
 export const metadata: Metadata = {
   title: 'Focal Point',
   description: 'Your camera club, online.',
@@ -40,7 +34,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full ${lora.variable} ${nunito.variable} ${robotoMono.variable} ${inter.variable}`}>
+    <html lang="en" className={`h-full ${lora.variable} ${nunito.variable} ${robotoMono.variable}`}>
       <body className="min-h-full antialiased">
         <ThemeProvider>
           <Providers>

@@ -317,7 +317,7 @@ export default function MemberNav({
                     type="submit"
                     className="flex w-full items-center px-4 py-2 text-sm text-content-secondary hover:bg-surface-1 transition-colors"
                   >
-                    Sign out
+                    Log out
                   </button>
                 </form>
               </div>
