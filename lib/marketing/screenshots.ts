@@ -17,6 +17,6 @@ export type ScreenshotSlot = {
 
 export const SCREENSHOTS: ScreenshotSlot[] = [
   { file: 'competition-submit.png', alt: 'Member choosing images to enter in a competition', caption: 'Enter a competition in a few clicks', width: 1600, height: 1000, ready: false },
-  { file: 'judging.png',            alt: 'Judge scoring images in the judging view',          caption: 'Judges score from a link, no account needed', width: 1600, height: 1000, ready: false },
-  { file: 'results.png',            alt: 'Competition results page',                           caption: 'Results ready the moment judging ends',       width: 1600, height: 1000, ready: false },
+  { file: 'judging.jpg',            alt: 'Judge scoring images in the judging view',          caption: 'Judges score from a link, no account needed', width: 1600, height: 996, ready: true },
+  { file: 'results.jpg',            alt: 'Competition results overview with score distribution', caption: 'Results ready the moment judging ends',     width: 1600, height: 1273, ready: true },
 ]
