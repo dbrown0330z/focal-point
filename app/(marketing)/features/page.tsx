@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
+import { ScreenshotOr } from '@/components/marketing/ScreenshotOr'
 import {
   IconTrophy, IconGavel, IconImage, IconCalendar,
   IconUsers, IconLock, IconCloud, IconSparkle, IconCheck, IconArrow,
@@ -60,6 +61,7 @@ export default function FeaturesPage() {
               </div>
             </Reveal>
             <Reveal delay={80}>
+              <ScreenshotOr slot="results">
               <div className="mkt-mock">
                 <div className="mkt-mock-chrome">
                   <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#E26A3E' }} />
@@ -96,6 +98,7 @@ export default function FeaturesPage() {
                   ))}
                 </div>
               </div>
+              </ScreenshotOr>
             </Reveal>
           </div>
         </div>
@@ -106,6 +109,7 @@ export default function FeaturesPage() {
         <div className="mkt-wrap">
           <div className="mkt-grid-2" style={{ gap: 64 }}>
             <Reveal delay={80}>
+              <ScreenshotOr slot="judging">
               <div className="mkt-mock">
                 <div className="mkt-mock-chrome">
                   <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#E26A3E' }} />
@@ -146,6 +150,7 @@ export default function FeaturesPage() {
                   </div>
                 </div>
               </div>
+              </ScreenshotOr>
             </Reveal>
             <Reveal>
               <div>
@@ -217,6 +222,7 @@ export default function FeaturesPage() {
               </div>
             </Reveal>
             <Reveal delay={80}>
+              <ScreenshotOr slot="library">
               <div className="mkt-mock">
                 <div className="mkt-mock-chrome">
                   <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#E26A3E' }} />
@@ -238,6 +244,7 @@ export default function FeaturesPage() {
                   ))}
                 </div>
               </div>
+              </ScreenshotOr>
             </Reveal>
           </div>
         </div>
