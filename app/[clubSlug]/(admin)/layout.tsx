@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId } from '@/lib/club-context'
 import AdminThemeProvider from '@/components/layout/AdminThemeProvider'
 import AdminShell from '@/components/admin/AdminShell'
+import { getClubContext } from '@/lib/club-context'
 import DraftBanner from '@/components/admin/DraftBanner'
 import { AppFooter } from '@/components/layout/AppFooter'
 import type { Metadata } from 'next'
@@ -85,9 +86,12 @@ export default async function AdminLayout({
     }} />
   ) : null
 
+  // Club name shown at the top of the admin sidebar
+  const sidebarClubName = settings?.club_name?.trim() || (await getClubContext())?.clubName || 'Your club'
+
   return (
     <AdminThemeProvider>
-      <AdminShell clubSlug={clubSlug} banner={draftBanner} footer={<AppFooter variant="admin" />}>
+      <AdminShell clubSlug={clubSlug} clubName={sidebarClubName} banner={draftBanner} footer={<AppFooter variant="admin" />}>
         {children}
       </AdminShell>
     </AdminThemeProvider>

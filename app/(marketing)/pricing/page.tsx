@@ -130,7 +130,7 @@ export default function PricingPage() {
             align="center"
           />
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, marginTop: 36 }}>
-            <Link href="/start" className="mkt-btn mkt-btn-amber" style={{ fontSize: 16, padding: '13px 36px' }}>
+            <Link href="/start" className="mkt-btn mkt-btn-blue" style={{ fontSize: 16, padding: '13px 36px' }}>
               Start your free 60-day trial
             </Link>
             <p style={{ fontSize: 14, color: 'var(--muted)', margin: 0, fontFamily: 'var(--mono)', letterSpacing: '0.04em' }}>
@@ -191,7 +191,7 @@ export default function PricingPage() {
 
                   <Link
                     href="/start"
-                    className={tier.featured ? 'mkt-btn mkt-btn-amber' : 'mkt-btn mkt-btn-ghost'}
+                    className={tier.featured ? 'mkt-btn mkt-btn-blue' : 'mkt-btn mkt-btn-ghost'}
                     style={{ justifyContent: 'center', marginTop: 'auto' }}
                   >
                     Start free trial

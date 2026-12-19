@@ -7,9 +7,9 @@ export function AuthTagline() {
   const pathname = usePathname()
   const params = useSearchParams()
 
-  let text = 'Your camera club, online.'
-  if (pathname === '/login') {
-    text = params.get('fp') ? 'Log in to Focal Point admin' : 'Log in to your club'
+  let text = 'Your camera club. Online.'
+  if (pathname === '/login' && params.get('fp')) {
+    text = 'Log in to Focal Point admin'
   }
 
   return (

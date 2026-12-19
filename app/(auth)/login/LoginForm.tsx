@@ -61,7 +61,8 @@ export default function LoginForm({
         marginBottom: '24px', fontSize: '20px', fontWeight: 600,
         color: '#E8E8E8', fontFamily: 'var(--font-lora, Lora, Georgia, serif)',
       }}>
-        Log in
+        {/* Generic login (no club in the URL): we find their club after they log in */}
+        {clubSlug ? 'Log in' : 'Log in to your club\u2019s site'}
       </h2>
 
       {verifiedParam && (
@@ -143,12 +144,15 @@ export default function LoginForm({
         </Link>
       </p>
 
-      <p className="mt-6 text-center text-sm" style={{ color: '#9E9E9E', fontFamily: 'var(--font-nunito, Nunito, system-ui, sans-serif)' }}>
-        Not a member?{' '}
-        <Link href={clubSlug ? `/${clubSlug}/apply` : '/apply'} className="font-medium hover:underline" style={{ color: 'var(--action-primary)' }}>
-          Request to join
-        </Link>
-      </p>
+      {/* Joining only makes sense on a specific club's login page */}
+      {clubSlug && (
+        <p className="mt-6 text-center text-sm" style={{ color: '#9E9E9E', fontFamily: 'var(--font-nunito, Nunito, system-ui, sans-serif)' }}>
+          Not a member?{' '}
+          <Link href={`/${clubSlug}/apply`} className="font-medium hover:underline" style={{ color: 'var(--action-primary)' }}>
+            Request to join
+          </Link>
+        </p>
+      )}
     </>
   )
 }

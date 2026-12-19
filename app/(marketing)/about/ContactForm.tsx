@@ -90,7 +90,7 @@ export function ContactForm() {
                 style={{ ...inputStyle, resize: 'vertical' }}
               />
             </div>
-            <button type="submit" className="mkt-btn mkt-btn-amber" style={{ justifyContent: 'center' }}>
+            <button type="submit" className="mkt-btn mkt-btn-blue" style={{ justifyContent: 'center' }}>
               Send message
             </button>
           </form>

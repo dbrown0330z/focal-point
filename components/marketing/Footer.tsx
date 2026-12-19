@@ -15,7 +15,9 @@ export function Footer() {
           borderBottom: '1px solid rgba(255,255,255,0.10)',
         }}>
           <div>
-            <BrandLockup height={44} style="multicolor" surface="dark" />
+            <Link href="/?ref=app" aria-label="Focal Point home" style={{ display: 'inline-flex' }}>
+              <BrandLockup height={44} style="multicolor" surface="dark" />
+            </Link>
             <p style={{ marginTop: 18, color: 'rgba(232,226,211,0.80)', maxWidth: '36ch' }}>
               Photography club management built by people who actually love the craft.
             </p>
@@ -54,7 +56,7 @@ export function Footer() {
                   fontFamily: 'var(--sans)', fontSize: 14, outline: 'none',
                 }}
               />
-              <button type="submit" className="mkt-btn mkt-btn-amber mkt-btn-sm">Join</button>
+              <button type="submit" className="mkt-btn mkt-btn-blue mkt-btn-sm">Join</button>
             </form>
           </div>
         </div>

@@ -2,7 +2,7 @@
 
 The single reference for how Focal Point looks and sounds. Logo files and favicons live next to this file; the in-app logo component is `components/brand/BrandLockup.tsx`.
 
-> **Status:** v1.1, December 2026. Name, palette, tagline, fonts, action color and wording are settled. Two marketing-only font choices remain open (§5).
+> **Status:** v1.2, December 2026. Name, palette, tagline, fonts, action color and wording are settled. Two marketing-only font choices remain open (§5).
 
 ---
 
@@ -16,8 +16,8 @@ The single reference for how Focal Point looks and sounds. Logo files and favico
 
 | Line | Use |
 |---|---|
-| **Bring your whole club into focus.** | Main tagline: homepage hero, ads, social, slides |
-| **Your camera club, online.** | Plain descriptor: search results, link previews, email footers, page metadata |
+| **Bring your whole club *into focus.*** | Main tagline: homepage hero, ads, social, slides. "into focus." is set in orange `#E26A3E` italic |
+| **Your camera club. Online.** | Plain descriptor: under the logo on login/signup, search results, link previews, email footers |
 
 - Wordmark typeface: **Space Grotesk SemiBold (600)**, converted to outlines in every logo file and in `BrandLockup`. It is never loaded as a web font.
 
@@ -30,7 +30,7 @@ The **aperture ring** is the primary graphic element.
 | Style | Look | Use it for |
 |---|---|---|
 | **Multicolor** | Six colored blades, paper center | **Marketing site, member and club sites, judge portal, login/signup**, social, print |
-| **Mono (black & white)** | One color, no fills | **Club admin, setup wizard, business admin** (`/fp-admin`); single-color print, watermarks |
+| **Mono (black & white)** | One color, no fills | **Club admin footer, setup wizard, business admin** (`/fp-admin`); single-color print, watermarks. The club admin sidebar shows the club's own name instead of the logo |
 | Outline (amber center) | Ink ring and blades, amber hex | Kept in the files for special uses; not used in the product |
 
 Each style comes as a **lockup** (mark + wordmark), **mark** only, or **wordmark** only, for light and dark backgrounds.
@@ -110,8 +110,9 @@ The same six colors are used in the logo, the homepage iris, marketing UI accent
 
 | Surface | Primary button / link |
 |---|---|
-| Member app, judge portal, club admin, business admin | **Blue `#1A6FC4`** (`--action-primary`), one action color across all apps |
-| Marketing site | **Amber pill `#E8B14A`** with ink text |
+| **Everywhere**: marketing site, member app, judge portal, club admin, business admin | **Blue `#1A6FC4`** (`--action-primary`), white text, hover `#155AA3` |
+
+On the marketing site buttons keep their pill shape; in the apps they use the 8 px (6 px admin) radius. Amber is an accent (badges, dots, the logo), never a button.
 
 App neutrals, status colors and the admin cool-gray surfaces are in **`design-tokens.md`**. In the apps, brand color comes through the logo, empty-state illustrations and category colors; the blades are not used for buttons.
 
@@ -170,7 +171,7 @@ App neutrals, status colors and the admin cool-gray surfaces are in **`design-to
 | Background | Warm paper `#F6F1E5` | Neutral surfaces, light and dark mode | Cool gray `.admin-context`, navy sidebar |
 | Color | Full blade palette, expressive | Neutral + blue actions; color for status | Neutral + blue actions; minimal color |
 | Type | Lora headlines, DM Sans body *(open)* | Lora + Nunito | Lora + Nunito |
-| Primary button | Amber pill | Blue, 8 px radius | Blue, 6 px radius |
+| Primary button | Blue pill | Blue, 8 px radius | Blue, 6 px radius |
 | Logo | Multicolor | Multicolor | Black & white |
 | Favicon | Multicolor | Multicolor | Black & white |
 | Motion | The hero iris and gentle reveals | Functional only | Functional only |

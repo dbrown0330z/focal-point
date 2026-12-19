@@ -50,7 +50,7 @@ export default async function ClubLoginPage({
               fontFamily: 'var(--font-nunito, Nunito, system-ui, sans-serif)',
             }}
           >
-            Your camera club, online.
+            Your camera club. Online.
           </p>
         </div>
 
