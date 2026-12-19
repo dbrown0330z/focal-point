@@ -1,4 +1,7 @@
+import { Suspense } from 'react'
 import { AppFooter } from '@/components/layout/AppFooter'
+import { BrandLockup } from '@/components/brand/BrandLockup'
+import { AuthTagline } from './AuthTagline'
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -7,21 +10,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       style={{ background: '#141414' }}
     >
       <div className="flex flex-1 flex-col items-center justify-center px-4 py-12">
-        <div className="mb-8 text-center">
-          <div className="flex items-center justify-center gap-2 mb-1">
-            <svg className="h-7 w-7" viewBox="0 0 32 32" fill="none" style={{ color: 'var(--action-primary)' }}>
-              <circle cx="16" cy="16" r="14" stroke="currentColor" strokeWidth="2.5"/>
-              <circle cx="16" cy="16" r="5" fill="currentColor"/>
-              <line x1="16" y1="2" x2="16" y2="8"  stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              <line x1="16" y1="24" x2="16" y2="30" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              <line x1="2"  y1="16" x2="8"  y2="16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-              <line x1="24" y1="16" x2="30" y2="16" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-            </svg>
-            <span style={{ fontFamily: 'var(--font-lora, Lora, Georgia, serif)', fontSize: '22px', fontWeight: 700, color: '#E8E8E8' }}>
-              Focal Point
-            </span>
-          </div>
-          <p style={{ fontSize: '13px', color: '#9E9E9E', marginTop: '4px' }}>Your camera club, online.</p>
+        <div className="mb-8 flex flex-col items-center text-center">
+          <BrandLockup height={48} style="multicolor" surface="dark" />
+          <Suspense fallback={<div style={{ height: 44 }} />}>
+            <AuthTagline />
+          </Suspense>
         </div>
 
         <div

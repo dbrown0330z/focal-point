@@ -6,6 +6,11 @@ import AdminThemeProvider from '@/components/layout/AdminThemeProvider'
 import AdminShell from '@/components/admin/AdminShell'
 import DraftBanner from '@/components/admin/DraftBanner'
 import { AppFooter } from '@/components/layout/AppFooter'
+import type { Metadata } from 'next'
+import { ADMIN_ICONS } from '@/lib/brand/icons'
+
+// Admin screens use the outline aperture in the browser tab.
+export const metadata: Metadata = { icons: ADMIN_ICONS }
 
 export default async function AdminLayout({
   children,

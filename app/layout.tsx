@@ -3,6 +3,7 @@ import { Lora, Nunito, Roboto_Mono, Inter } from 'next/font/google'
 import ThemeProvider from '@/components/layout/ThemeProvider'
 import { Providers } from '@/src/app/providers'
 import './globals.css'
+import { COLOR_ICONS } from '@/lib/brand/icons'
 
 // All fonts loaded as variable fonts (no weight array) to satisfy
 // Next.js 16's "exactly one query entry" constraint in the font resolver.
@@ -34,10 +35,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: 'Focal Point',
   description: 'Your camera club, online.',
-  icons: {
-    icon: '/favicon.png',
-    apple: '/apple-touch-icon.png',
-  },
+  icons: COLOR_ICONS,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
