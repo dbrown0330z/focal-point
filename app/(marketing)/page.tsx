@@ -4,7 +4,9 @@ import { createServiceClient } from '@/lib/supabase/service'
 import Link from 'next/link'
 import { ApertureRing } from '@/components/marketing/ApertureRing'
 import { SectionHeader } from '@/components/marketing/SectionHeader'
-import { Photo } from '@/components/marketing/Photo'
+import { ClubLogoStrip } from '@/components/marketing/ClubLogoStrip'
+import { ScreenshotShowcase } from '@/components/marketing/ScreenshotShowcase'
+import { SHOW_CLUB_LOGOS } from '@/lib/marketing/config'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
 import {
@@ -80,31 +82,11 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* ── FILMSTRIP ── */}
-      <section style={{ paddingBottom: 56 }}>
-        <div className="mkt-wrap">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 18 }}>
-            <div className="mkt-kicker">
-              <span className="mkt-kicker-dot" style={{ background: '#3F7FB8' }} />
-              This week on Focal Point
-            </div>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)' }}>
-              Salon · Nature · Open · Mono
-            </span>
-          </div>
-          <div className="mkt-filmstrip">
-            {[
-              { palette: ['#2B2218', '#E26A3E', '#E8B14A'], label: 'Riverbend Camera Club',         tag: '01' },
-              { palette: ['#0D2433', '#3F7FB8', '#9DC4E5'], label: 'Northshore Photography Society', tag: '02' },
-              { palette: ['#3A1A22', '#C9436F', '#F5D2DB'], label: 'Magnolia Imaging Club',          tag: '03' },
-              { palette: ['#1B2A20', '#3FA889', '#CBE7DA'], label: 'Cedar Lens Collective',          tag: '04' },
-              { palette: ['#26143A', '#7A4DAA', '#D8C9EA'], label: 'Twilight Salon Group',           tag: '05' },
-              { palette: ['#1F1A12', '#806749', '#E5D8B5'], label: 'Old Mill Camera Club',           tag: '06' },
-              { palette: ['#1E2B27', '#3FA889', '#E8B14A'], label: 'Coastal Frame Society',          tag: '07' },
-            ].map(p => <Photo key={p.tag} {...p} />)}
-          </div>
-        </div>
-      </section>
+      {/* ── SAMPLE CLUB LOGOS (hidden until real customers; see lib/marketing/config.ts) ── */}
+      {SHOW_CLUB_LOGOS && <ClubLogoStrip />}
+
+      {/* ── PRODUCT SCREENSHOTS (see lib/marketing/screenshots.ts) ── */}
+      <ScreenshotShowcase />
 
       {/* ── VALUE PROPS ── */}
       <section className="mkt-band">
