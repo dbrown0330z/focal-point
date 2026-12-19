@@ -282,6 +282,55 @@ p.mkt-lead {
   display: flex; align-items: center; justify-content: center; overflow: visible;
 }
 
+/* ── Hero iris (components/marketing/ApertureRing.tsx) ── */
+.mkt-iris { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 28px; }
+.mkt-iris-svg { width: 100%; max-width: 500px; height: auto; display: block; }
+.mkt-iris-blade,
+.mkt-iris-ring {
+  transform-box: view-box; transform-origin: 0 0;
+  animation-duration: 9s; animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(.7, 0, .3, 1);
+}
+.mkt-iris-blade { transform: rotate(64deg); animation-name: mkt-iris-blades; }
+.mkt-iris-ring  { transform: rotate(-40deg); animation-name: mkt-iris-ring; }
+@keyframes mkt-iris-blades {
+  0%, 10%  { transform: rotate(52deg); }
+  20%, 32% { transform: rotate(64deg); }
+  42%, 54% { transform: rotate(74deg); }
+  64%, 78% { transform: rotate(84deg); }
+  90%, 100% { transform: rotate(52deg); }
+}
+@keyframes mkt-iris-ring {
+  0%, 10%  { transform: rotate(0deg); }
+  20%, 32% { transform: rotate(-40deg); }
+  42%, 54% { transform: rotate(-80deg); }
+  64%, 78% { transform: rotate(-120deg); }
+  90%, 100% { transform: rotate(0deg); }
+}
+.mkt-iris-stages {
+  margin: 0; padding: 0; list-style: none; width: 100%; max-width: 400px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  font-size: 17px; white-space: nowrap;
+}
+.mkt-iris-stage {
+  display: flex; gap: 8px; align-items: baseline;
+  padding: 8px 16px; border: 1.5px solid #CFC5B3; border-radius: 999px;
+  animation: 9s infinite step-end;
+}
+.mkt-iris-stop { font-family: var(--mono); font-size: 15px; }
+.mkt-iris-s1 { animation-name: mkt-iris-s1; }
+.mkt-iris-s2 { animation-name: mkt-iris-s2; }
+.mkt-iris-s3 { animation-name: mkt-iris-s3; }
+.mkt-iris-s4 { animation-name: mkt-iris-s4; }
+@keyframes mkt-iris-s1 { 0% { background: var(--paper-deep); } 16% { background: transparent; } 92% { background: var(--paper-deep); } }
+@keyframes mkt-iris-s2 { 0% { background: transparent; } 16% { background: var(--paper-deep); } 38% { background: transparent; } }
+@keyframes mkt-iris-s3 { 0% { background: transparent; } 38% { background: var(--paper-deep); } 60% { background: transparent; } }
+@keyframes mkt-iris-s4 { 0% { background: transparent; } 60% { background: var(--paper-deep); } 92% { background: transparent; } }
+@media (max-width: 480px) { .mkt-iris-stages { font-size: 15px; } .mkt-iris-stage { padding: 8px 12px; } }
+@media (prefers-reduced-motion: reduce) {
+  .mkt-iris-blade, .mkt-iris-ring, .mkt-iris-stage { animation: none; }
+}
+
 /* ── Page entry ── */
 .mkt-page { animation: mkt-fade-in 360ms ease; }
 @keyframes mkt-fade-in {
