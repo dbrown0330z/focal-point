@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import Link from 'next/link'
+import { CharityLogos } from '@/components/marketing/CharityLogos'
 import { ApertureRing } from '@/components/marketing/ApertureRing'
 import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { ClubLogoStrip } from '@/components/marketing/ClubLogoStrip'
@@ -352,17 +353,18 @@ export default async function HomePage({
               To promote photography and grow the craft, {DONATION_PERCENT}% of every subscription fee goes to
               a charity your club chooses when it signs up: {CHARITIES[0].name} or the {CHARITIES[1].name}.
             </p>
-            <div style={{ display: 'flex', gap: 28, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginTop: 16 }}>
-              {CHARITIES.map(c => (
-                <a key={c.name} href={c.url} target="_blank" rel="noopener noreferrer"
-                   style={{ color: 'var(--ink)', textDecoration: 'underline', fontSize: 16 }}>
-                  {SHOW_CHARITY_LOGOS
-                    // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={c.logo} alt={c.name} style={{ height: 48, width: 'auto' }} />
-                    : c.name}
-                </a>
-              ))}
-            </div>
+            {SHOW_CHARITY_LOGOS ? (
+              <div style={{ marginTop: 20 }}><CharityLogos height={64} /></div>
+            ) : (
+              <div style={{ display: 'flex', gap: 28, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginTop: 16 }}>
+                {CHARITIES.map(c => (
+                  <a key={c.name} href={c.url} target="_blank" rel="noopener noreferrer"
+                     style={{ color: 'var(--ink)', textDecoration: 'underline', fontSize: 16 }}>
+                    {c.name}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       )}
