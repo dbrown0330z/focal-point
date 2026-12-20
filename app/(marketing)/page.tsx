@@ -6,8 +6,7 @@ import { ApertureRing } from '@/components/marketing/ApertureRing'
 import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { ClubLogoStrip } from '@/components/marketing/ClubLogoStrip'
 import {
-  SHOW_CLUB_LOGOS, SHOW_DONATION_CALLOUT, DONATION_PERCENT, DONATION_CHARITY,
-  DONATION_URL,
+  SHOW_CLUB_LOGOS, SHOW_DONATION_CALLOUT, SHOW_CHARITY_LOGOS, DONATION_PERCENT, CHARITIES,
 } from '@/lib/marketing/config'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
@@ -316,10 +315,20 @@ export default async function HomePage({
         <section className="mkt-band" style={{ paddingTop: 40, paddingBottom: 40 }}>
           <div className="mkt-wrap" style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
             <p style={{ fontSize: 16, color: 'var(--ink-soft)', margin: 0, lineHeight: 1.6 }}>
-              {DONATION_PERCENT}% of every subscription fee goes to{' '}
-              <a href={DONATION_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink)', textDecoration: 'underline' }}>{DONATION_CHARITY}</a>,
-              so your club helps put cameras in the hands of people who couldn&apos;t otherwise have one.
+              To promote photography and grow the craft, {DONATION_PERCENT}% of every subscription fee goes to
+              a charity your club chooses when it signs up: {CHARITIES[0].name} or the {CHARITIES[1].name}.
             </p>
+            <div style={{ display: 'flex', gap: 28, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginTop: 16 }}>
+              {CHARITIES.map(c => (
+                <a key={c.name} href={c.url} target="_blank" rel="noopener noreferrer"
+                   style={{ color: 'var(--ink)', textDecoration: 'underline', fontSize: 16 }}>
+                  {SHOW_CHARITY_LOGOS
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={c.logo} alt={c.name} style={{ height: 48, width: 'auto' }} />
+                    : c.name}
+                </a>
+              ))}
+            </div>
           </div>
         </section>
       )}

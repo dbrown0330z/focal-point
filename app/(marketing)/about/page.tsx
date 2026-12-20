@@ -75,6 +75,18 @@ export default function AboutPage() {
         </div>
       </section>
 
+      {/* ── GROWING THE CRAFT ── */}
+      <section className="mkt-band">
+        <div className="mkt-wrap" style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
+          <h2 className="mkt-display" style={{ marginBottom: 16 }}>Growing the craft</h2>
+          <p style={{ margin: 0, color: 'var(--ink-soft)', fontSize: 17 }}>
+            We&apos;re committed to the growth of photography and to helping as many people as possible
+            find their way into it. That&apos;s why a percentage of every subscription goes to charities
+            that put cameras and opportunity in people&apos;s hands.
+          </p>
+        </div>
+      </section>
+
       {/* ── VALUES ── */}
       <section className="mkt-band" style={{ background: 'var(--surface-blue)' }}>
         <div className="mkt-wrap">
