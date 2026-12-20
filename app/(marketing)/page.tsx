@@ -71,13 +71,13 @@ export default async function HomePage({
                 See features
               </Link>
             </div>
-            <div style={{ display: 'flex', gap: 10, marginTop: 28, flexWrap: 'wrap' }}>
+            <div className="mkt-chiprow" style={{ marginTop: 28 }}>
               <span className="mkt-chip"><span className="mkt-chip-swatch" style={{ background: '#3FA889' }} />60-day free trial</span>
               <span className="mkt-chip"><span className="mkt-chip-swatch" style={{ background: '#3F7FB8' }} />No card required</span>
               <span className="mkt-chip"><span className="mkt-chip-swatch" style={{ background: '#E26A3E' }} />PSA discount available</span>
             </div>
           </div>
-          <ApertureRing name="hero" />
+          <ApertureRing name="hero" stages={false} />
         </div>
       </section>
 
@@ -89,14 +89,14 @@ export default async function HomePage({
         <div className="mkt-wrap">
           <SectionHeader
             kicker="Why Focal Point"
-            title={<>Built for clubs, <em style={{ color: '#3FA889' }}>not spreadsheets.</em></>}
-            lead="The day-to-day of running a camera club is wonderful — until it isn't. Focal Point replaces the patchwork of forms, emails, and reply-all chaos with one calm, capable home."
+            title={<>Competitions your members <em style={{ color: '#3FA889' }}>actually understand.</em></>}
+            lead="Most club software is powerful but confusing, and only the one person who set it up can use it. Focal Point is built so the whole club can: members enter in a few taps, judges need no account, and results and awards are ready when the judging ends."
           />
           <div className="mkt-grid-3">
             {([
-              { c: '#E26A3E', t: 'Built for clubs, not spreadsheets',  d: 'Every workflow — submissions, scoring, awards — designed around how camera clubs actually operate.', I: IconSparkle },
-              { c: '#3F7FB8', t: 'Members love it',                    d: 'Beautiful galleries, clean profiles, easy submissions. Your members will spend more time looking at the work, less time wrestling with software.', I: IconUsers },
-              { c: '#3FA889', t: 'Run better competitions',            d: 'Structured rounds, blind judging, automated scoring, instant results. From open call to award ceremony — smooth.', I: IconTrophy },
+              { c: '#E26A3E', t: 'Highly configurable, easy to use', d: 'Judging styles, categories, skill levels, awards, entry limits, image rules and schedules are all set in plain language. Save your club defaults once and start each month from a template.', I: IconTrophy },
+              { c: '#7A4DAA', t: 'Judges need no account',           d: 'Judges open a private link and a code, with no sign-up and no passwords. Access is limited to one competition and closes when judging ends. Several judges can score the same competition.', I: IconGavel },
+              { c: '#3FA889', t: 'Awards that last all year',        d: 'Results go well beyond a single night. Track year-long standings, awards and recognition by member and by skill level, and export results whenever you need them.', I: IconStar },
             ] as const).map((v, i) => (
               <Reveal key={i} delay={i * 80}>
                 <div className="mkt-card" style={{ padding: 32 }}>
@@ -109,6 +109,39 @@ export default async function HomePage({
               </Reveal>
             ))}
           </div>
+
+          {/* Switching callout */}
+          <Reveal>
+            <div className="mkt-card" style={{ marginTop: 48, padding: '36px 40px', background: 'var(--paper-warm)' }}>
+              <div className="mkt-grid-2" style={{ gap: 40, alignItems: 'center' }}>
+                <div>
+                  <div className="mkt-kicker" style={{ marginBottom: 14 }}>
+                    <span className="mkt-kicker-dot" style={{ background: '#3F7FB8' }} />
+                    Switching from another system?
+                  </div>
+                  <h3 style={{ fontFamily: 'var(--serif)', fontSize: 28, margin: '0 0 10px', lineHeight: 1.15 }}>
+                    Bring your members with you in minutes.
+                  </h3>
+                  <p style={{ margin: 0, color: 'var(--ink-soft)', fontSize: 17 }}>
+                    Export your member list from your current system and import it into Focal Point.
+                    No retyping, no starting over. Members just log in and find their club ready.
+                  </p>
+                </div>
+                <div style={{ display: 'grid', gap: 12 }}>
+                  {[
+                    'Import your member list from a spreadsheet (CSV)',
+                    'Export your members and results any time, so you are never locked in',
+                    'Skill levels carry over with your members',
+                  ].map((f, i) => (
+                    <div key={i} className="mkt-feat-row">
+                      <span className="mkt-check"><IconCheck /></span>
+                      <span>{f}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 
@@ -129,10 +162,10 @@ export default async function HomePage({
           </div>
           <div className="mkt-grid-4">
             {([
-              { c: '#E26A3E', t: 'Competition Management', d: 'Submissions, multi-round judging, automated scoring, results.',        I: IconTrophy   },
-              { c: '#3F7FB8', t: 'Image Galleries',        d: 'Member portfolios and curated club showcases with EXIF intact.',       I: IconImage    },
-              { c: '#3FA889', t: 'Events & Field Trips',   d: 'Calendar, registration, attendance — workshops to walks.',            I: IconCalendar },
-              { c: '#7A4DAA', t: 'Judge Portal',           d: "Dedicated, frictionless judging interface — no account required.",    I: IconGavel    },
+              { c: '#E26A3E', t: 'Competition Management', d: 'Highly configurable, yet simple for members to enter and for admins to run.', I: IconTrophy },
+              { c: '#3FA889', t: 'Results & Awards',       d: 'Instant results, plus year-long standings, awards and recognition.',         I: IconStar   },
+              { c: '#7A4DAA', t: 'Judge Portal',           d: 'Triage buckets, details, comments and multiple judges. No account needed.',  I: IconGavel  },
+              { c: '#3F7FB8', t: 'Club & Member Galleries', d: 'Public or private galleries to showcase your club and its members.',        I: IconImage  },
             ] as const).map((f, i) => (
               <Reveal key={i} delay={i * 60}>
                 <div className="mkt-card" style={{ background: 'var(--paper-warm)' }}>

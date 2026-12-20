@@ -35,19 +35,21 @@ export default function FeaturesPage() {
                   Competition Management
                 </div>
                 <h3 className="mkt-display" style={{ marginBottom: 18 }}>
-                  From open call to <em style={{ color: '#E26A3E' }}>award night.</em>
+                  Highly configurable. <em style={{ color: '#E26A3E' }}>Easy for everyone.</em>
                 </h3>
                 <p style={{ color: 'var(--ink-soft)', marginBottom: 28, fontSize: 17 }}>
-                  Configure categories, set submission windows, assign judges, run blind scoring rounds,
-                  and publish results — all without a spreadsheet in sight. Supports single and multi-round formats.
+                  Set up a competition the way your club actually runs it, in plain language. Members see a
+                  simple path: pick the competition, pick a category, pick an image from their library.
                 </p>
                 <div style={{ display: 'grid', gap: 12, marginBottom: 28 }}>
                   {[
-                    'Per-category submission limits',
-                    'Blind judging — members never see their own entry flagged',
-                    'Multi-round scoring with automatic aggregate tallying',
-                    'Instant results export (PDF + CSV)',
-                    'Awards and recognition tracking',
+                    'Templates and club defaults, so each month starts ready to go',
+                    'Categories, entry limits per member and per category',
+                    'Skill levels, with entries and awards by level',
+                    'Image size, format and capture-date rules, checked at upload',
+                    'Submission windows and results dates on a simple schedule',
+                    'Each image enters one competition at a time, withdrawals free it',
+                    'Import your member list from a spreadsheet and be running in minutes',
                   ].map((f, i) => (
                     <div key={i} className="mkt-feat-row">
                       <span className="mkt-check"><IconCheck /></span>
@@ -61,6 +63,41 @@ export default function FeaturesPage() {
               </div>
             </Reveal>
             <Reveal delay={80}>
+              <div className="mkt-mock">
+                <div className="mkt-mock-chrome">
+                  <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#E26A3E' }} />
+                  <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#E8B14A' }} />
+                  <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#3FA889' }} />
+                  <span style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)', marginLeft: 8 }}>
+                    New competition · Settings
+                  </span>
+                </div>
+                <div style={{ padding: 20, display: 'grid', gap: 12 }}>
+                  {[
+                    ['Judging style',        'Scored'],
+                    ['Categories',           'Open · Nature · Creative'],
+                    ['Entries per member',   '3 total, 1 per category'],
+                    ['Skill levels',         'Novice · Advanced · Master'],
+                    ['Image rules',          '2048 px long edge · JPEG'],
+                    ['Results',              'Reveal at the club meeting'],
+                  ].map(([k, v]) => (
+                    <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '10px 14px', border: '1px solid var(--rule)', borderRadius: 8, background: 'var(--paper)' }}>
+                      <span style={{ fontWeight: 600, fontSize: 14 }}>{k}</span>
+                      <span style={{ color: 'var(--ink-soft)', fontSize: 14, textAlign: 'right' }}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* ── FEATURE BLOCK 2: Results ── */}
+      <section className="mkt-band" style={{ background: 'var(--paper-warm)' }}>
+        <div className="mkt-wrap">
+          <div className="mkt-grid-2" style={{ gap: 64 }}>
+            <Reveal delay={80}>
               <ScreenshotOr slot="results">
               <div className="mkt-mock">
                 <div className="mkt-mock-chrome">
@@ -68,7 +105,7 @@ export default function FeaturesPage() {
                   <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#E8B14A' }} />
                   <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#3FA889' }} />
                   <span style={{ fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--muted)', marginLeft: 8 }}>
-                    May 2026 · Salon Category · Results
+                    May 2026 · Open · Results
                   </span>
                 </div>
                 <div style={{ padding: '0 0 8px' }}>
@@ -100,12 +137,43 @@ export default function FeaturesPage() {
               </div>
               </ScreenshotOr>
             </Reveal>
+            <Reveal>
+              <div>
+                <div className="mkt-kicker" style={{ marginBottom: 16 }}>
+                  <span className="mkt-kicker-dot" style={{ background: '#3FA889' }} />
+                  Results &amp; Awards
+                </div>
+                <h3 className="mkt-display" style={{ marginBottom: 18 }}>
+                  Results that <em style={{ color: '#3FA889' }}>last all year.</em>
+                </h3>
+                <p style={{ color: 'var(--ink-soft)', marginBottom: 28, fontSize: 17 }}>
+                  Great results pages are the start. Focal Point also tracks standings and recognition across the
+                  whole club year, so your Photographer of the Year is never a spreadsheet exercise.
+                </p>
+                <div style={{ display: 'grid', gap: 12, marginBottom: 28 }}>
+                  {[
+                    'Instant results, with awards and scores per category',
+                    'Year-long standings across every competition',
+                    'Awards and recognition tracked for each member',
+                    'Standings and awards by skill level',
+                    'Choose who sees results: members, the public or nobody yet',
+                    'Reveal results at your meeting, or publish automatically',
+                    'Export results to CSV any time',
+                  ].map((f, i) => (
+                    <div key={i} className="mkt-feat-row">
+                      <span className="mkt-check"><IconCheck /></span>
+                      <span>{f}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
-      {/* ── FEATURE BLOCK 2: Judge Portal ── */}
-      <section className="mkt-band" style={{ background: 'var(--paper-warm)' }}>
+      {/* ── FEATURE BLOCK 3: Judge Portal ── */}
+      <section className="mkt-band">
         <div className="mkt-wrap">
           <div className="mkt-grid-2" style={{ gap: 64 }}>
             <Reveal delay={80}>
@@ -162,18 +230,18 @@ export default function FeaturesPage() {
                   A judging experience <em style={{ color: '#7A4DAA' }}>judges actually enjoy.</em>
                 </h3>
                 <p style={{ color: 'var(--ink-soft)', marginBottom: 28, fontSize: 17 }}>
-                  Judges receive a magic link — no account creation, no password, no friction.
-                  The portal shows them exactly what they need: the image, the category, and the score controls.
-                  Nothing else.
+                  Judges open a private link and a code. No account, no password. They sort entries
+                  into buckets, look closer at the details, and score, all in a clean full-screen view.
                 </p>
                 <div style={{ display: 'grid', gap: 12, marginBottom: 28 }}>
                   {[
-                    'Magic-link access — no account required for judges',
-                    'Full-screen, distraction-free image view',
-                    'Score from 5–10 with keyboard shortcuts',
-                    'Per-category comment fields',
-                    'Access scoped to one competition only',
-                    'Portal closes automatically when judging ends',
+                    'Private link and code, no account required',
+                    'Drag entries into Strong, Maybe and Weak buckets before scoring',
+                    'Full-screen images with details such as title and category',
+                    'Multiple judges per competition, with scores combined your way',
+                    'Optional or required judge comments',
+                    'Blind judging that hides member names',
+                    'Access limited to one competition, closing when judging ends',
                   ].map((f, i) => (
                     <div key={i} className="mkt-feat-row">
                       <span className="mkt-check"><IconCheck /></span>
@@ -187,31 +255,30 @@ export default function FeaturesPage() {
         </div>
       </section>
 
-      {/* ── FEATURE BLOCK 3: Galleries ── */}
-      <section className="mkt-band">
+      {/* ── FEATURE BLOCK 4: Galleries ── */}
+      <section className="mkt-band" style={{ background: 'var(--paper-warm)' }}>
         <div className="mkt-wrap">
           <div className="mkt-grid-2" style={{ gap: 64 }}>
             <Reveal>
               <div>
                 <div className="mkt-kicker" style={{ marginBottom: 16 }}>
                   <span className="mkt-kicker-dot" style={{ background: '#3F7FB8' }} />
-                  Image Galleries
+                  Club &amp; Member Galleries
                 </div>
                 <h3 className="mkt-display" style={{ marginBottom: 18 }}>
-                  Beautiful portfolios, <em style={{ color: '#3F7FB8' }}>zero configuration.</em>
+Show the work to <em style={{ color: '#3F7FB8' }}>anyone you choose.</em>
                 </h3>
                 <p style={{ color: 'var(--ink-soft)', marginBottom: 28, fontSize: 17 }}>
-                  Every member gets a personal image library that doubles as their portfolio.
-                  Competition entries are automatically archived with scores and awards.
-                  The club gallery showcases your best work to the world.
+                  Every member has a personal library that doubles as a portfolio. Make galleries public to
+                  show prospective members what your club makes, or keep them private for members only.
                 </p>
                 <div style={{ display: 'grid', gap: 12, marginBottom: 28 }}>
                   {[
+                    'Public or private club galleries',
+                    'Public or private member galleries, each member decides',
                     'Personal image library for every member',
-                    'Automatic competition archive with scores',
-                    'EXIF data preserved and displayed',
-                    'Public club gallery for prospective members',
-                    'High-res downloads with permission controls',
+                    'Competition entries archived with their awards',
+                    'EXIF data kept with each image',
                   ].map((f, i) => (
                     <div key={i} className="mkt-feat-row">
                       <span className="mkt-check"><IconCheck /></span>
