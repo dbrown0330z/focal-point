@@ -3,6 +3,7 @@
 import { randomUUID } from 'crypto'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendClubSignupVerification } from '@/lib/email/send'
+import { CHARITIES } from '@/lib/marketing/config'
 
 function slugify(name: string) {
   return name
@@ -46,6 +47,8 @@ export async function submitClubApplication(formData: FormData): Promise<{ error
   const firstName    = (formData.get('firstName')    as string)?.trim()
   const lastName     = (formData.get('lastName')     as string)?.trim()
   const contactEmail = (formData.get('contactEmail') as string)?.trim()
+  const charityId    = (formData.get('charity')      as string | null) ?? ''
+  const charity     = CHARITIES.some(c => c.id === charityId) ? charityId : null
 
   if (!clubName || !firstName || !lastName || !contactEmail) {
     return { error: 'Please fill in all required fields.' }
@@ -140,6 +143,7 @@ export async function submitClubApplication(formData: FormData): Promise<{ error
     slug,
     location,
     status:                  'pending',
+    charity,
     contact_email:           contactEmail,
     admin_first_name:        firstName,
     admin_last_name:         lastName,

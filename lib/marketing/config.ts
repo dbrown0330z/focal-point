@@ -21,6 +21,6 @@ export const SHOW_DONATION_CALLOUT = true
 export const SHOW_CHARITY_LOGOS = false
 export const DONATION_PERCENT = 3
 export const CHARITIES = [
-  { name: '100 Cameras', url: 'https://www.100cameras.org/mission', logo: '/marketing/charities/100-cameras.png' },
-  { name: 'Nature Photography Foundation', url: 'https://www.naturephotographyfoundation.org', logo: '/marketing/charities/nature-photography-foundation.png' },
+  { id: '100-cameras', name: '100 Cameras', url: 'https://www.100cameras.org/mission', logo: '/marketing/charities/100-cameras.png' },
+  { id: 'nature-photography-foundation', name: 'Nature Photography Foundation', url: 'https://www.naturephotographyfoundation.org', logo: '/marketing/charities/nature-photography-foundation.png' },
 ] as const

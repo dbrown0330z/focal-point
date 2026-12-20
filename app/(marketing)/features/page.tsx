@@ -5,7 +5,7 @@ import { BigCTA } from '@/components/marketing/BigCTA'
 import { ScreenshotOr } from '@/components/marketing/ScreenshotOr'
 import {
   IconTrophy, IconGavel, IconImage, IconCalendar,
-  IconUsers, IconLock, IconCloud, IconSparkle, IconCheck, IconArrow,
+  IconUsers, IconLock, IconSparkle, IconCheck, IconArrow,
 } from '@/components/marketing/Icons'
 
 export default function FeaturesPage() {
@@ -266,7 +266,7 @@ export default function FeaturesPage() {
               { I: IconSparkle,  c: '#7A4DAA', t: 'Announcements',     d: 'Club-wide news feed. Admins post, members read. No social noise — just what matters.' },
               { I: IconImage,    c: '#3FA889', t: 'Image Pipeline',    d: 'Upload once, use everywhere. Library → submission → archive. Images never enter the same form twice.' },
               { I: IconLock,     c: '#C9436F', t: 'Privacy Controls',  d: 'Member-zone content is always gated. Galleries have per-image visibility settings.' },
-              { I: IconCloud,    c: '#E8B14A', t: 'Cloud Native',      d: 'Hosted on Vercel + Supabase. Automatic backups, 99.9% uptime, zero server management.' },
+              { I: IconLock,     c: '#E8B14A', t: 'Security',          d: 'Your club owns its images, and we never sell or share them. Member-zone pages require an approved login, and each image has its own visibility setting. Judges get a temporary link to one competition only, and it stops working when judging ends. All traffic is encrypted, and your data is backed up automatically.' },
             ] as const).map((item, i) => (
               <Reveal key={i} delay={i * 50}>
                 <div className="mkt-value-card" style={{ background: 'var(--paper-warm)' }}>
