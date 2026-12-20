@@ -208,6 +208,9 @@ p.mkt-lead {
   padding: 6px 12px 6px 8px; border-radius: 999px;
   background: var(--paper-warm); border: 1px solid var(--rule);
 }
+.mkt-chiprow { display: flex; flex-wrap: nowrap; gap: 8px; }
+.mkt-chiprow .mkt-chip { white-space: nowrap; }
+@media (max-width: 640px) { .mkt-chiprow { flex-wrap: wrap; } }
 .mkt-chip-swatch { width: 10px; height: 10px; border-radius: 50%; }
 
 /* ── Tag pills ── */
