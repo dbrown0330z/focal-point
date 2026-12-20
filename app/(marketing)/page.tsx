@@ -9,8 +9,8 @@ import { SHOW_CLUB_LOGOS } from '@/lib/marketing/config'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
 import {
-  IconTrophy, IconUsers, IconImage, IconCalendar,
-  IconGavel, IconSparkle, IconStar, IconArrow, IconCheck,
+  IconTrophy, IconImage,
+  IconGavel, IconStar, IconArrow, IconCheck,
 } from '@/components/marketing/Icons'
 
 export default async function HomePage({
