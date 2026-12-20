@@ -1,8 +1,8 @@
-# Marketing screenshots
+# Marketing screenshots (Features page)
 
-1. Take a screenshot of the page in the real app (browser window about 1600 x 1000, no personal data or real member names).
-2. Save it here as PNG or JPG with exactly the filename listed in `lib/marketing/screenshots.ts` (e.g. `competition-submit.png`).
-3. In that file, change that slot's `ready: false` to `ready: true`.
-4. Commit and deploy. The "See it in action" section appears on the homepage once at least one slot is ready.
+1. Take a screenshot in the real app (about 1600 px wide, no personal data).
+2. Save it here with the filename listed in `lib/marketing/screenshots.ts` (results.jpg, judging.jpg, library.jpg).
+3. In that file, set the slot to `ready: true` and make `width`/`height` match the image.
+4. Deploy. The Features page swaps the drawn mock-up for your screenshot.
 
-To add a new slot, add a line to `SCREENSHOTS`. To use a different extension, change `file`.
+A slot that is not ready keeps the drawn mock-up.

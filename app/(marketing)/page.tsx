@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { ApertureRing } from '@/components/marketing/ApertureRing'
 import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { ClubLogoStrip } from '@/components/marketing/ClubLogoStrip'
-import { ScreenshotShowcase } from '@/components/marketing/ScreenshotShowcase'
 import { SHOW_CLUB_LOGOS } from '@/lib/marketing/config'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
@@ -84,9 +83,6 @@ export default async function HomePage({
 
       {/* ── SAMPLE CLUB LOGOS (hidden until real customers; see lib/marketing/config.ts) ── */}
       {SHOW_CLUB_LOGOS && <ClubLogoStrip />}
-
-      {/* ── PRODUCT SCREENSHOTS (see lib/marketing/screenshots.ts) ── */}
-      <ScreenshotShowcase />
 
       {/* ── VALUE PROPS ── */}
       <section className="mkt-band">

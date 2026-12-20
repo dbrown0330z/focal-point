@@ -1,22 +1,27 @@
 /**
- * Product screenshots for the marketing site.
+ * Product screenshots for the marketing Features page.
  *
- * To add one: save the image in public/marketing/screenshots/ using the
- * filename below, then change `ready` to true. Slots that are not ready are
- * hidden from visitors (they show as a dashed placeholder in dev only).
+ * Each slot replaces the drawn mock-up in its feature block. To add one:
+ * save the image in public/marketing/screenshots/ using the filename below,
+ * then set `ready: true`. Slots that are not ready keep the drawn mock-up.
  * See public/marketing/screenshots/README.md.
  */
 export type ScreenshotSlot = {
   file: string      // filename inside public/marketing/screenshots/
-  alt: string       // describes the image for screen readers
-  caption: string
-  width: number     // pixel size of the image you save
+  alt: string
+  title: string     // shown in the window bar above the image
+  width: number     // pixel size of the saved image
   height: number
   ready: boolean
 }
 
-export const SCREENSHOTS: ScreenshotSlot[] = [
-  { file: 'competition-submit.png', alt: 'Member choosing images to enter in a competition', caption: 'Enter a competition in a few clicks', width: 1600, height: 1000, ready: false },
-  { file: 'judging.jpg',            alt: 'Judge scoring images in the judging view',          caption: 'Judges score from a link, no account needed', width: 1600, height: 996, ready: true },
-  { file: 'results.jpg',            alt: 'Competition results overview with score distribution', caption: 'Results ready the moment judging ends',     width: 1600, height: 1273, ready: true },
-]
+export const SCREENSHOTS = {
+  // Features page, block 1: Competition Management
+  results: { file: 'results.jpg', alt: 'Competition results overview with score distribution', title: 'Competition results', width: 1600, height: 1083, ready: true },
+  // Features page, block 2: Judge Portal
+  judging: { file: 'judging.jpg', alt: 'Judge scoring a single image', title: 'Judge Portal', width: 1600, height: 864, ready: true },
+  // Features page, block 3: Image Galleries
+  library: { file: 'library.jpg', alt: 'A member\'s image library', title: 'Image library', width: 1600, height: 1000, ready: false },
+} satisfies Record<string, ScreenshotSlot>
+
+export type ScreenshotKey = keyof typeof SCREENSHOTS
