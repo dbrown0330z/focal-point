@@ -60,7 +60,7 @@ const ALL_FEATURES = [
   'Document library',
   'Automated email notifications',
   'PDF and CSV result exports',
-  'Migration assistance included',
+  'Member list import included',
 ]
 
 const DIFFS = [
@@ -77,8 +77,8 @@ const DIFFS = [
     desc:  "Subscriptions are attached to the club account, not an individual. A change of treasurer doesn't affect your plan.",
   },
   {
-    title: 'Migration assistance included',
-    desc:  "We'll help you bring your member list and competition history across. Nothing left behind.",
+    title: 'Member list import included',
+    desc:  "Import your member list from a spreadsheet, then email your members so they can set up new accounts quickly.",
   },
 ]
 
@@ -100,8 +100,8 @@ const FAQ_ITEMS = [
     a: "You'll see a clear notice at 80% and again at 95%. There are no automatic overage charges. If you reach 100%, new uploads pause until you upgrade — existing data is never affected. Upgrading takes about 30 seconds.",
   },
   {
-    q: 'Can we bring our history across from another platform?',
-    a: "Migration assistance is included with every account. We'll help you import your member list and, where possible, historical competition data. Get in touch at hello@focalpointhq.com when you're ready.",
+    q: 'Can we bring our members across from another platform?',
+    a: "Yes. Import your member list from a spreadsheet, then email the whole membership so they can set up a new account here. Members do need to create a new account. Questions? Get in touch at hello@focalpointhq.com.",
   },
 ]
 
