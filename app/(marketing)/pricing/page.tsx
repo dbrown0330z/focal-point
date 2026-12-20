@@ -14,7 +14,6 @@ const TIERS = [
     name:     'Starter',
     desc:     'For smaller clubs getting started',
     price:    149,
-    psa:      127,
     members:  'Up to 30',
     images:   '1,500 / year',
     storage:  '25 GB',
@@ -24,7 +23,6 @@ const TIERS = [
     name:     'Club',
     desc:     'The right fit for most active clubs',
     price:    279,
-    psa:      237,
     members:  'Up to 75',
     images:   '4,000 / year',
     storage:  '65 GB',
@@ -34,7 +32,6 @@ const TIERS = [
     name:     'Pro',
     desc:     'For larger clubs with active competition programs',
     price:    449,
-    psa:      382,
     members:  'Up to 150',
     images:   '8,000 / year',
     storage:  '130 GB',
@@ -44,7 +41,6 @@ const TIERS = [
     name:     'Unlimited',
     desc:     'For large clubs and federations',
     price:    699,
-    psa:      594,
     members:  'Up to 300',
     images:   '15,000 / year',
     storage:  '250 GB',
@@ -102,10 +98,6 @@ const FAQ_ITEMS = [
   {
     q: 'What happens if we exceed our image or storage limit?',
     a: "You'll see a clear notice at 80% and again at 95%. There are no automatic overage charges. If you reach 100%, new uploads pause until you upgrade — existing data is never affected. Upgrading takes about 30 seconds.",
-  },
-  {
-    q: 'How does the PSA member discount work?',
-    a: "PSA-affiliated clubs receive 15% off all annual plans. Enter your PSA membership number at checkout. The discount applies on renewal as long as your PSA membership remains active.",
   },
   {
     q: 'Can we bring our history across from another platform?',
@@ -170,9 +162,6 @@ export default function PricingPage() {
                   <div className="mkt-price-amt" style={{ marginBottom: 4 }}>
                     ${tier.price}<small>/year</small>
                   </div>
-                  <p style={{ fontSize: 14, color: 'var(--teal)', fontWeight: 500, margin: '0 0 20px', fontFamily: 'var(--mono)' }}>
-                    PSA members: ${tier.psa}/yr
-                  </p>
 
                   <div style={{ height: 1, background: tier.featured ? 'rgba(255,255,255,0.12)' : 'var(--rule)', margin: '0 0 20px' }} />
 
@@ -196,13 +185,6 @@ export default function PricingPage() {
 
           <p style={{ textAlign: 'center', fontSize: 16, color: 'var(--ink-soft)', margin: '8px 0 12px' }}>
             No need to choose now. Your trial includes everything, and you pick a plan when you add payment.
-          </p>
-          <p style={{
-            textAlign: 'center', fontSize: 14, color: 'var(--muted)',
-            margin: '0 0 72px', fontFamily: 'var(--mono)', letterSpacing: '0.04em',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-          }}>
-            ★ PSA member clubs save <strong style={{ color: 'var(--teal)' }}>15%</strong> on all annual plans — enter your PSA number at checkout.
           </p>
         </div>
       </section>

@@ -5,7 +5,10 @@ import Link from 'next/link'
 import { ApertureRing } from '@/components/marketing/ApertureRing'
 import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { ClubLogoStrip } from '@/components/marketing/ClubLogoStrip'
-import { SHOW_CLUB_LOGOS } from '@/lib/marketing/config'
+import {
+  SHOW_CLUB_LOGOS, SHOW_DONATION_CALLOUT, DONATION_PERCENT, DONATION_CHARITY,
+  SHOW_GOAL_PROGRESS, GOAL_CLUBS, GOAL_CLUBS_JOINED,
+} from '@/lib/marketing/config'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
 import {
@@ -74,7 +77,6 @@ export default async function HomePage({
             <div style={{ display: 'flex', gap: 10, marginTop: 28, flexWrap: 'wrap' }}>
               <span className="mkt-chip"><span className="mkt-chip-swatch" style={{ background: '#3FA889' }} />60-day free trial</span>
               <span className="mkt-chip"><span className="mkt-chip-swatch" style={{ background: '#3F7FB8' }} />No card required</span>
-              <span className="mkt-chip"><span className="mkt-chip-swatch" style={{ background: '#E26A3E' }} />PSA discount available</span>
             </div>
           </div>
           <ApertureRing name="hero" />
@@ -197,7 +199,7 @@ export default async function HomePage({
             {([
               { q: "It feels like our club's website grew up. Judges thank us now.",    n: 'David Okafor',  r: 'Competition Chair · Riverbend CC' },
               { q: 'Setup took an evening, not a quarter. That alone was worth it.',    n: 'Aiko Pereira',  r: 'Secretary · Coastal Frame Society' },
-              { q: 'The judge portal is the cleanest piece of software in my life.',    n: 'Jonas Henrik',  r: 'Visiting Judge · PSA-affiliated' },
+              { q: 'The judge portal is the cleanest piece of software in my life.',    n: 'Jonas Henrik',  r: 'Visiting Judge' },
             ] as const).map((t, i) => (
               <Reveal key={i} delay={i * 60}>
                 <div className="mkt-card">
@@ -304,11 +306,26 @@ export default async function HomePage({
               See full pricing <IconArrow />
             </Link>
             <p style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)', margin: 0, letterSpacing: '0.04em' }}>
-              60-day free trial · No credit card required · PSA members save 15%
+              60-day free trial · No credit card required
             </p>
           </div>
         </div>
       </section>
+
+      {SHOW_DONATION_CALLOUT && (
+        <section className="mkt-band" style={{ paddingTop: 40, paddingBottom: 40 }}>
+          <div className="mkt-wrap" style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
+            <p style={{ fontSize: 16, color: 'var(--ink-soft)', margin: 0, lineHeight: 1.6 }}>
+              {DONATION_PERCENT}% of every subscription fee goes to the {DONATION_CHARITY}, so your club helps photographers beyond its own members.
+            </p>
+            {SHOW_GOAL_PROGRESS && (
+              <p style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)', margin: '10px 0 0', letterSpacing: '0.04em' }}>
+                {GOAL_CLUBS_JOINED} of {GOAL_CLUBS} founding clubs
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
       <BigCTA />
     </div>
