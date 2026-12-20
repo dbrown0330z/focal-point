@@ -3,6 +3,7 @@
 import { randomUUID } from 'crypto'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendClubSignupVerification } from '@/lib/email/send'
+import { CHARITIES } from '@/lib/marketing/config'
 
 function slugify(name: string) {
   return name
@@ -46,6 +47,8 @@ export async function submitClubApplication(formData: FormData): Promise<{ error
   const firstName    = (formData.get('firstName')    as string)?.trim()
   const lastName     = (formData.get('lastName')     as string)?.trim()
   const contactEmail = (formData.get('contactEmail') as string)?.trim()
+  const charityId    = (formData.get('charity')      as string | null) ?? ''
+  const charity     = CHARITIES.some(c => c.id === charityId) ? charityId : null
 
   if (!clubName || !firstName || !lastName || !contactEmail) {
     return { error: 'Please fill in all required fields.' }
@@ -149,6 +152,13 @@ export async function submitClubApplication(formData: FormData): Promise<{ error
   })
 
   if (error) return { error: error.message }
+
+  // Saved separately so signup still works if the charity column has not been migrated yet.
+  // `charity` is not in the generated types until the migration is applied.
+  if (charity) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (admin as any).from('clubs').update({ charity }).eq('slug', slug)
+  }
 
   const siteUrl   = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://focalpointhq.com'
   const verifyUrl = `${siteUrl}/verify?token=${verificationToken}`

@@ -5,7 +5,9 @@ import Link from 'next/link'
 import { ApertureRing } from '@/components/marketing/ApertureRing'
 import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { ClubLogoStrip } from '@/components/marketing/ClubLogoStrip'
-import { SHOW_CLUB_LOGOS } from '@/lib/marketing/config'
+import {
+  SHOW_CLUB_LOGOS, SHOW_DONATION_CALLOUT, SHOW_CHARITY_LOGOS, DONATION_PERCENT, CHARITIES,
+} from '@/lib/marketing/config'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
 import {
@@ -74,7 +76,6 @@ export default async function HomePage({
             <div className="mkt-chiprow" style={{ marginTop: 28 }}>
               <span className="mkt-chip"><span className="mkt-chip-swatch" style={{ background: '#3FA889' }} />60-day free trial</span>
               <span className="mkt-chip"><span className="mkt-chip-swatch" style={{ background: '#3F7FB8' }} />No card required</span>
-              <span className="mkt-chip"><span className="mkt-chip-swatch" style={{ background: '#E26A3E' }} />PSA discount available</span>
             </div>
           </div>
           <ApertureRing name="hero" stages={false} />
@@ -230,7 +231,7 @@ export default async function HomePage({
             {([
               { q: "It feels like our club's website grew up. Judges thank us now.",    n: 'David Okafor',  r: 'Competition Chair · Riverbend CC' },
               { q: 'Setup took an evening, not a quarter. That alone was worth it.',    n: 'Aiko Pereira',  r: 'Secretary · Coastal Frame Society' },
-              { q: 'The judge portal is the cleanest piece of software in my life.',    n: 'Jonas Henrik',  r: 'Visiting Judge · PSA-affiliated' },
+              { q: 'The judge portal is the cleanest piece of software in my life.',    n: 'Jonas Henrik',  r: 'Visiting Judge' },
             ] as const).map((t, i) => (
               <Reveal key={i} delay={i * 60}>
                 <div className="mkt-card">
@@ -337,11 +338,33 @@ export default async function HomePage({
               See full pricing <IconArrow />
             </Link>
             <p style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)', margin: 0, letterSpacing: '0.04em' }}>
-              60-day free trial · No credit card required · PSA members save 15%
+              60-day free trial · No credit card required
             </p>
           </div>
         </div>
       </section>
+
+      {SHOW_DONATION_CALLOUT && (
+        <section className="mkt-band" style={{ paddingTop: 40, paddingBottom: 40 }}>
+          <div className="mkt-wrap" style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
+            <p style={{ fontSize: 16, color: 'var(--ink-soft)', margin: 0, lineHeight: 1.6 }}>
+              To promote photography and grow the craft, {DONATION_PERCENT}% of every subscription fee goes to
+              a charity your club chooses when it signs up: {CHARITIES[0].name} or the {CHARITIES[1].name}.
+            </p>
+            <div style={{ display: 'flex', gap: 28, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginTop: 16 }}>
+              {CHARITIES.map(c => (
+                <a key={c.name} href={c.url} target="_blank" rel="noopener noreferrer"
+                   style={{ color: 'var(--ink)', textDecoration: 'underline', fontSize: 16 }}>
+                  {SHOW_CHARITY_LOGOS
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img src={c.logo} alt={c.name} style={{ height: 48, width: 'auto' }} />
+                    : c.name}
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <BigCTA />
     </div>

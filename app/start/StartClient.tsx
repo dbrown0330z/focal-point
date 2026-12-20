@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { submitClubApplication } from './actions'
+import { CHARITIES, DONATION_PERCENT } from '@/lib/marketing/config'
 
 const SS_KEY = 'fp_start_success'
 
@@ -54,6 +55,7 @@ export default function StartClient() {
   const [firstName,     setFirstName]     = useState('')
   const [lastName,      setLastName]      = useState('')
   const [email,         setEmail]         = useState('')
+  const [charity,       setCharity]       = useState<string>(CHARITIES[0].id)
   const [submitting,    setSubmitting]    = useState(false)
   const [error,         setError]         = useState<string | null>(null)
   const [phase,         setPhase]         = useState<Phase>('form')
@@ -97,6 +99,7 @@ export default function StartClient() {
     fd.set('firstName',    firstName)
     fd.set('lastName',     lastName)
     fd.set('contactEmail', email)
+    fd.set('charity',      charity)
     const res = await submitClubApplication(fd)
     setSubmitting(false)
     if (res.error) { setError(res.error); return }
@@ -291,6 +294,17 @@ export default function StartClient() {
           Your confirmation link goes here. This will be your primary contact email — you can change it anytime.
         </p>
       </div>
+
+      <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
+        <legend style={labelStyle}>Which charity should your club support?</legend>
+        {CHARITIES.map(c => (
+          <label key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 16, padding: '6px 0', cursor: 'pointer' }}>
+            <input type="radio" name="charity" value={c.id} checked={charity === c.id} onChange={() => setCharity(c.id)} />
+            {c.name}
+          </label>
+        ))}
+        <p style={helperStyle}>{DONATION_PERCENT}% of your fees goes to the charity you pick. You can change it anytime.</p>
+      </fieldset>
 
       {error && (
         <p role="alert" style={{
