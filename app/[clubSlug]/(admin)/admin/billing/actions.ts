@@ -12,11 +12,13 @@ export async function saveBilling(plan: string, charity: string): Promise<{ erro
 
   const clubId   = await requireClubId()
   const clubSlug = await requireClubSlug()
-  const { error } = await createServiceClient()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const admin = createServiceClient() as any
+  const { error } = await admin
     .from('clubs')
     .update({ plan, charity })
     .eq('id', clubId)
-  if (error) return { error: error.message }
+  if (error) return { error: (error as { message: string }).message }
 
   revalidatePath(`/${clubSlug}/admin/billing`)
   return {}
