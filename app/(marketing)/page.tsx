@@ -7,7 +7,7 @@ import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { ClubLogoStrip } from '@/components/marketing/ClubLogoStrip'
 import {
   SHOW_CLUB_LOGOS, SHOW_DONATION_CALLOUT, DONATION_PERCENT, DONATION_CHARITY,
-  SHOW_GOAL_PROGRESS, GOAL_CLUBS, GOAL_CLUBS_JOINED,
+  DONATION_URL,
 } from '@/lib/marketing/config'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
@@ -316,13 +316,10 @@ export default async function HomePage({
         <section className="mkt-band" style={{ paddingTop: 40, paddingBottom: 40 }}>
           <div className="mkt-wrap" style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
             <p style={{ fontSize: 16, color: 'var(--ink-soft)', margin: 0, lineHeight: 1.6 }}>
-              {DONATION_PERCENT}% of every subscription fee goes to the {DONATION_CHARITY}, so your club helps photographers beyond its own members.
+              {DONATION_PERCENT}% of every subscription fee goes to{' '}
+              <a href={DONATION_URL} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ink)', textDecoration: 'underline' }}>{DONATION_CHARITY}</a>,
+              so your club helps put cameras in the hands of people who couldn&apos;t otherwise have one.
             </p>
-            {SHOW_GOAL_PROGRESS && (
-              <p style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)', margin: '10px 0 0', letterSpacing: '0.04em' }}>
-                {GOAL_CLUBS_JOINED} of {GOAL_CLUBS} founding clubs
-              </p>
-            )}
           </div>
         </section>
       )}
