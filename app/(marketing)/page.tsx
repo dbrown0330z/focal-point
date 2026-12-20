@@ -125,14 +125,15 @@ export default async function HomePage({
                   </h3>
                   <p style={{ margin: 0, color: 'var(--ink-soft)', fontSize: 17 }}>
                     Export your member list from your current system and import it into Focal Point.
-                    No retyping, no starting over. Members just log in and find their club ready.
+                    Then email your whole membership in one click so they can set up their new account quickly.
+                    Members do need to create a new account here.
                   </p>
                 </div>
                 <div style={{ display: 'grid', gap: 12 }}>
                   {[
                     'Import your member list from a spreadsheet (CSV)',
-                    'Export your members and results any time, so you are never locked in',
-                    'Skill levels carry over with your members',
+                    'Email the whole membership to set up new accounts quickly',
+                    'Export your member list any time, so you are never locked in',
                   ].map((f, i) => (
                     <div key={i} className="mkt-feat-row">
                       <span className="mkt-check"><IconCheck /></span>

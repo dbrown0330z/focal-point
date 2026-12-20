@@ -44,12 +44,10 @@ export default function FeaturesPage() {
                 <div style={{ display: 'grid', gap: 12, marginBottom: 28 }}>
                   {[
                     'Templates and club defaults, so each month starts ready to go',
-                    'Categories, entry limits per member and per category',
+                    'Categories and entry limits per member',
                     'Skill levels, with entries and awards by level',
-                    'Image size, format and capture-date rules, checked at upload',
-                    'Submission windows and results dates on a simple schedule',
-                    'Each image enters one competition at a time, withdrawals free it',
-                    'Import your member list from a spreadsheet and be running in minutes',
+                    'Image rules checked automatically at upload',
+                    'Simple submission and results schedule',
                   ].map((f, i) => (
                     <div key={i} className="mkt-feat-row">
                       <span className="mkt-check"><IconCheck /></span>
@@ -156,9 +154,7 @@ export default function FeaturesPage() {
                     'Year-long standings across every competition',
                     'Awards and recognition tracked for each member',
                     'Standings and awards by skill level',
-                    'Choose who sees results: members, the public or nobody yet',
                     'Reveal results at your meeting, or publish automatically',
-                    'Export results to CSV any time',
                   ].map((f, i) => (
                     <div key={i} className="mkt-feat-row">
                       <span className="mkt-check"><IconCheck /></span>
@@ -235,13 +231,11 @@ export default function FeaturesPage() {
                 </p>
                 <div style={{ display: 'grid', gap: 12, marginBottom: 28 }}>
                   {[
-                    'Private link and code, no account required',
+                    'Private link, no account required',
                     'Drag entries into Strong, Maybe and Weak buckets before scoring',
-                    'Full-screen images with details such as title and category',
-                    'Multiple judges per competition, with scores combined your way',
-                    'Optional or required judge comments',
+                    'Full-screen images with title and category details',
+                    'Multiple judges per competition',
                     'Blind judging that hides member names',
-                    'Access limited to one competition, closing when judging ends',
                   ].map((f, i) => (
                     <div key={i} className="mkt-feat-row">
                       <span className="mkt-check"><IconCheck /></span>
@@ -278,7 +272,6 @@ Show the work to <em style={{ color: '#3F7FB8' }}>anyone you choose.</em>
                     'Public or private member galleries, each member decides',
                     'Personal image library for every member',
                     'Competition entries archived with their awards',
-                    'EXIF data kept with each image',
                   ].map((f, i) => (
                     <div key={i} className="mkt-feat-row">
                       <span className="mkt-check"><IconCheck /></span>
@@ -333,7 +326,7 @@ Show the work to <em style={{ color: '#3F7FB8' }}>anyone you choose.</em>
               { I: IconSparkle,  c: '#7A4DAA', t: 'Announcements',     d: 'Club-wide news feed. Admins post, members read. No social noise — just what matters.' },
               { I: IconImage,    c: '#3FA889', t: 'Image Pipeline',    d: 'Upload once, use everywhere. Library → submission → archive. Images never enter the same form twice.' },
               { I: IconLock,     c: '#C9436F', t: 'Privacy Controls',  d: 'Member-zone content is always gated. Galleries have per-image visibility settings.' },
-              { I: IconLock,     c: '#E8B14A', t: 'Security',          d: 'Your club owns its images, and we never sell or share them. Member-zone pages require an approved login, and each image has its own visibility setting. Judges get a temporary link to one competition only, and it stops working when judging ends. All traffic is encrypted, and your data is backed up automatically.' },
+              { I: IconLock,     c: '#E8B14A', t: 'Security',          d: 'All images remain the property of your club and its members, and are stored securely.' },
             ] as const).map((item, i) => (
               <Reveal key={i} delay={i * 50}>
                 <div className="mkt-value-card" style={{ background: 'var(--paper-warm)' }}>
