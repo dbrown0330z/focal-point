@@ -18,7 +18,7 @@ export const SHOW_CLUB_LOGOS = true
  *   charities have given permission and the logo files exist.
  */
 export const SHOW_DONATION_CALLOUT = true
-export const SHOW_CHARITY_LOGOS = false
+export const SHOW_CHARITY_LOGOS = true
 export const DONATION_PERCENT = 3
 export const CHARITIES = [
   { id: '100-cameras', name: '100 Cameras', url: 'https://www.100cameras.org/mission', logo: '/marketing/charities/100-cameras.png' },

@@ -12,6 +12,9 @@ const NAV_ITEMS = [
   { href: '/about',    label: 'About'    },
 ]
 
+const isActive = (href: string, pathname: string) =>
+  href.startsWith('/?') ? pathname === '/' : pathname === href
+
 export function Nav() {
   const [open, setOpen] = useState(false)
   const pathname        = usePathname()
@@ -25,7 +28,7 @@ export function Nav() {
             <Link
               key={item.href}
               href={item.href}
-              className={'mkt-nav-link' + (pathname === item.href ? ' active' : '')}
+              className={'mkt-nav-link' + (isActive(item.href, pathname) ? ' active' : '')}
             >
               {item.label}
             </Link>
@@ -54,7 +57,7 @@ export function Nav() {
           <Link
             key={item.href}
             href={item.href}
-            className={'mkt-nav-link' + (pathname === item.href ? ' active' : '')}
+            className={'mkt-nav-link' + (isActive(item.href, pathname) ? ' active' : '')}
             onClick={() => setOpen(false)}
           >
             {item.label}

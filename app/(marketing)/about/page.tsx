@@ -3,6 +3,8 @@ import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
 import { IconSparkle, IconUsers, IconStar } from '@/components/marketing/Icons'
+import { CharityLogos } from '@/components/marketing/CharityLogos'
+import { SHOW_CHARITY_LOGOS } from '@/lib/marketing/config'
 import { ContactForm } from './ContactForm'
 
 const VALUES = [
@@ -51,24 +53,16 @@ export default function AboutPage() {
                     After the third year of the same mess, we decided to build something better.
                   </p>
                   <p style={{ margin: 0 }}>
-                    What started as a personal project became a platform when other club admins started asking
-                    for access. The problem wasn&apos;t unique — every camera club runs the same workarounds,
-                    just in different spreadsheets.
-                  </p>
-                  <p style={{ margin: 0 }}>
-                    Focal Point is built and run from New Hampshire. It&apos;s a small operation, which means
-                    every conversation with a club actually matters, every piece of feedback lands directly
-                    with the people who can act on it, and nothing gets lost in a ticket queue.
-                  </p>
-                  <p style={{ margin: 0 }}>
-                    Small, independent, and happy about both.
+                    What began as a personal project became a platform when other club admins asked for access.
+                    We&apos;re a small, independent operation, so every conversation with a club matters and
+                    every piece of feedback lands with the people who can act on it.
                   </p>
                 </div>
               </div>
             </Reveal>
             <Reveal delay={80}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 400 }}>
-                <ApertureRing name="about" stages={false} maxWidth={400} />
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 240 }}>
+                <ApertureRing name="about" stages={false} animated={false} maxWidth={240} />
               </div>
             </Reveal>
           </div>
@@ -76,14 +70,19 @@ export default function AboutPage() {
       </section>
 
       {/* ── GROWING THE CRAFT ── */}
-      <section className="mkt-band">
-        <div className="mkt-wrap" style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
-          <h2 className="mkt-display" style={{ marginBottom: 16 }}>Growing the craft</h2>
-          <p style={{ margin: 0, color: 'var(--ink-soft)', fontSize: 17 }}>
+      <section className="mkt-band" style={{ background: 'var(--ink)', color: 'var(--paper)' }}>
+        <div className="mkt-wrap" style={{ maxWidth: 760, margin: '0 auto', textAlign: 'center' }}>
+          <div className="mkt-kicker" style={{ marginBottom: 18, justifyContent: 'center', color: 'var(--paper)' }}>
+            <span className="mkt-kicker-dot" style={{ background: '#3FA889' }} />
+            Giving back
+          </div>
+          <h2 className="mkt-display" style={{ marginBottom: 16, color: 'var(--paper)' }}>Growing the craft</h2>
+          <p style={{ margin: '0 0 32px', opacity: 0.85, fontSize: 17 }}>
             We&apos;re committed to the growth of photography and to helping as many people as possible
             find their way into it. That&apos;s why a percentage of every subscription goes to charities
             that put cameras and opportunity in people&apos;s hands.
           </p>
+          {SHOW_CHARITY_LOGOS && <CharityLogos height={88} />}
         </div>
       </section>
 
@@ -126,11 +125,13 @@ export default function AboutPage() {
                   Who&apos;s building this
                 </div>
                 <h2 className="mkt-display" style={{ marginBottom: 20 }}>
-                  Small team. <em style={{ color: '#E26A3E' }}>Real photographers.</em>
+                  Small team. <em style={{ color: '#E26A3E', whiteSpace: 'nowrap' }}>Real photographers.</em>
                 </h2>
+              </div>
+              <div>
                 <div style={{ display: 'grid', gap: 16, color: 'var(--ink-soft)', fontSize: 16 }}>
                   <p style={{ margin: 0 }}>
-                    Focal Point is built by a small team based in New Hampshire. We shoot,
+                    Focal Point is built by a small team. We shoot,
                     we&apos;ve run clubs, and we know exactly how much a well-run monthly competition
                     matters to a membership.
                   </p>
@@ -139,18 +140,6 @@ export default function AboutPage() {
                     and never lose sight of why we built this in the first place.
                   </p>
                 </div>
-              </div>
-              <div style={{ display: 'grid', gap: 20 }}>
-                {[
-                  { label: 'Based in',   value: 'New Hampshire, USA' },
-                  { label: 'Founded',    value: '2024' },
-                  { label: 'What we do', value: 'Build tools. Run competitions. Make images.' },
-                ].map(({ label, value }) => (
-                  <div key={label} style={{ borderTop: '1px solid var(--rule)', paddingTop: 16 }}>
-                    <div style={{ fontFamily: 'var(--mono)', fontSize: 14, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--muted)', marginBottom: 6 }}>{label}</div>
-                    <div style={{ fontWeight: 600, fontSize: 16 }}>{value}</div>
-                  </div>
-                ))}
               </div>
             </div>
           </Reveal>
