@@ -17,9 +17,9 @@ export type ScreenshotSlot = {
 
 export const SCREENSHOTS = {
   // Features page, block 1: Competition Management
-  results: { file: 'results.jpg', alt: 'Competition results overview with score distribution', title: 'Competition results', width: 1600, height: 1273, ready: true },
+  results: { file: 'results.jpg', alt: 'Competition results overview with score distribution', title: 'Competition results', width: 1600, height: 1083, ready: true },
   // Features page, block 2: Judge Portal
-  judging: { file: 'judging.jpg', alt: 'Judge scoring a single image', title: 'Judge Portal', width: 1600, height: 1015, ready: true },
+  judging: { file: 'judging.jpg', alt: 'Judge scoring a single image', title: 'Judge Portal', width: 1600, height: 864, ready: true },
   // Features page, block 3: Image Galleries
   library: { file: 'library.jpg', alt: 'A member\'s image library', title: 'Image library', width: 1600, height: 1000, ready: false },
 } satisfies Record<string, ScreenshotSlot>
