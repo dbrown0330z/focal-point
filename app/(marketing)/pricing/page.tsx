@@ -49,10 +49,10 @@ const TIERS = [
 ]
 
 const ALL_FEATURES = [
-  'Online judging portal — judges need no account',
+  'Online judging portal for multiple judges',
   'Member management and onboarding',
   'Unlimited competitions and categories',
-  'Blind scoring with multi-round support',
+  'Blind scoring',
   'Automated results, standings, and awards',
   'Club website with public-facing pages',
   'Member image library and galleries',
@@ -60,25 +60,33 @@ const ALL_FEATURES = [
   'Document library',
   'Automated email notifications',
   'PDF and CSV result exports',
-  'Member list import included',
+  'Member list import and data export',
 ]
 
 const DIFFS = [
   {
-    title: 'Judging is always included',
-    desc:  'Online judging is a core feature at every tier — no standard-vs-premium split, no per-judge fees.',
+    title: 'Set up in minutes, not weeks',
+    desc:  'No competition types, levels and award sets to build before your first competition. Pick a judging style, add your categories and set the dates. Save your club defaults once and reuse them every month.',
   },
   {
-    title: 'No overage charges',
+    title: 'Judges never need an account',
+    desc:  'Judges open a private link and enter a code. No sign-up, no passwords, no chasing judges to log in. Access is limited to one competition and closes when judging ends.',
+  },
+  {
+    title: 'No spreadsheets, ever',
+    desc:  'Awards and year-long standings calculate automatically from your own rules. Members always see the latest results, and your admin never has to rebuild a score sheet.',
+  },
+  {
+    title: 'Bring your whole club with you',
+    desc:  'Export your member list from your current system, import it here, and email everyone in one click to create their login. Export your data from Focal Point any time, so you are never locked in.',
+  },
+  {
+    title: 'No surprise bills',
     desc:  "You'll see a clear in-app prompt at 80% and 95% of your limit. You're never automatically billed for going over.",
   },
   {
-    title: 'Billing stays with the club',
-    desc:  "Subscriptions are attached to the club account, not an individual. A change of treasurer doesn't affect your plan.",
-  },
-  {
-    title: 'Member list import included',
-    desc:  "Import your member list from a spreadsheet, then email your members so they can set up new accounts quickly.",
+    title: 'Your plan belongs to the club',
+    desc:  "Subscriptions are attached to the club account, not an individual. A change of treasurer or admin doesn't affect your plan.",
   },
 ]
 
@@ -218,7 +226,7 @@ export default function PricingPage() {
         <div className="mkt-wrap" style={{ maxWidth: 1100, margin: '0 auto' }}>
           <SectionHeader
             title="Built differently"
-            lead="A few things worth knowing before you compare."
+            lead="Still thinking about switching from another system? Here's where we're different:"
             align="center"
           />
           <Reveal>
