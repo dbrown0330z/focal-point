@@ -65,8 +65,20 @@ const ALL_FEATURES = [
 
 const DIFFS = [
   {
-    title: 'Judging is always included',
-    desc:  'Online judging is a core feature at every tier — no standard-vs-premium split, no per-judge fees.',
+    title: 'Set up in plain language',
+    desc:  'No competition types, levels and award sets to build before your first competition. Pick a judging style, add categories and set the dates.',
+  },
+  {
+    title: 'Judges need no account',
+    desc:  'Judges open a private link and enter a code. No sign-up, no passwords, and judging is included on every plan with no per-judge fees.',
+  },
+  {
+    title: 'Results and awards on autopilot',
+    desc:  'Awards and year-long standings are calculated from your own rules, so members always see the latest and nobody rebuilds a spreadsheet.',
+  },
+  {
+    title: 'Switching is easy',
+    desc:  'Import your member list from a spreadsheet, email everyone in one click to create a new login, and export your data any time.',
   },
   {
     title: 'No overage charges',
@@ -75,10 +87,6 @@ const DIFFS = [
   {
     title: 'Billing stays with the club',
     desc:  "Subscriptions are attached to the club account, not an individual. A change of treasurer doesn't affect your plan.",
-  },
-  {
-    title: 'Member list import included',
-    desc:  "Import your member list from a spreadsheet, then email your members so they can set up new accounts quickly.",
   },
 ]
 
@@ -218,7 +226,7 @@ export default function PricingPage() {
         <div className="mkt-wrap" style={{ maxWidth: 1100, margin: '0 auto' }}>
           <SectionHeader
             title="Built differently"
-            lead="A few things worth knowing before you compare."
+            lead="Still thinking about switching from another system? Here's where we're different:"
             align="center"
           />
           <Reveal>
