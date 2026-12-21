@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { requireClubId } from '@/lib/club-context'
+import { requireClubId, getClubContext } from '@/lib/club-context'
 import MemberWelcomeModal from '@/components/layout/MemberWelcomeModal'
 
 /**
@@ -22,5 +22,8 @@ export default async function MemberWelcomeGate({ clubSlug, draft }: { clubSlug:
 
   const { data: me } = await admin.from('profiles').select('display_name').eq('id', user.id).maybeSingle()
   const name = me?.display_name?.trim().split(' ')[0] || 'there'
-  return <MemberWelcomeModal name={name} clubSlug={clubSlug} autoOpen={autoOpen} />
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data: cs } = await (admin as any).from('club_settings').select('club_name').eq('club_id', clubId).maybeSingle()
+  const clubName = (cs?.club_name as string | undefined)?.trim() || (await getClubContext())?.clubName || 'your club'
+  return <MemberWelcomeModal name={name} clubName={clubName} clubSlug={clubSlug} autoOpen={autoOpen} />
 }
