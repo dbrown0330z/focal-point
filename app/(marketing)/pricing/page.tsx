@@ -65,28 +65,28 @@ const ALL_FEATURES = [
 
 const DIFFS = [
   {
-    title: 'Set up in plain language',
-    desc:  'No competition types, levels and award sets to build before your first competition. Pick a judging style, add categories and set the dates.',
+    title: 'Set up in minutes, not weeks',
+    desc:  'No competition types, levels and award sets to build before your first competition. Pick a judging style, add your categories and set the dates. Save your club defaults once and reuse them every month.',
   },
   {
-    title: 'Judges need no account',
-    desc:  'Judges open a private link and enter a code. No sign-up, no passwords, and judging is included on every plan with no per-judge fees.',
+    title: 'Judges never need an account',
+    desc:  'Judges open a private link and enter a code. No sign-up, no passwords, no chasing judges to log in. Access closes when judging ends, and judging is included on every plan with no per-judge fees.',
   },
   {
-    title: 'Results and awards on autopilot',
-    desc:  'Awards and year-long standings are calculated from your own rules, so members always see the latest and nobody rebuilds a spreadsheet.',
+    title: 'No spreadsheets, ever',
+    desc:  'Awards and year-long standings calculate automatically from your own rules. Members always see the latest results, and your admin never has to rebuild a score sheet.',
   },
   {
-    title: 'Switching is easy',
-    desc:  'Import your member list from a spreadsheet, email everyone in one click to create a new login, and export your data any time.',
+    title: 'Bring your whole club with you',
+    desc:  'Export your member list from your current system, import it here, and email everyone in one click to create their login. Export your data from Focal Point any time, so you are never locked in.',
   },
   {
-    title: 'No overage charges',
+    title: 'No surprise bills',
     desc:  "You'll see a clear in-app prompt at 80% and 95% of your limit. You're never automatically billed for going over.",
   },
   {
-    title: 'Billing stays with the club',
-    desc:  "Subscriptions are attached to the club account, not an individual. A change of treasurer doesn't affect your plan.",
+    title: 'Your plan belongs to the club',
+    desc:  "Subscriptions are attached to the club account, not an individual. A change of treasurer or admin doesn't affect your plan.",
   },
 ]
 
