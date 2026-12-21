@@ -92,59 +92,8 @@ export default async function HomePage({
           <SectionHeader
             kicker="Why Focal Point"
             title={<>Competitions your members <em style={{ color: '#3FA889' }}>actually understand.</em></>}
-            lead="Most club software is powerful but confusing, and only the one person who set it up can use it. Focal Point is built so the whole club can: members enter in a few taps, judges need no account, and results and awards are ready when the judging ends."
+            lead={<>Current club management tools feel twenty years old, over-complicated and hard to use. Focal Point changes all of that. It&apos;s easy to set up, manage and use, whether you&apos;re a member, a judge or an admin.<br /><br />Our sole focus is a tool that is incredibly easy and intuitive for everyone. Camera club software should be the engine that keeps the club moving, growing and connected: members enter in a few taps, judges need no account, and results and awards are ready when the judging ends.</>}
           />
-          <div className="mkt-grid-3">
-            {([
-              { c: '#E26A3E', t: 'Highly configurable, easy to use', d: 'Judging styles, categories, skill levels, awards, entry limits, image rules and schedules are all set in plain language. Save your club defaults once and start each month from a template.', I: IconTrophy },
-              { c: '#7A4DAA', t: 'Judges need no account',           d: 'Judges open a private link and a code, with no sign-up and no passwords. Access is limited to one competition and closes when judging ends. Several judges can score the same competition.', I: IconGavel },
-              { c: '#3FA889', t: 'Awards that last all year',        d: 'Results go well beyond a single night. Track year-long standings, awards and recognition by member and by skill level, and export results whenever you need them.', I: IconStar },
-            ] as const).map((v, i) => (
-              <Reveal key={i} delay={i * 80}>
-                <div className="mkt-card" style={{ padding: 32 }}>
-                  <div style={{ width: 48, height: 48, borderRadius: 12, background: v.c, color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
-                    <v.I />
-                  </div>
-                  <h3 style={{ fontFamily: 'var(--serif)', fontSize: 24, margin: '0 0 10px', lineHeight: 1.15 }}>{v.t}</h3>
-                  <p style={{ margin: 0, color: 'var(--ink-soft)' }}>{v.d}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-
-          {/* Switching callout */}
-          <Reveal>
-            <div className="mkt-card" style={{ marginTop: 48, padding: '36px 40px', background: 'var(--paper-warm)' }}>
-              <div className="mkt-grid-2" style={{ gap: 40, alignItems: 'center' }}>
-                <div>
-                  <div className="mkt-kicker" style={{ marginBottom: 14 }}>
-                    <span className="mkt-kicker-dot" style={{ background: '#3F7FB8' }} />
-                    Switching from another system?
-                  </div>
-                  <h3 style={{ fontFamily: 'var(--serif)', fontSize: 28, margin: '0 0 10px', lineHeight: 1.15 }}>
-                    Bring your members with you in minutes.
-                  </h3>
-                  <p style={{ margin: 0, color: 'var(--ink-soft)', fontSize: 17 }}>
-                    Export your member list from your current system and import it into Focal Point.
-                    Then email your whole membership in one click so they can set up their new account quickly.
-                    Members do need to create a new account here.
-                  </p>
-                </div>
-                <div style={{ display: 'grid', gap: 12 }}>
-                  {[
-                    'Import your member list from a spreadsheet (CSV)',
-                    'Email the whole membership to set up new accounts quickly',
-                    'Export your member list any time, so you are never locked in',
-                  ].map((f, i) => (
-                    <div key={i} className="mkt-feat-row">
-                      <span className="mkt-check"><IconCheck /></span>
-                      <span>{f}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </Reveal>
         </div>
       </section>
 
@@ -165,10 +114,10 @@ export default async function HomePage({
           </div>
           <div className="mkt-grid-4">
             {([
-              { c: '#E26A3E', t: 'Competition Management', d: 'Highly configurable, yet simple for members to enter and for admins to run.', I: IconTrophy },
-              { c: '#3FA889', t: 'Results & Awards',       d: 'Instant results, plus year-long standings, awards and recognition.',         I: IconStar   },
-              { c: '#7A4DAA', t: 'Judge Portal',           d: 'Triage buckets, details, comments and multiple judges. No account needed.',  I: IconGavel  },
-              { c: '#3F7FB8', t: 'Club & Member Galleries', d: 'Public or private galleries to showcase your club and its members.',        I: IconImage  },
+              { c: '#E26A3E', t: 'Competitions',      d: 'Highly configurable and easy to schedule, with a simple way for members to submit their images.', I: IconTrophy },
+              { c: '#3FA889', t: 'Results & Awards', d: 'Awards and statuses calculate automatically all year, so members always see the latest standings.', I: IconStar },
+              { c: '#7A4DAA', t: 'Judge Portal',     d: 'A state-of-the-art judging area with multiple views. Passcode access, with no judge accounts needed.', I: IconGavel },
+              { c: '#3F7FB8', t: 'Galleries',        d: 'Easy to create and share within your club or worldwide, to show off the art your members create.', I: IconImage },
             ] as const).map((f, i) => (
               <Reveal key={i} delay={i * 60}>
                 <div className="mkt-card" style={{ background: 'var(--paper-warm)' }}>
@@ -180,6 +129,45 @@ export default async function HomePage({
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ── SWITCHING ── */}
+      <section className="mkt-band">
+        <div className="mkt-wrap">
+          {/* Switching callout */}
+          <Reveal>
+            <div className="mkt-card" style={{ padding: '36px 40px', background: 'var(--paper-warm)' }}>
+              <div className="mkt-grid-2" style={{ gap: 40, alignItems: 'center' }}>
+                <div>
+                  <div className="mkt-kicker" style={{ marginBottom: 14 }}>
+                    <span className="mkt-kicker-dot" style={{ background: '#3F7FB8' }} />
+                    Switching from another system?
+                  </div>
+                  <h3 style={{ fontFamily: 'var(--serif)', fontSize: 28, margin: '0 0 10px', lineHeight: 1.15 }}>
+                    Bring your members with you in minutes.
+                  </h3>
+                  <p style={{ margin: 0, color: 'var(--ink-soft)', fontSize: 17 }}>
+                    Already using one of those tough-to-use applications? We make it easy to move your
+                    membership over. Export the list, import it here, and with one button everyone gets an
+                    email to create a new login in Focal Point and they&apos;re good to go!
+                  </p>
+                </div>
+                <div style={{ display: 'grid', gap: 12 }}>
+                  {[
+                    'Import your member list from a spreadsheet (CSV)',
+                    'Email the whole membership to set up new accounts quickly',
+                    'Export your member list any time, so you are never locked in',
+                  ].map((f, i) => (
+                    <div key={i} className="mkt-feat-row">
+                      <span className="mkt-check"><IconCheck /></span>
+                      <span>{f}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 
@@ -347,16 +335,22 @@ export default async function HomePage({
       </section>
 
       {SHOW_DONATION_CALLOUT && (
-        <section className="mkt-band" style={{ paddingTop: 40, paddingBottom: 40 }}>
+        <section className="mkt-band" style={{ background: 'var(--paper-warm)' }}>
           <div className="mkt-wrap" style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
-            <p style={{ fontSize: 16, color: 'var(--ink-soft)', margin: 0, lineHeight: 1.6 }}>
-              To promote photography and grow the craft, {DONATION_PERCENT}% of every subscription fee goes to
-              a charity your club chooses when it signs up: {CHARITIES[0].name} or the {CHARITIES[1].name}.
+            <div className="mkt-kicker" style={{ marginBottom: 14, justifyContent: 'center' }}>
+              <span className="mkt-kicker-dot" style={{ background: '#3FA889' }} />
+              Giving back
+            </div>
+            <h2 className="mkt-display" style={{ marginBottom: 16 }}>Helping photography grow</h2>
+            <p style={{ fontSize: 17, color: 'var(--ink-soft)', margin: 0, lineHeight: 1.6 }}>
+              We want photography to reach as many people as possible. That&apos;s why {DONATION_PERCENT}% of every
+              subscription fee goes to a charity your club chooses when it signs up: {CHARITIES[0].name} or
+              the {CHARITIES[1].name}.
             </p>
             {SHOW_CHARITY_LOGOS ? (
-              <div style={{ marginTop: 20 }}><CharityLogos height={64} /></div>
+              <div style={{ marginTop: 24 }}><CharityLogos height={64} /></div>
             ) : (
-              <div style={{ display: 'flex', gap: 28, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginTop: 16 }}>
+              <div style={{ display: 'flex', gap: 28, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginTop: 20 }}>
                 {CHARITIES.map(c => (
                   <a key={c.name} href={c.url} target="_blank" rel="noopener noreferrer"
                      style={{ color: 'var(--ink)', textDecoration: 'underline', fontSize: 16 }}>
