@@ -94,9 +94,50 @@ export default async function HomePage({
             title={<>Competitions your members <em style={{ color: '#3FA889' }}>actually understand.</em></>}
             lead={<>Current club management tools feel twenty years old, over-complicated and hard to use. Focal Point changes all of that. It&apos;s easy to set up, manage and use, whether you&apos;re a member, a judge or an admin.<br /><br />Our sole focus is a tool that is incredibly easy and intuitive for everyone. Camera club software should be the engine that keeps the club moving, growing and connected: members enter in a few taps, judges need no account, and results and awards are ready when the judging ends.</>}
           />
+        </div>
+      </section>
+
+      {/* ── FEATURE TEASERS ── */}
+      <section className="mkt-band" style={{ background: 'var(--surface-amber)', padding: '96px 0' }}>
+        <div className="mkt-wrap">
+          <div style={{ display: 'flex', alignItems: 'end', justifyContent: 'space-between', marginBottom: 48, gap: 32, flexWrap: 'wrap' }}>
+            <div style={{ maxWidth: '44ch' }}>
+              <div className="mkt-kicker" style={{ marginBottom: 16 }}>
+                <span className="mkt-kicker-dot" style={{ background: '#7A4DAA' }} />
+                What&apos;s inside
+              </div>
+              <h2 className="mkt-display">A full kit. <em>Nothing extra.</em></h2>
+            </div>
+            <Link href="/features" className="mkt-btn mkt-btn-ghost">
+              Tour every feature <IconArrow />
+            </Link>
+          </div>
+          <div className="mkt-grid-4">
+            {([
+              { c: '#E26A3E', t: 'Competitions',      d: 'Highly configurable and easy to schedule, with a simple way for members to submit their images.', I: IconTrophy },
+              { c: '#3FA889', t: 'Results & Awards', d: 'Awards and statuses calculate automatically all year, so members always see the latest standings.', I: IconStar },
+              { c: '#7A4DAA', t: 'Judge Portal',     d: 'A state-of-the-art judging area with multiple views. Passcode access, with no judge accounts needed.', I: IconGavel },
+              { c: '#3F7FB8', t: 'Galleries',        d: 'Easy to create and share within your club or worldwide, to show off the art your members create.', I: IconImage },
+            ] as const).map((f, i) => (
+              <Reveal key={i} delay={i * 60}>
+                <div className="mkt-card" style={{ background: 'var(--paper-warm)' }}>
+                  <div className="mkt-card-accent" style={{ background: f.c }} />
+                  <div style={{ color: f.c, marginBottom: 14 }}><f.I /></div>
+                  <h3 style={{ fontFamily: 'var(--serif)', fontSize: 22, margin: '0 0 8px', lineHeight: 1.2 }}>{f.t}</h3>
+                  <p style={{ margin: 0, color: 'var(--ink-soft)', fontSize: 15 }}>{f.d}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── SWITCHING ── */}
+      <section className="mkt-band">
+        <div className="mkt-wrap">
           {/* Switching callout */}
           <Reveal>
-            <div className="mkt-card" style={{ marginTop: 8, padding: '36px 40px', background: 'var(--paper-warm)' }}>
+            <div className="mkt-card" style={{ padding: '36px 40px', background: 'var(--paper-warm)' }}>
               <div className="mkt-grid-2" style={{ gap: 40, alignItems: 'center' }}>
                 <div>
                   <div className="mkt-kicker" style={{ marginBottom: 14 }}>
@@ -127,41 +168,6 @@ export default async function HomePage({
               </div>
             </div>
           </Reveal>
-        </div>
-      </section>
-
-      {/* ── FEATURE TEASERS ── */}
-      <section className="mkt-band" style={{ background: 'var(--surface-amber)', padding: '96px 0' }}>
-        <div className="mkt-wrap">
-          <div style={{ display: 'flex', alignItems: 'end', justifyContent: 'space-between', marginBottom: 48, gap: 32, flexWrap: 'wrap' }}>
-            <div style={{ maxWidth: '44ch' }}>
-              <div className="mkt-kicker" style={{ marginBottom: 16 }}>
-                <span className="mkt-kicker-dot" style={{ background: '#7A4DAA' }} />
-                What&apos;s inside
-              </div>
-              <h2 className="mkt-display">A full kit. <em>Nothing extra.</em></h2>
-            </div>
-            <Link href="/features" className="mkt-btn mkt-btn-ghost">
-              Tour every feature <IconArrow />
-            </Link>
-          </div>
-          <div className="mkt-grid-4">
-            {([
-              { c: '#E26A3E', t: 'Competition Management', d: 'Highly configurable and easy to schedule, with a simple way for members to submit their images.', I: IconTrophy },
-              { c: '#3FA889', t: 'Results & Awards',       d: 'Multiple awards and statuses are calculated automatically across the year. Members always see the latest, with no spreadsheet work.',         I: IconStar   },
-              { c: '#7A4DAA', t: 'Judge Portal',           d: 'A state-of-the-art judging area with multiple views to suit any judging setup. Passcode access, and no judge accounts needed.',  I: IconGavel  },
-              { c: '#3F7FB8', t: 'Club & Member Galleries', d: 'Easy to create for members and clubs, and shareable within the club or across the world. Let anyone you choose see the creativity in your club.',        I: IconImage  },
-            ] as const).map((f, i) => (
-              <Reveal key={i} delay={i * 60}>
-                <div className="mkt-card" style={{ background: 'var(--paper-warm)' }}>
-                  <div className="mkt-card-accent" style={{ background: f.c }} />
-                  <div style={{ color: f.c, marginBottom: 14 }}><f.I /></div>
-                  <h3 style={{ fontFamily: 'var(--serif)', fontSize: 22, margin: '0 0 8px', lineHeight: 1.2 }}>{f.t}</h3>
-                  <p style={{ margin: 0, color: 'var(--ink-soft)', fontSize: 15 }}>{f.d}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
         </div>
       </section>
 
