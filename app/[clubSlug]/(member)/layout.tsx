@@ -106,7 +106,10 @@ export default async function MemberLayout({
           navTabOrder={(clubSettings as any)?.page_visibility?.nav_tab_order ?? undefined}
         />
         {!club?.is_published && membership?.role === 'admin' && (
-          <><DraftPreviewBanner clubSlug={clubSlug} /><MemberWelcomeGate clubSlug={clubSlug} /></>
+          <DraftPreviewBanner clubSlug={clubSlug} />
+        )}
+        {membership?.role === 'admin' && (
+          <MemberWelcomeGate clubSlug={clubSlug} draft={!club?.is_published} />
         )}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
           {children}

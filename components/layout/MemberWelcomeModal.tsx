@@ -1,12 +1,15 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material'
 import { BrandLockup } from '@/components/brand/BrandLockup'
 import { dismissMemberWelcome } from '@/app/[clubSlug]/(admin)/admin/welcome-actions'
 
-export default function MemberWelcomeModal({ name, clubSlug }: { name: string; clubSlug: string }) {
-  const [open, setOpen] = useState(true)
+export default function MemberWelcomeModal({ name, clubSlug, autoOpen }: { name: string; clubSlug: string; autoOpen: boolean }) {
+  // ?welcome=1 replays the modal on demand (the gate only renders it for admins)
+  const forced = useSearchParams().get('welcome') === '1'
+  const [open, setOpen] = useState(autoOpen || forced)
   const [, startTransition] = useTransition()
 
   function close() {

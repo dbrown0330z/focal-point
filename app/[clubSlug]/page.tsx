@@ -148,7 +148,8 @@ export default async function ClubHomePage({
               customTabs={[]}
               pendingCount={0}
             />
-            {isDraft && <><DraftPreviewBanner clubSlug={clubSlug} /><MemberWelcomeGate clubSlug={clubSlug} /></>}
+            {isDraft && <DraftPreviewBanner clubSlug={clubSlug} />}
+            {membership.role === 'admin' && <MemberWelcomeGate clubSlug={clubSlug} draft={!!isDraft} />}
             <div className="flex flex-1 flex-col items-start">
               <HomepageComingSoon clubName={clubName} clubSlug={clubSlug} />
             </div>
@@ -190,7 +191,8 @@ export default async function ClubHomePage({
             customTabs={customTabs ?? []}
             pendingCount={pendingCount ?? 0}
           />
-          {isDraft && <><DraftPreviewBanner clubSlug={clubSlug} /><MemberWelcomeGate clubSlug={clubSlug} /></>}
+          {isDraft && <DraftPreviewBanner clubSlug={clubSlug} />}
+            {membership.role === 'admin' && <MemberWelcomeGate clubSlug={clubSlug} draft={!!isDraft} />}
           <WelcomeHeader
             firstName={(profile as { first_name: string | null }).first_name || profile.display_name.split(' ')[0]}
             userId={user.id}

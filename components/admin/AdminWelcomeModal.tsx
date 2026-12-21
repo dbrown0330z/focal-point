@@ -1,14 +1,17 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material'
 import { BrandLockup } from '@/components/brand/BrandLockup'
 import { dismissAdminWelcome } from '@/app/[clubSlug]/(admin)/admin/welcome-actions'
 
 const SETUP_ITEMS = ['Club basics', 'Competition defaults', 'Dues & Payment', 'Homepage']
 
-export default function AdminWelcomeModal({ name, clubName }: { name: string; clubName: string }) {
-  const [open, setOpen] = useState(true)
+export default function AdminWelcomeModal({ name, clubName, autoOpen }: { name: string; clubName: string; autoOpen: boolean }) {
+  // ?welcome=1 replays the modal on demand (admins only; this page is admin-only)
+  const forced = useSearchParams().get('welcome') === '1'
+  const [open, setOpen] = useState(autoOpen || forced)
   const [, startTransition] = useTransition()
 
   function close() {

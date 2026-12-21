@@ -68,12 +68,14 @@ export default async function AdminDashboardPage() {
   const { data: { user } } = await supabase.auth.getUser()
   let showWelcome = false
   let welcomeName = 'there'
+  let welcomeAvailable = false
   if (user) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data: seenRow, error: seenErr } = await (admin.from('club_memberships') as any)
       .select('admin_welcome_seen_at').eq('club_id', clubId).eq('user_id', user.id).maybeSingle()
-    showWelcome = !seenErr && !!seenRow && seenRow.admin_welcome_seen_at == null
-    if (showWelcome) {
+    welcomeAvailable = !seenErr && !!seenRow
+    showWelcome = welcomeAvailable && seenRow.admin_welcome_seen_at == null
+    if (welcomeAvailable) {
       const { data: me } = await admin.from('profiles').select('display_name').eq('id', user.id).maybeSingle()
       welcomeName = me?.display_name?.trim().split(' ')[0] || 'there'
     }
@@ -149,7 +151,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="space-y-8">
-      {showWelcome && <AdminWelcomeModal name={welcomeName} clubName={welcomeClubName} />}
+      {welcomeAvailable && <AdminWelcomeModal name={welcomeName} clubName={welcomeClubName} autoOpen={showWelcome} />}
       <div>
         <h1 className="text-[22px] font-bold tracking-[-0.015em] text-content-primary">Dashboard</h1>
         <p className="mt-1 text-sm text-content-secondary">Club overview</p>
