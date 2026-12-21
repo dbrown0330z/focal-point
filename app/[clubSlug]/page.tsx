@@ -11,6 +11,7 @@ import HomepageRenderer from '@/components/home/HomepageRenderer'
 import WelcomeHeader from '@/components/home/WelcomeHeader'
 import HomepageComingSoon from '@/components/home/HomepageComingSoon'
 import DraftPreviewBanner from '@/components/layout/DraftPreviewBanner'
+import MemberWelcomeGate from '@/components/layout/MemberWelcomeGate'
 import { DEFAULT_BLOCKS, mergeBlocks, type ContentBlock } from '@/lib/homepage/types'
 import { logout } from '@/app/(auth)/actions'
 import { AppFooter } from '@/components/layout/AppFooter'
@@ -148,6 +149,7 @@ export default async function ClubHomePage({
               pendingCount={0}
             />
             {isDraft && <DraftPreviewBanner clubSlug={clubSlug} />}
+            {membership.role === 'admin' && <MemberWelcomeGate clubSlug={clubSlug} draft={!!isDraft} />}
             <div className="flex flex-1 flex-col items-start">
               <HomepageComingSoon clubName={clubName} clubSlug={clubSlug} />
             </div>
@@ -190,6 +192,7 @@ export default async function ClubHomePage({
             pendingCount={pendingCount ?? 0}
           />
           {isDraft && <DraftPreviewBanner clubSlug={clubSlug} />}
+            {membership.role === 'admin' && <MemberWelcomeGate clubSlug={clubSlug} draft={!!isDraft} />}
           <WelcomeHeader
             firstName={(profile as { first_name: string | null }).first_name || profile.display_name.split(' ')[0]}
             userId={user.id}

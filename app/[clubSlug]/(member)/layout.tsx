@@ -8,6 +8,7 @@ import MemberNav from '@/components/layout/MemberNav'
 import MemberThemeProvider from '@/components/layout/MemberThemeProvider'
 import { AppFooter } from '@/components/layout/AppFooter'
 import DraftPreviewBanner from '@/components/layout/DraftPreviewBanner'
+import MemberWelcomeGate from '@/components/layout/MemberWelcomeGate'
 
 export default async function MemberLayout({
   children,
@@ -106,6 +107,9 @@ export default async function MemberLayout({
         />
         {!club?.is_published && membership?.role === 'admin' && (
           <DraftPreviewBanner clubSlug={clubSlug} />
+        )}
+        {membership?.role === 'admin' && (
+          <MemberWelcomeGate clubSlug={clubSlug} draft={!club?.is_published} />
         )}
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
           {children}

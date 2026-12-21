@@ -3,6 +3,8 @@ import { isScheduled, displayStatus } from '@/lib/competition-status'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
 import Link from 'next/link'
+import AdminWelcomeModal from '@/components/admin/AdminWelcomeModal'
+import { getClubContext } from '@/lib/club-context'
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime()
@@ -14,6 +16,10 @@ function timeAgo(dateStr: string): string {
   if (days === 1) return 'Yesterday'
   if (days < 7)   return `${days}d ago`
   return new Date(dateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+function clubSettingsName(s: unknown): string | null {
+  return ((s as { club_name?: string | null } | null)?.club_name ?? '').trim() || null
 }
 
 export default async function AdminDashboardPage() {
@@ -37,7 +43,7 @@ export default async function AdminDashboardPage() {
     admin.from('competitions').select('id, title, status, opens_at, closes_at').eq('club_id', clubId).in('status', ['open', 'judging']).is('deleted_at', null).order('created_at', { ascending: false }),
     admin.from('competitions').select('id, title, created_at').eq('club_id', clubId).is('deleted_at', null).order('created_at', { ascending: false }).limit(3),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (admin.from('club_settings').select('membership_terms_reviewed, approval_mode').eq('club_id', clubId).single() as any),
+    (admin.from('club_settings').select('membership_terms_reviewed, approval_mode, club_name').eq('club_id', clubId).single() as any),
     admin.from('clubs').select('verified_at').eq('id', clubId).single(),
     admin.from('club_memberships').select('user_id, created_at').eq('club_id', clubId).order('created_at', { ascending: false }).limit(3),
   ])
@@ -56,6 +62,25 @@ export default async function AdminDashboardPage() {
   const { data: recentSubmissions } = uniqueCompIds.length > 0
     ? await admin.from('submissions').select('id, submitted_at, images(title), profiles!member_id(display_name)').in('competition_id', uniqueCompIds).order('submitted_at', { ascending: false }).limit(4)
     : { data: [] }
+
+  // Welcome modal: shown once per admin per club. If the column is missing
+  // (migration not applied yet) the query errors and the modal is skipped.
+  const { data: { user } } = await supabase.auth.getUser()
+  let showWelcome = false
+  let welcomeName = 'there'
+  let welcomeAvailable = false
+  if (user) {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { data: seenRow, error: seenErr } = await (admin.from('club_memberships') as any)
+      .select('admin_welcome_seen_at').eq('club_id', clubId).eq('user_id', user.id).maybeSingle()
+    welcomeAvailable = !seenErr && !!seenRow
+    showWelcome = welcomeAvailable && seenRow.admin_welcome_seen_at == null
+    if (welcomeAvailable) {
+      const { data: me } = await admin.from('profiles').select('display_name').eq('id', user.id).maybeSingle()
+      welcomeName = me?.display_name?.trim().split(' ')[0] || 'there'
+    }
+  }
+  const welcomeClubName = (clubSettingsName(clubSettings) || (await getClubContext())?.clubName || 'your club')
 
   // Trial banner calculation
   const TRIAL_DAYS = 60
@@ -126,6 +151,7 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="space-y-8">
+      {welcomeAvailable && <AdminWelcomeModal name={welcomeName} clubName={welcomeClubName} autoOpen={showWelcome} />}
       <div>
         <h1 className="text-[22px] font-bold tracking-[-0.015em] text-content-primary">Dashboard</h1>
         <p className="mt-1 text-sm text-content-secondary">Club overview</p>
