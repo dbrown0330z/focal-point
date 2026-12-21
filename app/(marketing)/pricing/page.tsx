@@ -49,10 +49,10 @@ const TIERS = [
 ]
 
 const ALL_FEATURES = [
-  'Online judging portal — judges need no account',
+  'Online judging portal for multiple judges',
   'Member management and onboarding',
   'Unlimited competitions and categories',
-  'Blind scoring with multi-round support',
+  'Blind scoring',
   'Automated results, standings, and awards',
   'Club website with public-facing pages',
   'Member image library and galleries',
@@ -60,7 +60,7 @@ const ALL_FEATURES = [
   'Document library',
   'Automated email notifications',
   'PDF and CSV result exports',
-  'Member list import included',
+  'Member list import and data export',
 ]
 
 const DIFFS = [
@@ -70,7 +70,7 @@ const DIFFS = [
   },
   {
     title: 'Judges never need an account',
-    desc:  'Judges open a private link and enter a code. No sign-up, no passwords, no chasing judges to log in. Access closes when judging ends, and judging is included on every plan with no per-judge fees.',
+    desc:  'Judges open a private link and enter a code. No sign-up, no passwords, no chasing judges to log in. Access is limited to one competition and closes when judging ends.',
   },
   {
     title: 'No spreadsheets, ever',
