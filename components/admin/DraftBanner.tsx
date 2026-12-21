@@ -238,7 +238,7 @@ function ActivateDialog({
               opacity: publishing ? 0.7 : 1, fontFamily: 'inherit',
             }}
           >
-            {publishing ? 'Activating…' : 'Activate member site →'}
+            {publishing ? 'Activating…' : 'Activate member portal →'}
           </button>
         </div>
       </div>
@@ -321,7 +321,7 @@ export default function DraftBanner({ checklist }: { checklist: DraftChecklist }
               opacity: publishing ? 0.7 : 1, fontFamily: 'inherit',
             }}
           >
-            Activate member site →
+            Activate member portal →
           </button>
         </div>
 

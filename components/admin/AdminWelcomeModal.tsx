@@ -3,24 +3,30 @@
 import { useState, useTransition } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { Box, Button, Dialog, DialogActions, DialogContent, Typography } from '@mui/material'
-import SettingsRoundedIcon from '@mui/icons-material/SettingsRounded'
-import BuildRoundedIcon from '@mui/icons-material/BuildRounded'
 import { dismissAdminWelcome } from '@/app/[clubSlug]/(admin)/admin/welcome-actions'
 
 const SETUP_ITEMS = ['Club basics', 'Competition defaults', 'Dues & Payment', 'Homepage']
 
-/** Small "configure" illustration: a gear with a wrench on a soft blue disc. */
+// Same outline cog used for "Club Basics" in the admin nav (24x24, 2px round stroke).
+const COG_OUTER = 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'
+const COG_HUB = 'M15 12a3 3 0 11-6 0 3 3 0 016 0z'
+
+function Cog({ size, color, sx }: { size: number; color: string; sx?: object }) {
+  return (
+    <Box component="svg" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} sx={{ position: 'absolute', ...sx }}>
+      <path d={COG_OUTER} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={COG_HUB} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+    </Box>
+  )
+}
+
+/** A trio of gears in the admin nav icon style, meshing together. */
 function ConfigureIllustration() {
   return (
-    <Box
-      aria-hidden
-      sx={{
-        position: 'relative', width: 88, height: 88, mx: 'auto', mb: 2, borderRadius: '50%',
-        bgcolor: 'rgba(26,111,196,0.10)', color: 'primary.main',
-      }}
-    >
-      <SettingsRoundedIcon sx={{ position: 'absolute', top: 14, left: 12, fontSize: 56 }} />
-      <BuildRoundedIcon sx={{ position: 'absolute', bottom: 12, right: 12, fontSize: 32, color: 'secondary.main', transform: 'scaleX(-1)' }} />
+    <Box aria-hidden sx={{ position: 'relative', width: 150, height: 96, mx: 'auto', mb: 2.5 }}>
+      <Cog size={64} color="#1A6FC4" sx={{ left: 44, top: 20 }} />
+      <Cog size={42} color="#4A6880" sx={{ left: 14, top: 4 }} />
+      <Cog size={34} color="#1A6FC4" sx={{ left: 100, top: 2 }} />
     </Box>
   )
 }
@@ -38,7 +44,7 @@ export default function AdminWelcomeModal({ name, clubName, autoOpen }: { name: 
 
   return (
     <Dialog open={open} onClose={close} maxWidth="sm" fullWidth aria-labelledby="admin-welcome-title">
-      <DialogContent sx={{ pt: 4, px: { xs: 3, sm: 5 } }}>
+      <DialogContent sx={{ pt: 6, px: { xs: 4, sm: 7 }, pb: 2 }}>
         <ConfigureIllustration />
         <Typography id="admin-welcome-title" component="h2" sx={{ fontWeight: 700, fontSize: 26, textAlign: 'center', mb: 1 }}>
           Welcome, {name}! We&apos;re so glad you&apos;re here.
@@ -48,22 +54,22 @@ export default function AdminWelcomeModal({ name, clubName, autoOpen }: { name: 
         </Typography>
 
         <Typography sx={{ fontSize: 15, mb: 1.5 }}>
-          You&apos;re in the <strong>admin area</strong> of your site, which only you and anyone else you designate as an admin can see.
+          You&apos;re in the <strong>admin area</strong> of your site, which only you and anyone else you designate as an admin can see. Stay here to configure your entire club.
         </Typography>
         <Typography sx={{ fontSize: 15, mb: 1.5 }}>
           To see what your members will see, click <strong>Go to Member Portal</strong> at any time.
         </Typography>
         <Typography sx={{ fontSize: 15, mb: 1 }}>
-          Members won&apos;t see the member site until you click <strong>Activate member site</strong> at the top of the admin area. Before you do, it&apos;s a good idea to get a few things squared away:
+          Members won&apos;t see the member portal until you click <strong>Activate member portal</strong> at the top of the admin area. Before you do, it&apos;s a good idea to get a few things squared away:
         </Typography>
-        <Box component="ul" sx={{ m: 0, mb: 1.5, pl: 3, fontSize: 15, listStyleType: 'disc', '& li': { display: 'list-item', mb: 0.25 } }}>
+        <Box component="ul" sx={{ m: 0, mb: 1.5, pl: 5, fontSize: 15, listStyleType: 'disc', '& li': { display: 'list-item', mb: 0.25 } }}>
           {SETUP_ITEMS.map(item => <li key={item}>{item}</li>)}
         </Box>
         <Typography sx={{ fontSize: 15 }}>
-          Moving from a different application? Export your member list and import it here. Once you activate the member portal, you&apos;ll be able to send out invites and start welcoming your members in.
+          Moving from a different application? Export your member list there, and import it here. Once you activate the member portal, you&apos;ll be able to send out invites and start welcoming your members in.
         </Typography>
       </DialogContent>
-      <DialogActions sx={{ justifyContent: 'center', px: 3, pb: 3 }}>
+      <DialogActions sx={{ justifyContent: 'center', px: 3, pb: 4 }}>
         <Button variant="contained" size="large" onClick={close}>Set up my club!</Button>
       </DialogActions>
     </Dialog>
