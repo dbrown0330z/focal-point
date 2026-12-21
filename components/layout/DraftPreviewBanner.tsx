@@ -82,7 +82,7 @@ export default function DraftPreviewBanner({ clubSlug }: { clubSlug: string }) {
             </span>
           </div>
           <p style={{ margin: '0 0 4px', fontSize: 14, color: 'var(--text-primary)', lineHeight: 1.6 }}>
-            You&rsquo;re previewing the member site — only admins can see this right now. Members who visit this URL see a{' '}
+            You&rsquo;re previewing the member portal — only admins can see this right now. Members who visit this URL see a{' '}
             <Link href={`/${clubSlug}/coming-soon`} target="_blank" style={{ color: 'var(--status-warning-text)', textDecoration: 'underline', fontWeight: 600 }}>
               coming soon page
             </Link>

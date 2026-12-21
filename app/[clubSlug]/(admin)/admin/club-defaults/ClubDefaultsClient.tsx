@@ -814,7 +814,7 @@ export default function ClubDefaultsClient({
         </Field>
         <Divider sx={{ my: '20px' }} />
 
-        <Field label="Club logo" hint="Displayed on the member site and in communications.">
+        <Field label="Club logo" hint="Displayed on the member portal and in communications.">
           <LogoUpload current={s.logo_path} onUploaded={url => set('logo_path', url)} onRemoved={() => set('logo_path', null)} />
         </Field>
         <Divider sx={{ my: '20px' }} />
