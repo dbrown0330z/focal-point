@@ -38,7 +38,7 @@ export default function MemberWelcomeModal({ name, clubSlug, autoOpen }: { name:
           As you configure the admin portal, you can flip back to this view to see how things will ultimately look to your members. Go back and forth as many times as needed until you feel like you&apos;ve got it where you want it.
         </Typography>
         <Typography sx={{ fontSize: 15, mb: 1 }}>Some suggestions:</Typography>
-        <Box component="ul" sx={{ m: 0, mb: 1.5, pl: 3, fontSize: 15 }}>
+        <Box component="ul" sx={{ m: 0, mb: 1.5, pl: 3, fontSize: 15, listStyleType: 'disc', '& li': { display: 'list-item' } }}>
           {suggestions.map((s, i) => <li key={i}>{s}</li>)}
         </Box>
         <Typography sx={{ fontSize: 15, mb: 1.5 }}>
