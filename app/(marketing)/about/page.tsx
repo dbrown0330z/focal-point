@@ -69,23 +69,6 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* ── GROWING THE CRAFT ── */}
-      <section className="mkt-band" style={{ background: 'var(--ink)', color: 'var(--paper)' }}>
-        <div className="mkt-wrap" style={{ maxWidth: 760, margin: '0 auto', textAlign: 'center' }}>
-          <div className="mkt-kicker" style={{ marginBottom: 18, justifyContent: 'center', color: 'var(--paper)' }}>
-            <span className="mkt-kicker-dot" style={{ background: '#3FA889' }} />
-            Giving back
-          </div>
-          <h2 className="mkt-display" style={{ marginBottom: 16, color: 'var(--paper)' }}>Growing the craft</h2>
-          <p style={{ margin: '0 0 32px', opacity: 0.85, fontSize: 17 }}>
-            We&apos;re committed to the growth of photography and to helping as many people as possible
-            find their way into it. That&apos;s why a percentage of every subscription goes to charities
-            that put cameras and opportunity in people&apos;s hands.
-          </p>
-          {SHOW_CHARITY_LOGOS && <CharityLogos height={88} />}
-        </div>
-      </section>
-
       {/* ── VALUES ── */}
       <section className="mkt-band" style={{ background: 'var(--surface-blue)' }}>
         <div className="mkt-wrap">
@@ -106,6 +89,22 @@ export default function AboutPage() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ── GROWING THE CRAFT ── */}
+      <section className="mkt-band" style={{ background: 'var(--paper-warm)' }}>
+        <div className="mkt-wrap" style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
+          <div className="mkt-kicker" style={{ marginBottom: 14, justifyContent: 'center' }}>
+            <span className="mkt-kicker-dot" style={{ background: '#3FA889' }} />
+            Why we do this
+          </div>
+          <h2 className="mkt-display" style={{ marginBottom: 16 }}>Photography for everyone</h2>
+          <p style={{ margin: '0 0 24px', color: 'var(--ink-soft)', fontSize: 17 }}>
+            We care about photography. We make it easier to join, grow and manage a club so more people
+            can take part, and a share of every subscription goes to charities that put cameras in people&apos;s hands.
+          </p>
+          {SHOW_CHARITY_LOGOS && <CharityLogos height={56} />}
         </div>
       </section>
 

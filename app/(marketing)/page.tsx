@@ -92,7 +92,7 @@ export default async function HomePage({
           <SectionHeader
             kicker="Why Focal Point"
             title={<>Competitions your members <em style={{ color: '#3FA889' }}>actually understand.</em></>}
-            lead="Most club software is powerful but confusing, and only the one person who set it up can use it. Focal Point is built so the whole club can: members enter in a few taps, judges need no account, and results and awards are ready when the judging ends."
+            lead={<>Current club management tools feel twenty years old, over-complicated and hard to use. Focal Point changes all of that. It&apos;s easy to set up, manage and use, whether you&apos;re a member, a judge or an admin.<br /><br />Our sole focus is a tool that is incredibly easy and intuitive for everyone. Camera club software should be the engine that keeps the club moving, growing and connected: members enter in a few taps, judges need no account, and results and awards are ready when the judging ends.</>}
           />
           <div className="mkt-grid-3">
             {([
@@ -125,9 +125,9 @@ export default async function HomePage({
                     Bring your members with you in minutes.
                   </h3>
                   <p style={{ margin: 0, color: 'var(--ink-soft)', fontSize: 17 }}>
-                    Export your member list from your current system and import it into Focal Point.
-                    Then email your whole membership in one click so they can set up their new account quickly.
-                    Members do need to create a new account here.
+                    Already using one of those tough-to-use applications? We make it easy to move your
+                    membership over. Export the list, import it here, and with one button everyone gets an
+                    email to create a new login in Focal Point and they&apos;re good to go!
                   </p>
                 </div>
                 <div style={{ display: 'grid', gap: 12 }}>
@@ -347,16 +347,22 @@ export default async function HomePage({
       </section>
 
       {SHOW_DONATION_CALLOUT && (
-        <section className="mkt-band" style={{ paddingTop: 40, paddingBottom: 40 }}>
+        <section className="mkt-band" style={{ background: 'var(--paper-warm)' }}>
           <div className="mkt-wrap" style={{ maxWidth: 720, margin: '0 auto', textAlign: 'center' }}>
-            <p style={{ fontSize: 16, color: 'var(--ink-soft)', margin: 0, lineHeight: 1.6 }}>
-              To promote photography and grow the craft, {DONATION_PERCENT}% of every subscription fee goes to
-              a charity your club chooses when it signs up: {CHARITIES[0].name} or the {CHARITIES[1].name}.
+            <div className="mkt-kicker" style={{ marginBottom: 14, justifyContent: 'center' }}>
+              <span className="mkt-kicker-dot" style={{ background: '#3FA889' }} />
+              Giving back
+            </div>
+            <h2 className="mkt-display" style={{ marginBottom: 16 }}>Helping photography grow</h2>
+            <p style={{ fontSize: 17, color: 'var(--ink-soft)', margin: 0, lineHeight: 1.6 }}>
+              We want photography to reach as many people as possible. That&apos;s why {DONATION_PERCENT}% of every
+              subscription fee goes to a charity your club chooses when it signs up: {CHARITIES[0].name} or
+              the {CHARITIES[1].name}.
             </p>
             {SHOW_CHARITY_LOGOS ? (
-              <div style={{ marginTop: 20 }}><CharityLogos height={64} /></div>
+              <div style={{ marginTop: 24 }}><CharityLogos height={64} /></div>
             ) : (
-              <div style={{ display: 'flex', gap: 28, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginTop: 16 }}>
+              <div style={{ display: 'flex', gap: 28, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', marginTop: 20 }}>
                 {CHARITIES.map(c => (
                   <a key={c.name} href={c.url} target="_blank" rel="noopener noreferrer"
                      style={{ color: 'var(--ink)', textDecoration: 'underline', fontSize: 16 }}>

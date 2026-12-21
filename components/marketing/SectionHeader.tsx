@@ -9,7 +9,7 @@ export function SectionHeader({
 }: {
   kicker?:      string
   title:        ReactNode
-  lead?:        string
+  lead?:        ReactNode
   align?:       'left' | 'center'
   kickerColor?: string
 }) {
