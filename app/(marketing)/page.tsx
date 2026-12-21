@@ -92,7 +92,7 @@ export default async function HomePage({
           <SectionHeader
             kicker="Why Focal Point"
             title={<>Club management that&apos;s <em style={{ color: '#3FA889' }}>simple for everyone.</em></>}
-            lead={<>Current club management tools feel twenty years old, over-complicated and hard to use. Focal Point changes all of that. It&apos;s easy to set up, manage and use, whether you&apos;re a member, a judge or an admin.<br /><br />Our sole focus is a tool that is incredibly easy and intuitive for everyone. Camera club software should be the engine that keeps the club moving, growing and connected: members enter in a few taps, judges need no account, and results and awards are ready when the judging ends. Simple. Powerful. Intuitive. Most importantly, simple.</>}
+            lead={<>Current club management tools feel twenty years old, over-complicated and hard to use. Focal Point changes all of that. It&apos;s easy to set up, manage and use, whether you&apos;re a member, a judge or an admin.<br /><br />Our sole focus is a tool that is incredibly easy and intuitive for everyone. Camera club software should be the engine that keeps the club moving, growing and connected: members enter in a few taps, judges need no account, and results and awards are ready when the judging ends. <strong>Powerful. Intuitive. Most importantly, simple.</strong></>}
           />
         </div>
       </section>
