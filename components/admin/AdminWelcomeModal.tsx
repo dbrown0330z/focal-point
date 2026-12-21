@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Box, Button, Dialog, DialogActions, DialogContent, Typography } from '@mui/material'
+import { Box, Button, Dialog, Divider, DialogActions, DialogContent, Typography } from '@mui/material'
 import { dismissAdminWelcome } from '@/app/[clubSlug]/(admin)/admin/welcome-actions'
 
 const SETUP_ITEMS = ['Club basics', 'Competition defaults', 'Dues & Payment', 'Homepage']
@@ -59,12 +59,14 @@ export default function AdminWelcomeModal({ name, clubName, autoOpen }: { name: 
         <Typography sx={{ fontSize: 15, mb: 1.5 }}>
           To see what your members will see, click <strong>Go to Member Portal</strong> at any time.
         </Typography>
+        <Divider sx={{ my: 2 }} />
         <Typography sx={{ fontSize: 15, mb: 1 }}>
           Members won&apos;t see the member portal until you click <strong>Activate member portal</strong> at the top of the admin area. Before you do, it&apos;s a good idea to get a few things squared away:
         </Typography>
         <Box component="ul" sx={{ m: 0, mb: 1.5, pl: 5, fontSize: 15, listStyleType: 'disc', '& li': { display: 'list-item', mb: 0.25 } }}>
           {SETUP_ITEMS.map(item => <li key={item}>{item}</li>)}
         </Box>
+        <Divider sx={{ my: 2 }} />
         <Typography sx={{ fontSize: 15 }}>
           Moving from a different application? Export your member list there, and import it here. Once you activate the member portal, you&apos;ll be able to send out invites and start welcoming your members in.
         </Typography>
