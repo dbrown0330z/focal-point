@@ -234,9 +234,10 @@ function SlimRow({ card }: { card: JudgingCard | ComingSoonCard }) {
 // ─── Main component ───────────────────────────────────────────────────────────
 
 const JUDGING_STATUSES = ['judging', 'judging_on_hold', 'results_pending'] as const
-const MAX_CARDS = 4
+const DEFAULT_COUNT = 4
 
-export default async function DualPanelBlock({ clubSlug, clubId }: { clubSlug: string; clubId: string }) {
+export default async function DualPanelBlock({ clubSlug, clubId, count = DEFAULT_COUNT }: { clubSlug: string; clubId: string; count?: number }) {
+  const MAX_CARDS = count
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   const userId = user?.id ?? null
@@ -286,7 +287,7 @@ export default async function DualPanelBlock({ clubSlug, clubId }: { clubSlug: s
   }
   const allEvents = [...(calData ?? []) as CEvent[], ...compEvents]
   allEvents.sort((a, b) => a.starts_at.localeCompare(b.starts_at))
-  const events = allEvents.slice(0, 4)
+  const events = allEvents.slice(0, count)
 
   // ── Categorise + prioritise competitions ─────────────────────────────────
   type RawComp = { id: string; title: string; short_title: string | null; status: string; opens_at: string | null; closes_at: string | null; results_at: string | null; submission_limit: number | null }
@@ -452,7 +453,7 @@ export default async function DualPanelBlock({ clubSlug, clubId }: { clubSlug: s
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <h2 style={{ fontFamily: 'var(--font-lora, Georgia, serif)', fontSize: 18, fontWeight: 700, letterSpacing: '-0.01em', color: 'var(--text-primary)', lineHeight: 1.3 }}>
-              Next 4 Events
+              Next {count} Events
             </h2>
             <Link href="/calendar" style={{ fontSize: 13, fontWeight: 500, color: 'var(--action-primary)', textDecoration: 'none', flexShrink: 0 }}>
               Calendar →

@@ -73,8 +73,8 @@ const MODAL_META: Record<string, { title: string; description: string }> = {
     description: 'Full-width rotating images that set the visual tone of the homepage',
   },
   'dual-panel': {
-    title:       'Events & competitions (2 columns)',
-    description: 'Upcoming events and open competitions, side by side',
+    title:       'Coming up',
+    description: 'Two columns: upcoming club events (not competitions) on the left, competition dates and activity on the right. The number you choose applies to both.',
   },
   'custom-content': {
     title:       'News & Notes',
@@ -82,19 +82,19 @@ const MODAL_META: Record<string, { title: string; description: string }> = {
   },
   'gallery-preview': {
     title:       'Gallery preview',
-    description: 'Images from a single club gallery — links to the full gallery',
+    description: 'A single strip of thumbnails from one gallery, with a link to the full gallery',
   },
   'club-galleries': {
     title:       'Gallery showcase',
-    description: 'Clickable thumbnails linking to multiple club galleries',
+    description: 'Cover images from several galleries. Clicking a cover opens that gallery’s page',
   },
   'member-spotlight': {
     title:       'Member spotlight',
     description: 'Highlights a member — rotates on each visit',
   },
   'affiliations': {
-    title:       'Affiliations & links',
-    description: 'External links to partner organizations and social media',
+    title:       'Social accounts',
+    description: 'Links to your club’s social media accounts and partner organizations',
   },
   'upcoming-events': {
     title:       'Events (full width)',
@@ -291,7 +291,7 @@ function LargeImageGallerySelect({
       <FormControl size="small" fullWidth>
         <InputLabel sx={{ fontSize: 13 }}>Gallery source</InputLabel>
         <Select value={selectValue} label="Gallery source" onChange={e => onChange(e.target.value === PLACEHOLDER_SOURCE ? '' : e.target.value)} sx={{ fontSize: 13 }}>
-          <MenuItem value={PLACEHOLDER_SOURCE} sx={{ fontSize: 13 }}>Placeholder (until galleries exist)</MenuItem>
+          <MenuItem value={PLACEHOLDER_SOURCE} sx={{ fontSize: 13 }}>Placeholder graphic (doesn’t rotate)</MenuItem>
           <MenuItem value="generic" sx={{ fontSize: 13 }}>Rotating gallery of sample images</MenuItem>
           {clubGalleries.map(g => (
             <MenuItem key={g.id} value={`club:${g.id}`} sx={{ fontSize: 13 }}>
@@ -438,7 +438,7 @@ function GalleryPreviewModalBody({ block, onChange, galleries }: { block: Conten
       </FieldRow>
       {s.galleryId && (
         <Typography sx={{ fontSize: 12, color: 'text.secondary', fontStyle: 'italic' }}>
-          Shows name, photo count, first 4 images, and a link to the full gallery.
+          Shows one strip of thumbnails from this gallery, plus its name, photo count and a link to the full gallery.
         </Typography>
       )}
     </Box>
@@ -461,7 +461,7 @@ function ClubGalleriesModalBody({ block, onChange, galleries }: { block: Content
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Typography sx={{ fontSize: 12, color: 'text.secondary' }}>
-        Select up to {MAX} galleries to feature. They appear as thumbnail cards identical to the Our Club &gt; Galleries page.
+        Select up to {MAX} galleries to feature. Each shows its cover image, and clicking it opens that gallery&rsquo;s page.
       </Typography>
       {publicGalleries.length === 0 ? (
         <Typography sx={{ fontSize: 13, color: 'text.secondary', fontStyle: 'italic' }}>No published galleries yet.</Typography>
@@ -589,7 +589,7 @@ function SpotlightModalBody({ block, onChange, members }: {
 function DualPanelModalBody({ block, onChange }: { block: ContentBlock; onChange: (u: Partial<ContentBlock>) => void }) {
   const s = block.dualPanelSettings ?? { eventCount: 4 as const }
   return (
-    <FieldRow label="Number of events to show">
+    <FieldRow label="Number of items to show (events and competitions)">
       <Box sx={{ display: 'flex', gap: 0.75 }}>
         {([3, 4, 5, 6] as const).map(n => (
           <button key={n} onClick={() => onChange({ dualPanelSettings: { eventCount: n } })} style={{
@@ -1107,13 +1107,13 @@ function BlockEditModal({
 
 const BLOCK_DISPLAY_NAMES: Record<string, string> = {
   'large-image':      'Hero slideshow',
-  'dual-panel':       'Events & competitions (2 columns)',
+  'dual-panel':       'Coming up',
   'upcoming-events':  'Events (full width)',
   'gallery-preview':  'Gallery preview',
   'club-galleries':   'Gallery showcase',
   'competitions':     'Competitions (full width)',
   'member-spotlight': 'Member spotlight',
-  'affiliations':     'Affiliations & links',
+  'affiliations':     'Social accounts',
 }
 
 // ── Block subtitle ─────────────────────────────────────────────────────────────
@@ -1142,7 +1142,9 @@ function BlockCard({
   galleries?:  AdminGalleryData[]
   issue?:      ValidationIssue
 }) {
-  const displayName = block.label ?? BLOCK_DISPLAY_NAMES[block.type] ?? block.name
+  const displayName = block.type === 'custom-content'
+    ? (block.label && block.label !== 'Custom content' ? block.label : (block.name && block.name !== 'Custom content' ? block.name : 'News & Notes'))
+    : (block.label ?? BLOCK_DISPLAY_NAMES[block.type] ?? block.name)
   const subtitle    = getBlockSubtitle(block)
 
   return (
@@ -1532,7 +1534,7 @@ function PreviewBlock({ block, audience, t, compact, galleries }: { block: Conte
       const srcLabel = s.gallerySource.startsWith('club:')
         ? (galleries?.find(g => g.id === s.gallerySource.slice(5))?.name ?? 'Club gallery')
         : s.gallerySource === 'generic' ? 'Rotating gallery of sample images'
-        : s.gallerySource === '' ? 'Placeholder'
+        : s.gallerySource === '' ? 'Placeholder graphic (doesn’t rotate)'
         : (GALLERY_OPTIONS.find(o => o.value === s.gallerySource)?.label ?? s.gallerySource)
       const overlay = (
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg, transparent 60%, rgba(0,0,0,0.45) 100%)', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', padding: '12px 14px' }}>
