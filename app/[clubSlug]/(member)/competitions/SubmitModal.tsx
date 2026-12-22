@@ -433,10 +433,11 @@ function BtnPrimary({ onClick, disabled, children }: { onClick: () => void; disa
 // ─── Step 0: Source choice ─────────────────────────────────────────────────
 
 function SourceStep({
-  onSelectLibrary, onFileSelect,
+  onSelectLibrary, onFileSelect, libraryEmpty = false,
 }: {
   onSelectLibrary: () => void
   onFileSelect:    (f: File) => void
+  libraryEmpty?:   boolean
 }) {
   const [drag, setDrag] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -487,15 +488,17 @@ function SourceStep({
 
         {/* Right: library card */}
         <button
-          type="button" onClick={onSelectLibrary}
+          type="button" onClick={onSelectLibrary} disabled={libraryEmpty}
           style={{
             flex: 1, display: 'flex', flexDirection: 'column',
             alignItems: 'center', justifyContent: 'center', gap: 14,
             borderRadius: 14, border: '2px solid var(--border-default)',
-            background: 'transparent', cursor: 'pointer', fontFamily: 'inherit',
+            background: 'transparent', cursor: libraryEmpty ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
             transition: 'border-color .15s, background .15s',
+            opacity: libraryEmpty ? 0.55 : 1,
           }}
           onMouseEnter={e => {
+            if (libraryEmpty) return
             e.currentTarget.style.borderColor = 'var(--action-primary)'
             e.currentTarget.style.background  = 'rgba(26,111,196,0.04)'
           }}
@@ -514,7 +517,7 @@ function SourceStep({
           <div style={{ textAlign: 'center' }}>
             <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>Choose from my library</p>
             <p style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 6, lineHeight: 1.4 }}>
-              Select a photo you’ve already uploaded
+              {libraryEmpty ? 'Your library is empty. Upload a photo first and it will be saved here.' : 'Select a photo you’ve already uploaded'}
             </p>
           </div>
         </button>
@@ -849,6 +852,7 @@ export default function SubmitModal({
   const [fetchedImages,   setFetchedImages]   = useState<LibraryImage[]>([])
   const [fetchingImages,  setFetchingImages]  = useState(false)
   const hasFetchedRef = useRef(false)
+  const [imagesLoaded,    setImagesLoaded]    = useState(false)
 
   const effectiveLibraryImages = (libraryImagesProp?.length ?? 0) > 0 ? (libraryImagesProp ?? []) : fetchedImages
 
@@ -875,6 +879,7 @@ export default function SubmitModal({
       })))
     } catch { setFetchedImages([]) }
     setFetchingImages(false)
+    setImagesLoaded(true)
   }, [userId, fetchingImages])
 
   const selectedLibraryImage = effectiveLibraryImages.find(img => img.id === selectedImageId) ?? null
@@ -902,6 +907,14 @@ export default function SubmitModal({
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
+
+  // Load the library as soon as the modal opens so we can disable the library option when empty
+  useEffect(() => {
+    if (open && !isLibraryEntry && (libraryImagesProp?.length ?? 0) === 0) fetchLibraryImages()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  const libraryEmpty = (libraryImagesProp?.length ?? 0) === 0 && imagesLoaded && fetchedImages.length === 0
 
   function handleSourceSelect(src: Source) {
     setSource(src); setStep(1)
@@ -1031,7 +1044,7 @@ export default function SubmitModal({
   const twoColumn     = (step === 1 && source === 'upload') || step === 2
 
   const bodyNode = (() => {
-    if (step === 0) return <SourceStep onSelectLibrary={() => handleSourceSelect('library')} onFileSelect={handleSourceFileSelect} />
+    if (step === 0) return <SourceStep onSelectLibrary={() => handleSourceSelect('library')} onFileSelect={handleSourceFileSelect} libraryEmpty={libraryEmpty} />
     if (step === 1 && source === 'upload') {
       return (
         <UploadBody
