@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { Box, Button, Dialog, Divider, DialogActions, DialogContent, Typography } from '@mui/material'
 import { dismissAdminWelcome } from '@/app/[clubSlug]/(admin)/admin/welcome-actions'
 
-const SETUP_ITEMS = ['Club basics', 'Competition defaults', 'Dues & Payment', 'Homepage']
+const SETUP_ITEMS = ['Club basics', 'Competition defaults', 'Dues & Payment', 'Homepage', 'About our club page']
 
 // Same outline cog used for "Club Basics" in the admin nav (24x24, 2px round stroke).
 const COG_OUTER = 'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z'
@@ -47,28 +47,28 @@ export default function AdminWelcomeModal({ name, clubName, autoOpen }: { name: 
       <DialogContent sx={{ pt: 6, px: { xs: 4, sm: 7 }, pb: 2 }}>
         <ConfigureIllustration />
         <Typography id="admin-welcome-title" component="h2" sx={{ fontWeight: 700, fontSize: 26, textAlign: 'center', mb: 1 }}>
-          Welcome, {name}! We&apos;re so glad you&apos;re here.
+          Welcome, {name}! We&apos;re glad you&apos;re here.
         </Typography>
-        <Typography sx={{ fontSize: 16, color: 'text.secondary', textAlign: 'center', mb: 3 }}>
-          It&apos;s great to have {clubName} giving Focal Point a try. The chips at the top of each page will keep guiding you through setup.
+        <Typography sx={{ fontSize: 17, fontWeight: 600, color: 'primary.main', textAlign: 'center', mb: 3 }}>
+          You&apos;re in the admin area for {clubName}.
         </Typography>
 
         <Typography sx={{ fontSize: 15, mb: 1.5 }}>
-          You&apos;re in the <strong>admin area</strong> of your site, which only you and anyone else you designate as an admin can see. Stay here to configure your entire club.
+          Only you (and anyone else you designate as an admin) have access. Stay here to configure your entire club.
         </Typography>
         <Typography sx={{ fontSize: 15, mb: 1.5 }}>
-          To see what your members will see, click <strong>Go to Member Portal</strong> at any time.
+          To see what your members will see, click <strong>Go to Member Portal</strong>{' '}at any time.
         </Typography>
         <Divider sx={{ my: 2 }} />
         <Typography sx={{ fontSize: 15, mb: 1 }}>
-          Members won&apos;t see the member portal until you click <strong>Activate member portal</strong> at the top of the admin area. Before you do, it&apos;s a good idea to get a few things squared away:
+          Members won&apos;t see the member portal until you click <strong>Activate member portal</strong>{' '}at the top of the admin area. Before you do, it&apos;s a good idea to get a few things squared away:
         </Typography>
         <Box component="ul" sx={{ m: 0, mb: 1.5, pl: 5, fontSize: 15, listStyleType: 'disc', '& li': { display: 'list-item', mb: 0.25 } }}>
           {SETUP_ITEMS.map(item => <li key={item}>{item}</li>)}
         </Box>
         <Divider sx={{ my: 2 }} />
         <Typography sx={{ fontSize: 15 }}>
-          Moving from a different application? Export your member list there, and import it here. Once you activate the member portal, you&apos;ll be able to send out invites and start welcoming your members in.
+          Moving from a different application? Export your member list there, and import it here. Once you activate the member portal, you&apos;ll be able to send out invites and start welcoming your members in. Even after you activate, you&apos;ll need to share the link to your site with your club members before they know about it.
         </Typography>
       </DialogContent>
       <DialogActions sx={{ justifyContent: 'center', px: 3, pb: 4 }}>
