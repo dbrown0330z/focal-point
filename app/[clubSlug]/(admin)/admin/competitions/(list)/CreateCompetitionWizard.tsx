@@ -21,7 +21,7 @@ type Template = { id: string; name: string; config: CompetitionConfig }
 const C_LIGHT = {
   surface:            '#FFFFFF',
   sunken:             '#F7F8FA',
-  inputBg:            '#EDF0F5',
+  inputBg:            '#FFFFFF',
   accent:             '#1A6FC4',
   accentBorder:       '#155AA3',
   accentChipBg:       'rgba(26,111,196,0.08)',
@@ -184,8 +184,14 @@ function Stepper({ value, min, max, onChange }: {
   value: number; min: number; max?: number; onChange: (v: number) => void
 }) {
   const c = useContext(ThemeCtx)
-  const dec = () => onChange(Math.max(min, value - 1))
-  const inc = () => onChange(max !== undefined ? Math.min(max, value + 1) : value + 1)
+  const clamp = (n: number) => Math.max(min, max !== undefined ? Math.min(max, n) : n)
+  const [draft, setDraft] = useState<string | null>(null)
+  const dec = () => onChange(clamp(value - 1))
+  const inc = () => onChange(clamp(value + 1))
+  const commit = () => {
+    if (draft !== null && draft.trim() !== '' && !Number.isNaN(Number(draft))) onChange(clamp(Math.round(Number(draft))))
+    setDraft(null)
+  }
   const btn: React.CSSProperties = {
     width: 28, height: 28, borderRadius: 6, border: 'none', background: 'transparent',
     color: c.textSecondary, fontSize: 16, cursor: 'pointer', display: 'flex',
@@ -196,9 +202,20 @@ function Stepper({ value, min, max, onChange }: {
       display: 'flex', gap: 3, alignItems: 'center', padding: 3,
       background: c.inputBg, border: `1px solid ${c.inputBorder}`, borderRadius: 9,
     }}>
-      <button style={btn} onClick={dec}>−</button>
-      <span style={{ minWidth: 36, textAlign: 'center', fontSize: 15, fontWeight: 600, color: c.textPrimary }}>{value}</span>
-      <button style={btn} onClick={inc}>+</button>
+      <button type="button" aria-label="Decrease" style={btn} onClick={dec}>−</button>
+      <input
+        inputMode="numeric" aria-label="Value"
+        value={draft ?? String(value)}
+        onFocus={e => e.currentTarget.select()}
+        onChange={e => setDraft(e.target.value.replace(/[^0-9]/g, ''))}
+        onBlur={commit}
+        onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); commit(); e.currentTarget.blur() } }}
+        style={{
+          width: 44, textAlign: 'center', fontSize: 15, fontWeight: 600, color: c.textPrimary,
+          background: 'transparent', border: 'none', outline: 'none', fontFamily: 'inherit',
+        }}
+      />
+      <button type="button" aria-label="Increase" style={btn} onClick={inc}>+</button>
     </div>
   )
 }
@@ -254,6 +271,10 @@ function TextInput({ value, onChange, placeholder, maxWidth, error, hint }: {
   )
 }
 
+function openPicker(e: React.MouseEvent<HTMLInputElement>) {
+  try { e.currentTarget.showPicker?.() } catch { /* needs a user gesture */ }
+}
+
 function DateInput({ value, onChange, label }: {
   value: string; onChange: (v: string) => void; label?: string
 }) {
@@ -265,6 +286,7 @@ function DateInput({ value, onChange, label }: {
         type="date"
         value={value}
         onChange={e => onChange(e.target.value)}
+        onClick={openPicker}
         style={{
           background: c.inputBg, border: `1px solid ${c.inputBorder}`,
           borderRadius: 9, padding: '8px 12px', fontSize: 14,
@@ -287,7 +309,7 @@ function OptionCard({ selected, onClick, title, desc, unavailable, badge }: {
       disabled={unavailable}
       style={{
         textAlign: 'left', width: '100%', borderRadius: 10, padding: '14px 16px',
-        background: unavailable ? c.inputBg : selected ? c.accentChipBg : c.sunken,
+        background: unavailable ? c.sunken : selected ? c.accentChipBg : c.sunken,
         border: `1.5px solid ${selected ? c.stepCurrent : c.stepPending}`,
         boxShadow: selected ? `0 0 0 1px ${c.accentChipBorder}` : 'none',
                 cursor: unavailable ? 'default' : 'pointer',
@@ -1556,6 +1578,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
                         type="time"
                         value={eventTime}
                         onChange={e => onEventTime(e.target.value)}
+                        onClick={openPicker}
                         style={{
                           background: c.inputBg, border: `1px solid ${c.inputBorder}`,
                           borderRadius: 9, padding: '8px 12px', fontSize: 14, width: 120,
@@ -1603,6 +1626,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
                   type="time"
                   value={eventTime}
                   onChange={e => onEventTime(e.target.value)}
+                  onClick={openPicker}
                   style={{
                     background: c.inputBg, border: `1px solid ${c.inputBorder}`,
                     borderRadius: 9, padding: '8px 12px', fontSize: 14, width: 120,
@@ -1858,6 +1882,9 @@ export default function CreateCompetitionWizard({
           eventDate:            meeting ? eventDate : '',
           eventTime:            meeting ? eventTime : '19:00',
           eventLocationVenue:   meeting ? eventVenue : '',
+          eventLocationMode:    meeting && eventVenue ? 'in-person' : 'not-confirmed',
+          publishAutoDate:      meeting ? '' : eventDate,
+          publishAutoTime:      meeting ? '20:00' : eventTime,
           publicVisibility:     audience === 'public' ? 'public-same-time'
                               : audience === 'members-first' ? 'members-first' : 'members-only',
         }
