@@ -133,8 +133,10 @@ export default function MemberNav({
 
   const initials = getInitials(displayName)
   const isMyImagesActive = pathname.startsWith(`/${clubSlug}/library`)
-  const isCompActive     = pathname.startsWith(`/${clubSlug}/competitions`)
-  const isOurClubActive  = pathname.startsWith(`/${clubSlug}/our-club`)
+  // Standings lives under our-club/ but belongs to the Competitions tab
+  const isStandings      = pathname.startsWith(`/${clubSlug}/our-club/members/standings`)
+  const isCompActive     = pathname.startsWith(`/${clubSlug}/competitions`) || isStandings
+  const isOurClubActive  = pathname.startsWith(`/${clubSlug}/our-club`) && !isStandings
 
   // Build tab definitions in admin-specified order (fallback: default order)
   const DEFAULT_TAB_ORDER = ['home', 'calendar', 'images', 'competitions', 'our-club']

@@ -18,6 +18,7 @@ import { InlineTitle }       from './InlineTitle'
 import { JudgeSection }      from './JudgeSection'
 import { GroupSelect }       from './GroupSelect'
 import { FinalsPanel }       from './FinalsPanel'
+import { SetupSection }      from './SetupSection'
 import { headers } from 'next/headers'
 import { displayStatus } from '@/lib/competition-status'
 
@@ -346,6 +347,47 @@ export default async function CompetitionDetailPage({
         }}
         existingVenues={existingVenues}
       />
+
+      {/* Setup: how this competition was configured */}
+      {(() => {
+        const c = competition as unknown as Record<string, unknown>
+        const yn = (v: unknown) => (v ? 'Yes' : 'No')
+        const reuse: Record<string, string> = {
+          never: 'Never allowed', once: 'Once only', no_reuse: 'Never allowed', allow: 'Allowed',
+          allowed: 'Allowed', after_win: 'Not after a win', unlimited: 'Allowed',
+        }
+        const entryCounts: Record<string, number> = {}
+        for (const r of (submissionRows ?? [])) {
+          if (r.category_id) entryCounts[r.category_id] = (entryCounts[r.category_id] ?? 0) + 1
+        }
+        const rows = [
+          { label: 'Type',            value: toTitleCase(String(c.preset ?? c.competition_type ?? '—')) },
+          { label: 'Judges',          value: String(c.number_of_judges ?? 1) },
+          { label: 'Rounds',          value: c.judging_rounds === 2 ? `Two (top ${c.finalists_per_category ?? 3} per category advance)` : 'One' },
+          { label: 'Scoring',         value: c.score_min != null ? `${c.score_min} to ${c.score_max}${c.allow_half_points ? ', half points allowed' : ''}` : '—' },
+          { label: 'Skill levels',    value: yn(c.uses_levels) },
+          { label: 'Image reuse',     value: reuse[String(c.image_reuse_rule)] ?? toTitleCase(String(c.image_reuse_rule ?? '—')) },
+          { label: 'Capture date required', value: c.require_capture_date ? `Yes${c.capture_date_window_months ? `, within ${c.capture_date_window_months} months` : ''}` : 'No' },
+          { label: 'Notes to judge',  value: yn(c.allow_notes_to_judge) },
+          { label: 'Max image size',  value: c.max_long_edge ? `${c.max_long_edge} px long edge` : 'No limit' },
+          { label: 'Blind judging',   value: yn(c.blind_judging) },
+          { label: 'Withdrawal frees slot', value: yn(c.withdrawal_frees_slot) },
+        ]
+        return (
+          <section>
+            <h2 className="mt-[15px] mb-3 text-sm font-medium uppercase tracking-wider text-content-tertiary">Setup</h2>
+            <SetupSection
+              id={id}
+              editable={['draft', 'scheduled', 'open'].includes(competition.status)}
+              categories={(comp as unknown as { competition_categories?: { id: string; name: string }[] }).competition_categories ?? []}
+              entryCounts={entryCounts}
+              perMember={(c.submission_limit as number | null) ?? null}
+              perCategory={(c.max_entries_per_category as number | null) ?? null}
+              rows={rows}
+            />
+          </section>
+        )
+      })()}
 
       {/* Judge */}
       <section id="judge">

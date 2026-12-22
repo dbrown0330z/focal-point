@@ -20,6 +20,8 @@ import {
   Typography,
 } from '@mui/material'
 import { saveDuesConfig, type DiscountCategory, type ManualMethod } from './actions'
+import PaymentMethodMark from '@/components/payments/PaymentMethodMark'
+import CheckIllustration from '@/components/illustrations/CheckIllustration'
 import { useUnsavedChanges } from '@/components/admin/UnsavedChangesProvider'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -677,6 +679,9 @@ export default function DuesPaymentClient({
                           onChange={e => { e.stopPropagation(); toggleMethod(method.value, e.target.checked) }}
                           sx={{ p: 0, mt: '1px', flexShrink: 0 }}
                         />
+                        {method.value === 'cheque'
+                          ? <Box sx={{ flexShrink: 0, mt: -0.5 }}><CheckIllustration width={64} /></Box>
+                          : <PaymentMethodMark method={method.value} />}
                         <Box sx={{ flex: 1 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                             <Typography sx={{ fontSize: 13, fontWeight: 600, color: enabled ? 'primary.main' : 'text.primary' }}>

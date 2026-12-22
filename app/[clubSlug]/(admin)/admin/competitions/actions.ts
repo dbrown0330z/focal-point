@@ -216,20 +216,59 @@ export async function updateResultsEvent(
   revalidatePath(`/${slug}/competitions`)
 }
 
-export async function addCategory(competitionId: string, formData: FormData) {
-  const name = (formData.get('name') as string).trim()
-  if (!name) return
+const SETUP_EDITABLE = ['draft', 'scheduled', 'open']
+
+async function guardEditable(competitionId: string) {
+  const clubId = await requireClubId()
   const supabase = createServiceClient()
-  await supabase.from('competition_categories').insert({ competition_id: competitionId, name })
-  revalidatePath(`/admin/competitions/${competitionId}`)
-  revalidatePath('/competitions')
+  const { data: comp } = await supabase
+    .from('competitions').select('status, club_id').eq('id', competitionId).single()
+  if (!comp || (comp.club_id && comp.club_id !== clubId)) return { error: 'Competition not found.' as const }
+  if (!SETUP_EDITABLE.includes(comp.status)) return { error: 'This can only be changed before judging starts.' as const }
+  return { supabase, clubId }
 }
 
-export async function removeCategory(categoryId: string, competitionId: string) {
-  const supabase = createServiceClient()
-  await supabase.from('competition_categories').delete().eq('id', categoryId)
-  revalidatePath(`/admin/competitions/${competitionId}`)
+export async function addCategory(competitionId: string, name: string): Promise<{ error?: string }> {
+  const clean = name.trim()
+  if (!clean) return { error: 'Enter a category name.' }
+  const g = await guardEditable(competitionId)
+  if ('error' in g) return { error: g.error }
+  const { data: existing } = await g.supabase
+    .from('competition_categories').select('name').eq('competition_id', competitionId)
+  if ((existing ?? []).some(c => c.name.toLowerCase() === clean.toLowerCase())) return { error: 'That category already exists.' }
+  const { error } = await g.supabase
+    .from('competition_categories').insert({ competition_id: competitionId, name: clean, club_id: g.clubId })
+  if (error) return { error: error.message }
+  revalidatePath('/admin/competitions/' + competitionId)
   revalidatePath('/competitions')
+  return {}
+}
+
+export async function removeCategory(categoryId: string, competitionId: string): Promise<{ error?: string }> {
+  const g = await guardEditable(competitionId)
+  if ('error' in g) return { error: g.error }
+  const { count } = await g.supabase
+    .from('submissions').select('id', { count: 'exact', head: true }).eq('category_id', categoryId)
+  if ((count ?? 0) > 0) return { error: 'Members have already entered this category, so it can’t be removed.' }
+  await g.supabase.from('competition_categories').delete().eq('id', categoryId).eq('competition_id', competitionId)
+  revalidatePath('/admin/competitions/' + competitionId)
+  revalidatePath('/competitions')
+  return {}
+}
+
+export async function updateEntryLimits(
+  competitionId: string, perMember: number, perCategory: number | null,
+): Promise<{ error?: string }> {
+  if (!Number.isInteger(perMember) || perMember < 1) return { error: 'Entries per member must be at least 1.' }
+  if (perCategory !== null && (!Number.isInteger(perCategory) || perCategory < 1)) return { error: 'Entries per category must be at least 1.' }
+  const g = await guardEditable(competitionId)
+  if ('error' in g) return { error: g.error }
+  const { error } = await g.supabase.from('competitions')
+    .update({ submission_limit: perMember, max_entries_per_category: perCategory }).eq('id', competitionId)
+  if (error) return { error: error.message }
+  revalidatePath('/admin/competitions/' + competitionId)
+  revalidatePath('/competitions')
+  return {}
 }
 
 // ─── Judge management ─────────────────────────────────────────────────────────
