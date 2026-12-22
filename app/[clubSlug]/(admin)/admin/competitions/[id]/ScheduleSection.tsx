@@ -7,20 +7,10 @@ import MenuItem      from '@mui/material/MenuItem'
 import Divider       from '@mui/material/Divider'
 import Typography    from '@mui/material/Typography'
 import { updateScheduleField, transitionStatus, updateResultsEvent } from '../actions'
+import { ResultsEventDialog, type ResultsData } from './ResultsEventDialog'
 
 type DateField = 'opens_at' | 'closes_at' | 'judging_opens_at' | 'judging_closes_at' | 'round2_opens_at' | 'round2_closes_at'
 
-type ResultsData = {
-  resultsAt:                  string | null
-  resultsEventType:           string | null
-  revealMode:                 string | null
-  locationMode:               string | null
-  locationVenue:              string | null
-  publishTiming:              string | null
-  publishSpecificAt:          string | null
-  publishVisibility:          string | null
-  publicVisibilityDelay:      number | null
-}
 
 type Props = {
   id:               string
@@ -159,330 +149,6 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   )
 }
 
-// ── Results modal ──────────────────────────────────────────────────────────────
-
-function ResultsModal({
-  results,
-  existingVenues,
-  minDate,
-  onSave,
-  onClose,
-}: {
-  minDate:        string
-  results:        ResultsData
-  existingVenues: string[]
-  onSave:         (data: Parameters<typeof updateResultsEvent>[1]) => Promise<{ error?: string }>
-  onClose:        () => void
-}) {
-  const [revealMode,    setRevealMode]    = useState<'meeting' | 'auto-publish'>(
-    (results.revealMode as 'meeting' | 'auto-publish') ?? 'meeting'
-  )
-
-  // Meeting path
-  const [eventDate,     setEventDate]     = useState(toDateInput(results.resultsAt))
-  const [eventTime,     setEventTime]     = useState(toTimeInput(results.resultsAt))
-  const [eventType,     setEventType]     = useState(results.resultsEventType ?? '')
-  const [locMode,       setLocMode]       = useState<'in-person' | 'online' | 'not-confirmed'>(
-    (results.locationMode as 'in-person' | 'online' | 'not-confirmed') ?? 'not-confirmed'
-  )
-  const [locVenue,      setLocVenue]      = useState(results.locationVenue ?? '')
-  const [customVenue,   setCustomVenue]   = useState(
-    !!results.locationVenue && !existingVenues.includes(results.locationVenue)
-  )
-  const [publishTiming, setPublishTiming] = useState<'event-start' | 'specific-time' | 'manual'>(
-    (results.publishTiming as 'event-start' | 'specific-time' | 'manual') ?? 'manual'
-  )
-  const [publishSpecificDate, setPublishSpecificDate] = useState(toDateInput(results.publishSpecificAt))
-  const [publishSpecificTime, setPublishSpecificTime] = useState(toTimeInput(results.publishSpecificAt) || '20:00')
-
-  // Auto-publish path (reuse results_at for publish datetime in auto mode)
-  const autoAt = revealMode === 'auto-publish' ? results.resultsAt : null
-  const [publishAutoDate, setPublishAutoDate] = useState(toDateInput(autoAt))
-  const [publishAutoTime, setPublishAutoTime] = useState(toTimeInput(autoAt) || '20:00')
-
-  // Shared
-  const [visibility, setVisibility] = useState<'members-only' | 'members-first' | 'public-same-time'>(
-    (results.publishVisibility as 'members-only' | 'members-first' | 'public-same-time') ?? 'members-only'
-  )
-  const [visDelay, setVisDelay] = useState(results.publicVisibilityDelay ?? 24)
-
-  const [isPending, startTransition] = useTransition()
-
-  const [saveError, setSaveError] = useState('')
-
-  function handleSave() {
-    const chosen = revealMode === 'meeting' ? [eventDate, publishTiming === 'specific-time' ? publishSpecificDate : ''] : [publishAutoDate]
-    if (minDate && chosen.some(d => d && d <= minDate)) {
-      setSaveError(`Choose a date after judging closes on ${minDate}.`)
-      return
-    }
-    setSaveError('')
-    startTransition(async () => {
-      const res = await onSave({
-        revealMode,
-        eventDate:             revealMode === 'meeting' ? (eventDate || null) : null,
-        eventTime:             revealMode === 'meeting' ? (eventTime || null) : null,
-        resultsEventType:      revealMode === 'meeting' ? (eventType.trim() || null) : null,
-        locationMode:          locMode,
-        locationVenue:         locVenue.trim() || null,
-        publishTiming,
-        publishSpecificDate:   publishTiming === 'specific-time' ? (publishSpecificDate || null) : null,
-        publishSpecificTime:   publishTiming === 'specific-time' ? (publishSpecificTime || null) : null,
-        publishAutoDate:       revealMode === 'auto-publish' ? (publishAutoDate || null) : null,
-        publishAutoTime:       revealMode === 'auto-publish' ? (publishAutoTime || null) : null,
-        publicVisibility:      visibility,
-        publicVisibilityDelay: visDelay,
-      })
-      if (res?.error) setSaveError(res.error)
-    })
-  }
-
-  const sectionDivider = <div className="border-t border-border-subtle" />
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div
-        className="w-full max-w-lg rounded-xl border border-border-default bg-surface-2 shadow-xl flex flex-col max-h-[90vh]"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="px-6 pt-5 pb-4 border-b border-border-subtle shrink-0">
-          <h3 className="text-base font-semibold text-content-primary">Results event</h3>
-        </div>
-
-        <div className="px-6 py-5 space-y-6 overflow-y-auto">
-
-          {/* ── How will results be revealed? ── */}
-          <div>
-            <p className="text-sm font-semibold text-content-primary mb-1">How will results be revealed?</p>
-            <p className="text-sm text-content-secondary mb-3">Configure how and when results are announced.</p>
-            <div className="flex gap-2.5">
-              <PathCard
-                selected={revealMode === 'meeting'}
-                onClick={() => setRevealMode('meeting')}
-                title="At a meeting or event"
-                description="Results are announced at a specific time and place, then published to members."
-              />
-              <PathCard
-                selected={revealMode === 'auto-publish'}
-                onClick={() => setRevealMode('auto-publish')}
-                title="Published automatically"
-                description="Scores go live at a scheduled time with no event."
-              />
-            </div>
-          </div>
-
-          {sectionDivider}
-
-          {/* ── Meeting path ── */}
-          {revealMode === 'meeting' && (
-            <>
-              {/* Date + time */}
-              <div>
-                <p className="text-sm font-semibold uppercase tracking-[0.05em] text-content-secondary mb-3">Event date &amp; time</p>
-                <div className="flex gap-3">
-                  <div>
-                    <FieldLabel>Date</FieldLabel>
-                    <OutlinedInput size="small" type="date" inputProps={{ min: dayAfter(minDate) }} value={eventDate} onChange={e => setEventDate(e.target.value)} sx={{ ...inputSx, width: 160 }} />
-                  </div>
-                  <div>
-                    <FieldLabel>Time</FieldLabel>
-                    <OutlinedInput size="small" type="time" value={eventTime} onChange={e => setEventTime(e.target.value)} sx={{ ...inputSx, width: 120 }} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Event type */}
-              <div>
-                <FieldLabel>Event type</FieldLabel>
-                <OutlinedInput
-                  size="small" fullWidth
-                  placeholder="e.g. Club night, Online presentation"
-                  value={eventType}
-                  onChange={e => setEventType(e.target.value)}
-                  sx={inputSx}
-                />
-              </div>
-
-              {/* Location */}
-              <div>
-                <FieldLabel>Location</FieldLabel>
-                <div className="flex gap-5 mb-3">
-                  {(['in-person', 'online', 'not-confirmed'] as const).map(mode => (
-                    <RadioRow
-                      key={mode}
-                      selected={locMode === mode}
-                      onClick={() => setLocMode(mode)}
-                      label={mode === 'in-person' ? 'In person' : mode === 'online' ? 'Online' : 'Not yet confirmed'}
-                    />
-                  ))}
-                </div>
-                {locMode === 'in-person' && (
-                  customVenue ? (
-                    <div className="flex gap-2">
-                      <OutlinedInput
-                        size="small" fullWidth autoFocus
-                        value={locVenue}
-                        onChange={e => setLocVenue(e.target.value)}
-                        placeholder="Venue name or address…"
-                        sx={inputSx}
-                      />
-                      {existingVenues.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => { setCustomVenue(false); setLocVenue('') }}
-                          className="text-sm text-content-secondary hover:text-content-primary whitespace-nowrap px-2 border-0 bg-transparent cursor-pointer font-[inherit]"
-                        >
-                          ← Pick from list
-                        </button>
-                      )}
-                    </div>
-                  ) : (
-                    <Select
-                      size="small" fullWidth displayEmpty
-                      value={locVenue}
-                      onChange={e => {
-                        if (e.target.value === '__custom__') {
-                          setCustomVenue(true)
-                          setLocVenue('')
-                        } else {
-                          setLocVenue(e.target.value as string)
-                        }
-                      }}
-                      sx={{ fontFamily: 'inherit', fontSize: 14 }}
-                      renderValue={val =>
-                        val
-                          ? <Typography sx={{ fontSize: 14, fontFamily: 'inherit' }}>{val}</Typography>
-                          : <Typography sx={{ fontSize: 14, color: 'text.disabled', fontFamily: 'inherit' }}>Select a venue…</Typography>
-                      }
-                    >
-                      {existingVenues.map(loc => (
-                        <MenuItem key={loc} value={loc} sx={{ fontSize: 14, fontFamily: 'inherit' }}>{loc}</MenuItem>
-                      ))}
-                      {existingVenues.length > 0 && <Divider />}
-                      <MenuItem value="__custom__" sx={{ fontSize: 14, fontFamily: 'inherit', color: 'primary.main' }}>
-                        + Enter a different address…
-                      </MenuItem>
-                    </Select>
-                  )
-                )}
-                {locMode === 'online' && (
-                  <OutlinedInput
-                    size="small" fullWidth
-                    value={locVenue}
-                    onChange={e => setLocVenue(e.target.value)}
-                    placeholder="Meeting link or platform…"
-                    sx={inputSx}
-                  />
-                )}
-              </div>
-
-              {sectionDivider}
-
-              {/* Publish timing */}
-              <div>
-                <FieldLabel>When are results visible on club website?</FieldLabel>
-                <Select
-                  size="small"
-                  value={publishTiming}
-                  onChange={e => setPublishTiming(e.target.value as typeof publishTiming)}
-                  sx={{ fontFamily: 'inherit', minWidth: 220 }}
-                >
-                  <MenuItem value="event-start"   sx={{ fontSize: 14, fontFamily: 'inherit' }}>At event end time</MenuItem>
-                  <MenuItem value="specific-time" sx={{ fontSize: 14, fontFamily: 'inherit' }}>At a specific time…</MenuItem>
-                  <MenuItem value="manual"        sx={{ fontSize: 14, fontFamily: 'inherit' }}>Manually by admin</MenuItem>
-                </Select>
-                {publishTiming === 'specific-time' && (
-                  <div className="flex gap-3 mt-3">
-                    <div>
-                      <FieldLabel>Date</FieldLabel>
-                      <OutlinedInput size="small" type="date" inputProps={{ min: dayAfter(minDate) }} value={publishSpecificDate} onChange={e => setPublishSpecificDate(e.target.value)} sx={{ ...inputSx, width: 160 }} />
-                    </div>
-                    <div>
-                      <FieldLabel>Time</FieldLabel>
-                      <OutlinedInput size="small" type="time" value={publishSpecificTime} onChange={e => setPublishSpecificTime(e.target.value)} sx={{ ...inputSx, width: 120 }} />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-
-          {/* ── Auto-publish path ── */}
-          {revealMode === 'auto-publish' && (
-            <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.05em] text-content-secondary mb-3">Publish date &amp; time</p>
-              <div className="flex gap-3">
-                <div>
-                  <FieldLabel>Date</FieldLabel>
-                  <OutlinedInput size="small" type="date" inputProps={{ min: dayAfter(minDate) }} value={publishAutoDate} onChange={e => setPublishAutoDate(e.target.value)} sx={{ ...inputSx, width: 160 }} />
-                </div>
-                <div>
-                  <FieldLabel>Time</FieldLabel>
-                  <OutlinedInput size="small" type="time" value={publishAutoTime} onChange={e => setPublishAutoTime(e.target.value)} sx={{ ...inputSx, width: 120 }} />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {sectionDivider}
-
-          {/* ── Public visibility (shared) ── */}
-          <div>
-            <FieldLabel>Who can see results on the club website?</FieldLabel>
-            <Select
-              size="small"
-              value={visibility}
-              onChange={e => setVisibility(e.target.value as typeof visibility)}
-              sx={{ fontFamily: 'inherit', minWidth: 280 }}
-            >
-              <MenuItem value="members-only"     sx={{ fontSize: 14, fontFamily: 'inherit' }}>Members only</MenuItem>
-              <MenuItem value="members-first"    sx={{ fontSize: 14, fontFamily: 'inherit' }}>Members first, then public after…</MenuItem>
-              <MenuItem value="public-same-time" sx={{ fontSize: 14, fontFamily: 'inherit' }}>Members and public at the same time</MenuItem>
-            </Select>
-            {visibility === 'members-first' && (
-              <div className="flex items-center gap-2 mt-3">
-                <Select
-                  size="small"
-                  value={visDelay}
-                  onChange={e => setVisDelay(Number(e.target.value))}
-                  sx={{ fontFamily: 'inherit', minWidth: 120 }}
-                >
-                  {[1, 2, 4, 8, 12, 24, 48, 72].map(h => (
-                    <MenuItem key={h} value={h} sx={{ fontSize: 14, fontFamily: 'inherit' }}>
-                      {h === 1 ? '1 hour' : `${h} hours`}
-                    </MenuItem>
-                  ))}
-                </Select>
-                <span className="text-sm text-content-secondary">after member publish</span>
-              </div>
-            )}
-          </div>
-
-        </div>
-
-        {saveError && <p className="px-6 pb-2 text-sm text-status-error-text">{saveError}</p>}
-        <div className="px-6 py-4 border-t border-border-subtle flex justify-end gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-border-default px-4 py-2 text-sm font-medium text-content-primary hover:bg-surface-1 transition-colors"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isPending}
-            className="rounded-lg bg-action-primary px-4 py-2 text-sm font-medium text-white hover:bg-action-primary-hover transition-colors disabled:opacity-60"
-          >
-            {isPending ? 'Saving…' : 'Save'}
-          </button>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 // ── Main component ─────────────────────────────────────────────────────────────
 
 export function ScheduleSection({
@@ -565,7 +231,8 @@ export function ScheduleSection({
               size="small" type="date" fullWidth
               value={draftValue}
               onChange={e => setDraftValue(e.target.value)}
-              sx={{ '& input': { fontSize: 14, fontFamily: 'inherit' }, '& .MuiOutlinedInput-notchedOutline': { borderRadius: '8px' } }}
+              inputProps={{ onClick: e => { try { (e.currentTarget as HTMLInputElement).showPicker?.() } catch { /* needs a user gesture */ } } }}
+              sx={{ bgcolor: '#fff', '& input': { fontSize: 15, fontFamily: 'inherit', cursor: 'pointer' }, '& .MuiOutlinedInput-notchedOutline': { borderRadius: '8px' } }}
             />
             {error && <p className="text-sm text-status-error-text">⚠ {error}</p>}
             <div className="flex gap-1.5">
@@ -692,7 +359,7 @@ export function ScheduleSection({
         {/* ── Results ──────────────────────────────────────────────────────── */}
         <div className="flex-1 min-w-0 rounded-xl border border-border-default bg-surface-2 px-4 py-3 flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-semibold uppercase tracking-[0.08em] text-content-secondary leading-none">Results</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.08em] text-content-secondary leading-none">Results announcement</p>
             {!isTerminal && (
               <button type="button" onClick={() => setShowResultsModal(true)} className={editBtnCls}>Edit</button>
             )}
@@ -777,7 +444,7 @@ export function ScheduleSection({
       </div>
 
       {showResultsModal && (
-        <ResultsModal
+        <ResultsEventDialog
           results={results}
           existingVenues={existingVenues}
           onClose={() => setShowResultsModal(false)}

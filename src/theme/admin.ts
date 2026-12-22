@@ -103,7 +103,7 @@ const adminTheme = createTheme({
       styleOverrides: {
         root: {
           borderRadius:    '6px',
-          fontSize:        '13px',
+          fontSize:        '14px',
           fontFamily:      "var(--font-nunito, 'Nunito', system-ui, sans-serif)",
           backgroundColor: '#FFFFFF',
           '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: '#B0BACA' },
@@ -124,7 +124,7 @@ const adminTheme = createTheme({
             backgroundColor: '#EDF0F5',
             color:           '#5A6C82',
             fontWeight:      600,
-            fontSize:        '11px',
+            fontSize:        '14px',
             letterSpacing:   '0.04em',
             textTransform:   'uppercase',
             borderBottom:    '1px solid #D8DDE7',
@@ -140,7 +140,7 @@ const adminTheme = createTheme({
           borderColor: '#EDF0F5',
           fontFamily:  "var(--font-nunito, 'Nunito', system-ui, sans-serif)",
           color:       '#131F2E',
-          fontSize:    '13px',
+          fontSize:    '14px',
         },
       },
     },

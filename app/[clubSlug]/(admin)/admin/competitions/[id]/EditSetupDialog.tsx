@@ -1,10 +1,8 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import {
-  Alert, Box, Button, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
-  FormControlLabel, MenuItem, Switch, TextField, Typography,
-} from '@mui/material'
+import { Alert, Box, Button, Checkbox, Chip, FormControlLabel, MenuItem, Switch, TextField, Typography } from '@mui/material'
+import { Band, FormDialog, Row } from '@/components/admin/forms'
 import { lockState, type SetupField } from '@/lib/competitions/setup-locks'
 import { addCategory, removeCategory } from '../actions'
 import { updateCompetitionSetup, type SetupChanges } from './setup-actions'
@@ -33,14 +31,7 @@ const REUSE = [
   ['once_ever', 'Once ever'],
 ]
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <Box sx={{ mb: 3 }}>
-      <Typography sx={{ fontSize: 16, fontWeight: 600, color: 'text.primary', mb: 1.5 }}>{title}</Typography>
-      <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>{children}</Box>
-    </Box>
-  )
-}
+const white = { '& .MuiOutlinedInput-root': { bgcolor: '#fff', fontSize: 15 }, width: '100%', maxWidth: 260 }
 
 export function EditSetupDialog({
   id, status, entryCount, values, categories, entryCounts, open, onClose,
@@ -54,30 +45,18 @@ export function EditSetupDialog({
   open: boolean
   onClose: () => void
 }) {
-  const [v, setV]             = useState<SetupValues>(values)
+  const [v, setV]               = useState<SetupValues>(values)
   const [override, setOverride] = useState(false)
-  const [catName, setCatName] = useState('')
-  const [error, setError]     = useState('')
-  const [pending, start]      = useTransition()
+  const [catName, setCatName]   = useState('')
+  const [error, setError]       = useState('')
+  const [pending, start]        = useTransition()
 
   const set = <K extends keyof SetupValues>(k: K, val: SetupValues[K]) => setV(p => ({ ...p, [k]: val }))
   const num = (s: string) => (s === '' ? null : Number(s))
   const lock = (f: SetupField) => lockState(f, status, entryCount)
-  const anyOverrideNeeded = (Object.keys(v) as SetupField[]).some(
-    k => v[k] !== values[k] && lock(k).state === 'override',
-  )
-
-  function field(f: SetupField, input: (disabled: boolean) => React.ReactNode) {
-    const l = lock(f)
-    return (
-      <Box key={f}>
-        {input(l.state === 'locked')}
-        {l.reason && (
-          <Typography sx={{ fontSize: 14, color: l.state === 'locked' ? 'text.secondary' : 'warning.dark', mt: 0.5 }}>{l.reason}</Typography>
-        )}
-      </Box>
-    )
-  }
+  const locked = (f: SetupField) => lock(f).state === 'locked'
+  const anyOverrideNeeded = (Object.keys(v) as SetupField[]).some(k => v[k] !== values[k] && lock(k).state === 'override')
+  const reason = (f: SetupField) => lock(f).reason || undefined
 
   function save() {
     setError('')
@@ -95,124 +74,100 @@ export function EditSetupDialog({
   }
 
   const canEditCats = ['draft', 'scheduled', 'open'].includes(status)
+  const sw = (f: SetupField, key: keyof SetupValues) => (
+    <Switch checked={!!v[key]} disabled={locked(f)} onChange={e => set(key, e.target.checked as never)} />
+  )
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
-      <DialogTitle sx={{ fontSize: 20, fontWeight: 600 }}>Edit competition setup</DialogTitle>
-      <DialogContent dividers>
-        {entryCount > 0 && (
-          <Alert severity="info" sx={{ mb: 2, fontSize: 14 }}>
-            {entryCount} {entryCount === 1 ? 'entry has' : 'entries have'} been submitted. Some settings are locked to protect those entries.
-          </Alert>
-        )}
-
-        <Group title="Entries and categories">
-          <Box>
-            <Typography sx={{ fontSize: 14, color: 'text.secondary', mb: 1 }}>
-              Categories {canEditCats ? 'save as you add or remove them. A category with entries can’t be removed.' : 'are locked once judging starts.'}
-            </Typography>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, mb: 1 }}>
-              {categories.map(c => {
-                const n = entryCounts[c.id] ?? 0
-                return (
-                  <Chip key={c.id} label={c.name} sx={{ fontSize: 14 }}
-                    onDelete={canEditCats && n === 0 ? () => catAction(() => removeCategory(c.id, id)) : undefined} />
-                )
-              })}
-            </Box>
-            {canEditCats && (
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <TextField size="small" label="Add a category" value={catName} onChange={e => setCatName(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); catAction(() => addCategory(id, catName), () => setCatName('')) } }} />
-                <Button variant="outlined" color="secondary" disabled={pending || !catName.trim()}
-                  onClick={() => catAction(() => addCategory(id, catName), () => setCatName(''))}>Add</Button>
-              </Box>
-            )}
-          </Box>
-          {field('submission_limit', () => (
-            <TextField size="small" type="number" label="Entries per member" value={v.submission_limit ?? ''} disabled={lock('submission_limit').state === 'locked'}
-              onChange={e => set('submission_limit', num(e.target.value))} sx={{ maxWidth: 220 }} />
-          ))}
-          {field('max_entries_per_category', () => (
-            <TextField size="small" type="number" label="Entries per category" value={v.max_entries_per_category ?? ''} placeholder="No limit"
-              disabled={lock('max_entries_per_category').state === 'locked'}
-              onChange={e => set('max_entries_per_category', num(e.target.value))} sx={{ maxWidth: 220 }} slotProps={{ inputLabel: { shrink: true } }} />
-          ))}
-        </Group>
-
-        <Group title="Image rules">
-          {field('image_reuse_rule', d => (
-            <TextField select size="small" label="Image reuse" value={v.image_reuse_rule ?? 'unrestricted'} disabled={d}
-              onChange={e => set('image_reuse_rule', e.target.value)} sx={{ maxWidth: 280 }}>
-              {REUSE.map(([val, label]) => <MenuItem key={val} value={val}>{label}</MenuItem>)}
-            </TextField>
-          ))}
-          {field('require_capture_date', d => (
-            <FormControlLabel control={<Switch checked={v.require_capture_date} disabled={d} onChange={e => set('require_capture_date', e.target.checked)} />}
-              label={<Typography sx={{ fontSize: 14 }}>Require a capture date</Typography>} />
-          ))}
-          {v.require_capture_date && field('capture_date_window_months', d => (
-            <TextField size="small" type="number" label="Photo must be taken within (months)" value={v.capture_date_window_months ?? ''} disabled={d}
-              onChange={e => set('capture_date_window_months', num(e.target.value))} sx={{ maxWidth: 280 }} />
-          ))}
-          {field('max_long_edge', d => (
-            <TextField size="small" type="number" label="Max image long edge (px)" value={v.max_long_edge ?? ''} disabled={d}
-              onChange={e => set('max_long_edge', num(e.target.value))} sx={{ maxWidth: 280 }} />
-          ))}
-          {field('withdrawal_frees_slot', d => (
-            <FormControlLabel control={<Switch checked={v.withdrawal_frees_slot} disabled={d} onChange={e => set('withdrawal_frees_slot', e.target.checked)} />}
-              label={<Typography sx={{ fontSize: 14 }}>Withdrawing an entry frees the slot</Typography>} />
-          ))}
-          {field('allow_notes_to_judge', d => (
-            <FormControlLabel control={<Switch checked={v.allow_notes_to_judge} disabled={d} onChange={e => set('allow_notes_to_judge', e.target.checked)} />}
-              label={<Typography sx={{ fontSize: 14 }}>Members can add a note to the judge</Typography>} />
-          ))}
-        </Group>
-
-        <Group title="Judging">
-          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-            {field('score_min', d => (
-              <TextField size="small" type="number" label="Lowest score" value={v.score_min ?? ''} disabled={d}
-                onChange={e => set('score_min', num(e.target.value))} sx={{ width: 140 }} />
-            ))}
-            {field('score_max', d => (
-              <TextField size="small" type="number" label="Highest score" value={v.score_max ?? ''} disabled={d}
-                onChange={e => set('score_max', num(e.target.value))} sx={{ width: 140 }} />
-            ))}
-            {field('number_of_judges', d => (
-              <TextField size="small" type="number" label="Number of judges" value={v.number_of_judges ?? ''} disabled={d}
-                onChange={e => set('number_of_judges', num(e.target.value))} sx={{ width: 160 }} />
-            ))}
-          </Box>
-          {field('allow_half_points', d => (
-            <FormControlLabel control={<Switch checked={v.allow_half_points} disabled={d} onChange={e => set('allow_half_points', e.target.checked)} />}
-              label={<Typography sx={{ fontSize: 14 }}>Allow half points</Typography>} />
-          ))}
-          {field('blind_judging', d => (
-            <FormControlLabel control={<Switch checked={v.blind_judging} disabled={d} onChange={e => set('blind_judging', e.target.checked)} />}
-              label={<Typography sx={{ fontSize: 14 }}>Blind judging (hide member names)</Typography>} />
-          ))}
-          {field('judge_instructions', d => (
-            <TextField size="small" multiline minRows={2} fullWidth label="Instructions for the judge" value={v.judge_instructions ?? ''} disabled={d}
-              onChange={e => set('judge_instructions', e.target.value)} />
-          ))}
-        </Group>
-
-        <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
-          Dates and the results event are edited in the Schedule section on this page. The competition type, skill levels and number of rounds can’t be changed after creation.
-        </Typography>
-
+    <FormDialog open={open} onClose={onClose} title="Edit competition setup"
+      subtitle={entryCount > 0 ? `${entryCount} ${entryCount === 1 ? 'entry has' : 'entries have'} been submitted, so some settings are locked to protect them.` : 'Change how this competition is set up.'}
+      actions={<>
         {anyOverrideNeeded && (
-          <FormControlLabel sx={{ mt: 2 }}
-            control={<Checkbox checked={override} onChange={e => setOverride(e.target.checked)} />}
+          <FormControlLabel sx={{ mr: 'auto' }} control={<Checkbox checked={override} onChange={e => setOverride(e.target.checked)} />}
             label={<Typography sx={{ fontSize: 14 }}>I understand these changes may affect existing entries</Typography>} />
         )}
-        {error && <Alert severity="error" sx={{ mt: 2, fontSize: 14 }}>{error}</Alert>}
-      </DialogContent>
-      <DialogActions sx={{ px: 3, py: 2 }}>
         <Button variant="outlined" color="secondary" onClick={onClose}>Cancel</Button>
         <Button variant="contained" disabled={pending || (anyOverrideNeeded && !override)} onClick={save}>{pending ? 'Saving…' : 'Save changes'}</Button>
-      </DialogActions>
-    </Dialog>
+      </>}>
+
+      <Band label="Entries" subLine="Categories and limits">
+        <Row label="Categories"
+          desc={canEditCats ? 'Categories save as you add or remove them. A category with entries can’t be removed.' : 'Locked once judging starts.'}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            {categories.map(c => {
+              const n = entryCounts[c.id] ?? 0
+              return <Chip key={c.id} label={c.name} sx={{ fontSize: 14 }}
+                onDelete={canEditCats && n === 0 ? () => catAction(() => removeCategory(c.id, id)) : undefined} />
+            })}
+          </Box>
+          {canEditCats && (
+            <Box sx={{ display: 'flex', gap: 1, width: '100%' }}>
+              <TextField size="small" placeholder="Add a category" value={catName} onChange={e => setCatName(e.target.value)} sx={white}
+                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); catAction(() => addCategory(id, catName), () => setCatName('')) } }} />
+              <Button variant="outlined" color="secondary" disabled={pending || !catName.trim()}
+                onClick={() => catAction(() => addCategory(id, catName), () => setCatName(''))}>Add</Button>
+            </Box>
+          )}
+        </Row>
+        <Row label="Entries per member" desc="How many images each member can enter." note={reason('submission_limit')}>
+          <TextField size="small" type="number" value={v.submission_limit ?? ''} disabled={locked('submission_limit')}
+            onChange={e => set('submission_limit', num(e.target.value))} sx={white} />
+        </Row>
+        <Row label="Entries per category" desc="Leave blank for no limit." note={reason('max_entries_per_category')}>
+          <TextField size="small" type="number" value={v.max_entries_per_category ?? ''} placeholder="No limit" disabled={locked('max_entries_per_category')}
+            onChange={e => set('max_entries_per_category', num(e.target.value))} sx={white} />
+        </Row>
+        <Row label="Withdrawing an entry frees the slot" note={reason('withdrawal_frees_slot')}>{sw('withdrawal_frees_slot', 'withdrawal_frees_slot')}</Row>
+        <Row label="Members can add a note to the judge">{sw('allow_notes_to_judge', 'allow_notes_to_judge')}</Row>
+      </Band>
+
+      <Band label="Images" subLine="What members can enter">
+        <Row label="Image reuse" desc="Whether an image can be entered more than once." note={reason('image_reuse_rule')}>
+          <TextField select size="small" value={v.image_reuse_rule ?? 'unrestricted'} disabled={locked('image_reuse_rule')}
+            onChange={e => set('image_reuse_rule', e.target.value)} sx={white}>
+            {REUSE.map(([val, label]) => <MenuItem key={val} value={val} sx={{ fontSize: 15 }}>{label}</MenuItem>)}
+          </TextField>
+        </Row>
+        <Row label="Require a capture date" desc="Members must have taken the photo recently." note={reason('require_capture_date')}>
+          {sw('require_capture_date', 'require_capture_date')}
+          {v.require_capture_date && (
+            <TextField size="small" type="number" label="Within (months)" value={v.capture_date_window_months ?? ''} disabled={locked('capture_date_window_months')}
+              onChange={e => set('capture_date_window_months', num(e.target.value))} sx={white} />
+          )}
+        </Row>
+        <Row label="Max image long edge (px)" desc="Larger images are resized." note={reason('max_long_edge')}>
+          <TextField size="small" type="number" value={v.max_long_edge ?? ''} disabled={locked('max_long_edge')}
+            onChange={e => set('max_long_edge', num(e.target.value))} sx={white} />
+        </Row>
+      </Band>
+
+      <Band label="Judging" subLine="Scoring and judges">
+        <Row label="Score range" desc="Lowest and highest score a judge can give." note={reason('score_min')}>
+          <Box sx={{ display: 'flex', gap: 1.5 }}>
+            <TextField size="small" type="number" label="Lowest" value={v.score_min ?? ''} disabled={locked('score_min')}
+              onChange={e => set('score_min', num(e.target.value))} sx={{ ...white, maxWidth: 120 }} />
+            <TextField size="small" type="number" label="Highest" value={v.score_max ?? ''} disabled={locked('score_max')}
+              onChange={e => set('score_max', num(e.target.value))} sx={{ ...white, maxWidth: 120 }} />
+          </Box>
+        </Row>
+        <Row label="Allow half points" note={reason('allow_half_points')}>{sw('allow_half_points', 'allow_half_points')}</Row>
+        <Row label="Number of judges" note={reason('number_of_judges')}>
+          <TextField size="small" type="number" value={v.number_of_judges ?? ''} disabled={locked('number_of_judges')}
+            onChange={e => set('number_of_judges', num(e.target.value))} sx={white} />
+        </Row>
+        <Row label="Blind judging" desc="Hide member names from the judge." note={reason('blind_judging')}>{sw('blind_judging', 'blind_judging')}</Row>
+        <Row label="Instructions for the judge" desc="Shown to the judge when they open their link.">
+          <TextField size="small" multiline minRows={3} fullWidth value={v.judge_instructions ?? ''}
+            onChange={e => set('judge_instructions', e.target.value)} sx={{ '& .MuiOutlinedInput-root': { bgcolor: '#fff', fontSize: 15 } }} />
+        </Row>
+      </Band>
+
+      <Box sx={{ px: 4, py: 3, borderTop: '1px solid', borderColor: 'divider' }}>
+        <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>
+          Dates and the results announcement are edited in the Schedule section of the competition page. The competition type, skill levels and number of rounds can’t be changed after creation.
+        </Typography>
+        {error && <Alert severity="error" sx={{ mt: 2, fontSize: 14 }}>{error}</Alert>}
+      </Box>
+    </FormDialog>
   )
 }

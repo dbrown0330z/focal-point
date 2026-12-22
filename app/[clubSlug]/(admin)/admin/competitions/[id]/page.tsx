@@ -374,19 +374,49 @@ export default async function CompetitionDetailPage({
         for (const r of (submissionRows ?? [])) {
           if (r.category_id) entryCounts[r.category_id] = (entryCounts[r.category_id] ?? 0) + 1
         }
-        const rows = [
-          { label: 'Type',            value: toTitleCase(String(c.preset ?? c.competition_type ?? '—')) },
-          { label: 'Judges',          value: String(c.number_of_judges ?? 1) },
-          { label: 'Rounds',          value: c.judging_rounds === 2 ? `Two (top ${c.finalists_per_category ?? 3} per category advance)` : 'One' },
-          { label: 'Scoring',         value: c.score_min != null ? `${c.score_min} to ${c.score_max}${c.allow_half_points ? ', half points allowed' : ''}` : '—' },
-          { label: 'Skill levels',    value: yn(c.uses_levels) },
-          { label: 'Image reuse',     value: reuse[String(c.image_reuse_rule)] ?? toTitleCase(String(c.image_reuse_rule ?? '—')) },
-          { label: 'Capture date required', value: c.require_capture_date ? `Yes${c.capture_date_window_months ? `, within ${c.capture_date_window_months} months` : ''}` : 'No' },
-          { label: 'Notes to judge',  value: yn(c.allow_notes_to_judge) },
-          { label: 'Max image size',  value: c.max_long_edge ? `${c.max_long_edge} px long edge` : 'No limit' },
-          { label: 'Blind judging',   value: yn(c.blind_judging) },
-          { label: 'Withdrawal frees slot', value: yn(c.withdrawal_frees_slot) },
+        const cats = (comp as unknown as { competition_categories?: { id: string; name: string }[] }).competition_categories ?? []
+        const awardTypes = Array.isArray(c.award_types)
+          ? (c.award_types as unknown[]).map(a => typeof a === 'string' ? a : String((a as { name?: string; label?: string })?.name ?? (a as { label?: string })?.label ?? '')).filter(Boolean)
+          : []
+        const perMember = c.submission_limit as number | null
+        const perCat = c.max_entries_per_category as number | null
+        const columns = [
+          [
+            { title: 'Basics', rows: [
+              { label: 'Name', value: String(competition.title) },
+              { label: 'Calendar name', value: String(c.short_title ?? '—') },
+            ] },
+            { title: 'Type', rows: [
+              { label: 'Competition type', value: toTitleCase(String(c.preset ?? c.competition_type ?? '—')) },
+              { label: 'Rounds', value: c.judging_rounds === 2 ? `Two (top ${c.finalists_per_category ?? 3} per category advance)` : 'One' },
+              { label: 'Skill levels', value: yn(c.uses_levels) },
+            ] },
+            { title: 'Recognition', rows: [
+              { label: 'Awards', value: c.awards_enabled ? (awardTypes.length ? awardTypes.join(', ') : 'Yes') : 'No' },
+            ] },
+          ],
+          [
+            { title: 'Entries', rows: [
+              { label: 'Categories', value: cats.length ? cats.map(k => k.name).join(', ') : 'None yet' },
+              { label: 'Entries per member', value: perMember != null ? String(perMember) : '—' },
+              { label: 'Entries per category', value: perCat ? String(perCat) : 'No limit' },
+              { label: 'Image reuse', value: reuse[String(c.image_reuse_rule)] ?? toTitleCase(String(c.image_reuse_rule ?? '—')) },
+              { label: 'Capture date required', value: c.require_capture_date ? `Yes${c.capture_date_window_months ? `, within ${c.capture_date_window_months} months` : ''}` : 'No' },
+              { label: 'Max image size', value: c.max_long_edge ? `${c.max_long_edge} px long edge` : 'No limit' },
+              { label: 'Withdrawal frees the slot', value: yn(c.withdrawal_frees_slot) },
+              { label: 'Notes to judge', value: yn(c.allow_notes_to_judge) },
+            ] },
+          ],
+          [
+            { title: 'Judging', rows: [
+              { label: 'Judges', value: String(c.number_of_judges ?? 1) },
+              { label: 'Scoring', value: c.score_min != null ? `${c.score_min} to ${c.score_max}${c.allow_half_points ? ', half points allowed' : ''}` : '—' },
+              { label: 'Blind judging', value: yn(c.blind_judging) },
+              { label: 'Instructions for the judge', value: c.judge_instructions ? String(c.judge_instructions) : '—' },
+            ] },
+          ],
         ]
+        const summary = `${cats.length} categor${cats.length === 1 ? 'y' : 'ies'} · ${perMember ?? '—'} per member${perCat ? `, ${perCat} per category` : ''}`
         return (
           <section>
             <h2 className="mt-[15px] mb-3 text-sm font-medium uppercase tracking-wider text-content-secondary">Setup</h2>
@@ -410,11 +440,10 @@ export default async function CompetitionDetailPage({
                 number_of_judges:           (c.number_of_judges as number | null) ?? null,
                 blind_judging:              !!c.blind_judging,
               }}
-              categories={(comp as unknown as { competition_categories?: { id: string; name: string }[] }).competition_categories ?? []}
+              categories={cats}
               entryCounts={entryCounts}
-              perMember={(c.submission_limit as number | null) ?? null}
-              perCategory={(c.max_entries_per_category as number | null) ?? null}
-              rows={rows}
+              summary={summary}
+              columns={columns}
             />
           </section>
         )
