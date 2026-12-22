@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 
 /**
- * Small brand-coloured tile for each payment method. Simplified marks (initial in the
- * brand colour), not the official logos, so they can be swapped for licensed artwork later.
+ * Logo for each payment method. PayPal, Venmo, Cash App and Zelle use the supplied logos;
+ * the rest fall back to a simple brand-coloured tile.
  */
 const MARKS: Record<string, { bg: string; fg: string; text: ReactNode }> = {
   'paypal-link': { bg: '#E8F1FB', fg: '#003087', text: 'P' },
@@ -13,7 +13,24 @@ const MARKS: Record<string, { bg: string; fg: string; text: ReactNode }> = {
   card:          { bg: '#EEF0FF', fg: '#4B3FD1', text: 'S' },
 }
 
+const LOGOS: Record<string, string> = {
+  'paypal-link': '/payment-logos/paypal.png',
+  venmo:         '/payment-logos/venmo.png',
+  cashapp:       '/payment-logos/cashapp.png',
+  zelle:         '/payment-logos/zelle.png',
+}
+
 export default function PaymentMethodMark({ method, size = 36 }: { method: string; size?: number }) {
+  const logo = LOGOS[method]
+  if (logo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={logo} alt="" aria-hidden="true" width={size} height={size}
+        style={{ width: size, height: size, borderRadius: method === 'paypal-link' ? 0 : 8, flexShrink: 0, objectFit: 'contain', display: 'block' }}
+      />
+    )
+  }
   const m = MARKS[method]
   if (!m) return null
   return (
