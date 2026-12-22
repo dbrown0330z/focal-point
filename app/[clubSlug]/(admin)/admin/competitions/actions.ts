@@ -466,6 +466,8 @@ export async function createCompetitionFromSchedule(args: {
         ? (config.captureDateUnit === 'years' ? config.captureDateAmount * 12 : config.captureDateAmount)
         : null,
       withdrawal_frees_slot:      config.allowWithdrawals,
+      max_long_edge:              config.imageLongEdgePreset === 'custom'
+        ? (config.imageLongEdgeCustom ?? undefined) : Number(config.imageLongEdgePreset),
       opens_at:          schedule.submissionsOpenDate  ? toTs(schedule.submissionsOpenDate)       : null,
       closes_at:         schedule.submissionsCloseDate ? toTs(schedule.submissionsCloseDate, true) : null,
       status,

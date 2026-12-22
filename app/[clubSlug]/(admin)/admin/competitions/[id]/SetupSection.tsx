@@ -1,19 +1,26 @@
 'use client'
 
-import { Accordion, AccordionDetails, AccordionSummary, Box, Chip, Typography } from '@mui/material'
+import { useState } from 'react'
+import { Accordion, AccordionDetails, AccordionSummary, Box, Button, Chip, Typography } from '@mui/material'
+import { EditSetupDialog, type SetupValues } from './EditSetupDialog'
 
 type Row = { label: string; value: string }
 
 /** Read-only summary of how the competition was configured. Collapsed by default. */
 export function SetupSection({
-  categories, entryCounts, perMember, perCategory, rows,
+  id, status, entryCount, values, categories, entryCounts, perMember, perCategory, rows,
 }: {
+  id: string
+  status: string
+  entryCount: number
+  values: SetupValues
   categories: { id: string; name: string }[]
   entryCounts: Record<string, number>
   perMember: number | null
   perCategory: number | null
   rows: Row[]
 }) {
+  const [editing, setEditing] = useState(false)
   const limits = `${perMember ?? '—'} per member${perCategory ? `, ${perCategory} per category` : ', no per-category limit'}`
   const all: Row[] = [
     { label: 'Entry limits', value: limits },
@@ -41,6 +48,9 @@ export function SetupSection({
             return <Chip key={c.id} label={`${c.name}${n ? ` · ${n} entr${n === 1 ? 'y' : 'ies'}` : ''}`} sx={{ fontSize: 14, color: 'text.primary' }} />
           })}
         </Box>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 1.5 }}>
+          <Button variant="outlined" color="secondary" onClick={() => setEditing(true)}>Edit setup</Button>
+        </Box>
         <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'minmax(180px, auto) 1fr', columnGap: 3, rowGap: 1 }}>
           {all.map(r => (
             <Box key={r.label} sx={{ display: 'contents' }}>
@@ -50,6 +60,10 @@ export function SetupSection({
           ))}
         </Box>
       </AccordionDetails>
+      {editing && (
+        <EditSetupDialog open id={id} status={status} entryCount={entryCount} values={values}
+          categories={categories} entryCounts={entryCounts} onClose={() => setEditing(false)} />
+      )}
     </Accordion>
   )
 }

@@ -367,8 +367,8 @@ export default async function CompetitionDetailPage({
         const c = competition as unknown as Record<string, unknown>
         const yn = (v: unknown) => (v ? 'Yes' : 'No')
         const reuse: Record<string, string> = {
-          never: 'Never allowed', once: 'Once only', no_reuse: 'Never allowed', allow: 'Allowed',
-          allowed: 'Allowed', after_win: 'Not after a win', unlimited: 'Allowed',
+          unrestricted: 'Unrestricted', once_per_type: 'Once per competition type',
+          once_per_season: 'Once per season', once_ever: 'Once ever',
         }
         const entryCounts: Record<string, number> = {}
         for (const r of (submissionRows ?? [])) {
@@ -391,6 +391,25 @@ export default async function CompetitionDetailPage({
           <section>
             <h2 className="mt-[15px] mb-3 text-sm font-medium uppercase tracking-wider text-content-secondary">Setup</h2>
             <SetupSection
+              id={id}
+              status={competition.status}
+              entryCount={submissionCount ?? 0}
+              values={{
+                submission_limit:           (c.submission_limit as number | null) ?? null,
+                max_entries_per_category:   (c.max_entries_per_category as number | null) ?? null,
+                image_reuse_rule:           (c.image_reuse_rule as string | null) ?? null,
+                require_capture_date:       !!c.require_capture_date,
+                capture_date_window_months: (c.capture_date_window_months as number | null) ?? null,
+                max_long_edge:              (c.max_long_edge as number | null) ?? null,
+                withdrawal_frees_slot:      !!c.withdrawal_frees_slot,
+                allow_notes_to_judge:       !!c.allow_notes_to_judge,
+                judge_instructions:         (c.judge_instructions as string | null) ?? null,
+                score_min:                  (c.score_min as number | null) ?? null,
+                score_max:                  (c.score_max as number | null) ?? null,
+                allow_half_points:          !!c.allow_half_points,
+                number_of_judges:           (c.number_of_judges as number | null) ?? null,
+                blind_judging:              !!c.blind_judging,
+              }}
               categories={(comp as unknown as { competition_categories?: { id: string; name: string }[] }).competition_categories ?? []}
               entryCounts={entryCounts}
               perMember={(c.submission_limit as number | null) ?? null}
