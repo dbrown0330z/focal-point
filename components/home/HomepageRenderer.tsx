@@ -1140,7 +1140,7 @@ export default async function HomepageRenderer({
             ) : null
 
           case 'dual-panel':
-            return <DualPanelBlock key={block.id} clubSlug={clubSlug} clubId={clubId} />
+            return <DualPanelBlock key={block.id} clubSlug={clubSlug} clubId={clubId} count={block.dualPanelSettings?.eventCount ?? 4} />
 
           default:
             return null

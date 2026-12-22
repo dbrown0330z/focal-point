@@ -54,10 +54,12 @@ export function resolveTemplate(
   clubName: string,
   vars: Record<string, string>,
 ): { heading: string; body: string } {
-  const all: Record<string, string> = { clubName, ...vars }
+  // Blank variables fall back to the example value so the saved text never contains a raw {placeholder}
+  const examples = Object.fromEntries(template.vars.map(v => [v.key, v.placeholder]))
+  const all: Record<string, string> = { clubName, ...examples, ...Object.fromEntries(Object.entries(vars).filter(([, v]) => v.trim())) }
   const fill = (s: string) =>
     Object.entries(all).reduce(
-      (acc, [k, v]) => acc.replace(new RegExp(`\\{${k}\\}`, 'g'), v || `{${k}}`),
+      (acc, [k, v]) => acc.replace(new RegExp(`\\{${k}\\}`, 'g'), v),
       s,
     )
   return { heading: fill(template.heading), body: fill(template.body) }

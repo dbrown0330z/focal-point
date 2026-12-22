@@ -167,7 +167,7 @@ export const DEFAULT_BLOCKS: ContentBlock[] = [
     largeImageSettings: { gallerySource: '', intervalSeconds: 5 },
   },
   {
-    id: 'dual-panel', name: 'Events & competitions', type: 'dual-panel', enabled: true,
+    id: 'dual-panel', name: 'Coming up', type: 'dual-panel', enabled: true,
     dualPanelSettings: { eventCount: 4 },
   },
   {
@@ -215,7 +215,7 @@ export const DEFAULT_BLOCKS: ContentBlock[] = [
     },
   },
   {
-    id: 'affiliations', name: 'Affiliations & links', type: 'affiliations', enabled: true,
+    id: 'affiliations', name: 'Social accounts', type: 'affiliations', enabled: true,
     affiliationsSettings: { maxColumns: 0, affiliations: [] },
   },
 ]
