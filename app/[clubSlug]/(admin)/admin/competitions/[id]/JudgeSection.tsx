@@ -139,7 +139,7 @@ function AddJudgeModal({
 
             <Stack direction="row" spacing={1.5}>
               <Box sx={{ flex: 1 }}>
-                <Typography sx={{ fontSize: 12, fontWeight: 700, mb: 0.75 }}>First name</Typography>
+                <Typography sx={{ fontSize: 14, fontWeight: 700, mb: 0.75 }}>First name</Typography>
                 <TextField
                   size="small" fullWidth autoFocus placeholder="Jane"
                   value={firstName} onChange={e => setFirstName(e.target.value)}
@@ -148,7 +148,7 @@ function AddJudgeModal({
                 />
               </Box>
               <Box sx={{ flex: 1 }}>
-                <Typography sx={{ fontSize: 12, fontWeight: 700, mb: 0.75 }}>Last name</Typography>
+                <Typography sx={{ fontSize: 14, fontWeight: 700, mb: 0.75 }}>Last name</Typography>
                 <TextField
                   size="small" fullWidth placeholder="Smith"
                   value={lastName} onChange={e => setLastName(e.target.value)}
@@ -159,14 +159,14 @@ function AddJudgeModal({
             </Stack>
 
             <Box>
-              <Typography sx={{ fontSize: 12, fontWeight: 700, mb: 0.75 }}>Email</Typography>
+              <Typography sx={{ fontSize: 14, fontWeight: 700, mb: 0.75 }}>Email</Typography>
               <TextField
                 size="small" fullWidth type="email" placeholder="jane@example.com"
                 value={email} onChange={e => setEmail(e.target.value)}
                 error={show && !!errs.email}
                 helperText={show && errs.email
                   ? errs.email
-                  : <Typography component="span" sx={{ fontSize: 11, color: 'text.disabled', lineHeight: 1.5 }}>
+                  : <Typography component="span" sx={{ fontSize: 14, color: 'text.disabled', lineHeight: 1.5 }}>
                       A magic-link will be sent here when assigned to a competition.
                     </Typography>
                 }
@@ -175,8 +175,8 @@ function AddJudgeModal({
 
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, mb: 0.75 }}>
-                <Typography sx={{ fontSize: 12, fontWeight: 700 }}>Phone</Typography>
-                <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>optional</Typography>
+                <Typography sx={{ fontSize: 14, fontWeight: 700 }}>Phone</Typography>
+                <Typography sx={{ fontSize: 14, color: 'text.disabled' }}>optional</Typography>
               </Box>
               <TextField
                 size="small" fullWidth type="tel" placeholder="+1 555 000 0000"
@@ -186,8 +186,8 @@ function AddJudgeModal({
 
             <Box>
               <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75, mb: 0.75 }}>
-                <Typography sx={{ fontSize: 12, fontWeight: 700 }}>Website</Typography>
-                <Typography sx={{ fontSize: 11, color: 'text.disabled' }}>optional</Typography>
+                <Typography sx={{ fontSize: 14, fontWeight: 700 }}>Website</Typography>
+                <Typography sx={{ fontSize: 14, color: 'text.disabled' }}>optional</Typography>
               </Box>
               <TextField
                 size="small" fullWidth type="url" placeholder="https://..."
@@ -196,7 +196,7 @@ function AddJudgeModal({
             </Box>
 
             {error && (
-              <Typography sx={{ fontSize: 13, color: 'error.main' }}>⚠ {error}</Typography>
+              <Typography sx={{ fontSize: 14, color: 'error.main' }}>⚠ {error}</Typography>
             )}
 
           </Stack>
@@ -266,7 +266,7 @@ function AssignJudgePanel({
         </Select>
       </FormControl>
 
-      {error && <p className="text-xs text-status-error-text">⚠ {error}</p>}
+      {error && <p className="text-sm text-status-error-text">⚠ {error}</p>}
 
       <div className="flex items-center gap-2">
         <button
@@ -291,7 +291,7 @@ function AssignJudgePanel({
       {/* Divider */}
       <div className="flex items-center gap-3 py-1">
         <div className="flex-1 border-t border-border-subtle" />
-        <span className="text-xs text-content-tertiary">or</span>
+        <span className="text-sm text-content-secondary">or</span>
         <div className="flex-1 border-t border-border-subtle" />
       </div>
 
@@ -365,13 +365,13 @@ export function JudgeSection({
             <p className="text-sm font-medium text-status-warning-text">
               ⚠ Judging window opens {daysUntilOpen === 0 ? 'today' : `in ${daysUntilOpen} day${daysUntilOpen === 1 ? '' : 's'}`}
             </p>
-            <p className="text-xs text-status-warning-text mt-0.5">
+            <p className="text-sm text-status-warning-text mt-0.5">
               Assign a judge before the window opens so they can begin scoring.
             </p>
           </div>
         )}
         {!showWarning && (
-          <p className="px-4 py-3 text-sm text-content-tertiary">No judge assigned yet.</p>
+          <p className="px-4 py-3 text-sm text-content-secondary">No judge assigned yet.</p>
         )}
         <AssignJudgePanel
           competitionId={competitionId}
@@ -396,7 +396,7 @@ export function JudgeSection({
             <p className="text-sm font-semibold text-status-warning-text">
               ⚠ Judging deadline has passed — scores not yet submitted
             </p>
-            <p className="text-xs text-status-warning-text mt-0.5">
+            <p className="text-sm text-status-warning-text mt-0.5">
               {judge.judge_name} has not submitted their scores. Follow up directly, or mark judging
               complete manually once you have the results.
             </p>
@@ -406,16 +406,16 @@ export function JudgeSection({
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-content-primary">{judge.judge_name}</p>
-              <p className="text-xs text-content-tertiary">{judge.judge_email}</p>
+              <p className="text-sm text-content-secondary">{judge.judge_email}</p>
             </div>
-            <span className="text-xs text-content-tertiary">
+            <span className="text-sm text-content-secondary">
               {isOverdue ? 'Scores not submitted' : 'Judging complete'}
             </span>
           </div>
           {judgingUrl && (
             <>
               <div className="mt-2 flex items-center gap-2 rounded-lg bg-surface-1 px-3 py-2">
-                <span className="flex-1 truncate font-mono text-xs text-content-secondary">
+                <span className="flex-1 truncate font-mono text-sm text-content-secondary">
                   {judgingUrl}
                 </span>
                 <button
@@ -425,14 +425,14 @@ export function JudgeSection({
                     setCopied(true)
                     setTimeout(() => setCopied(false), 2000)
                   }}
-                  className="shrink-0 text-xs text-content-tertiary hover:text-content-primary transition-colors"
+                  className="shrink-0 text-sm text-content-secondary hover:text-content-primary transition-colors"
                 >
                   {copied ? 'Copied!' : 'Copy'}
                 </button>
               </div>
               {judge.access_code && (
                 <div className="mt-1.5 flex items-center gap-2">
-                  <span className="text-xs text-content-tertiary">Access code:</span>
+                  <span className="text-sm text-content-secondary">Access code:</span>
                   <span className="font-mono text-sm font-semibold tracking-widest text-content-primary">
                     {judge.access_code}
                   </span>
@@ -443,7 +443,7 @@ export function JudgeSection({
                       setCodeCopied(true)
                       setTimeout(() => setCodeCopied(false), 2000)
                     }}
-                    className="text-xs text-content-tertiary hover:text-content-primary transition-colors"
+                    className="text-sm text-content-secondary hover:text-content-primary transition-colors"
                   >
                     {codeCopied ? 'Copied!' : 'Copy'}
                   </button>
@@ -457,7 +457,7 @@ export function JudgeSection({
                     await adminGrantJudgeAccess(judge.token)
                     window.open(`/judge/${judge.token}/landing`, '_blank')
                   })}
-                  className="text-xs font-medium text-action-primary hover:underline disabled:opacity-60 transition-colors"
+                  className="text-sm font-medium text-action-primary hover:underline disabled:opacity-60 transition-colors"
                 >
                   {portalPending ? 'Opening…' : 'Open judging portal →'}
                 </button>
@@ -478,7 +478,7 @@ export function JudgeSection({
       <div className="rounded-xl border border-border-default bg-surface-2 divide-y divide-border-subtle">
         {isWindowOpen && (
           <div className="px-4 py-2.5 bg-status-warning-bg rounded-t-xl">
-            <p className="text-xs font-medium text-status-warning-text">
+            <p className="text-sm font-medium text-status-warning-text">
               Judging window is open
               {judgingClosesAt && ` · Closes ${fmtDate(judgingClosesAt)}`}
             </p>
@@ -488,21 +488,21 @@ export function JudgeSection({
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-content-primary">{judge.judge_name}</p>
-              <p className="text-xs text-content-tertiary">{judge.judge_email}</p>
+              <p className="text-sm text-content-secondary">{judge.judge_email}</p>
               {isWindowOpen && judge.invitation_sent_at && (
-                <p className="text-xs text-content-tertiary mt-0.5">
+                <p className="text-sm text-content-secondary mt-0.5">
                   Invitation sent {fmtDate(judge.invitation_sent_at)}
                 </p>
               )}
               {isWindowOpen && !judge.invitation_sent_at && (
-                <p className="text-xs text-[#A67C00] mt-0.5">Invitation not yet sent</p>
+                <p className="text-sm text-[#A67C00] mt-0.5">Invitation not yet sent</p>
               )}
             </div>
             <button
               type="button"
               disabled={removePending}
               onClick={() => setShowConfirm(true)}
-              className="text-xs text-action-primary hover:underline transition-colors disabled:opacity-40"
+              className="text-sm text-action-primary hover:underline transition-colors disabled:opacity-40"
             >
               {removePending ? 'Removing…' : 'Change judge'}
             </button>
@@ -510,13 +510,13 @@ export function JudgeSection({
           {/* Magic link — only shown once judging window is open */}
           {isWindowOpen && (
             <div className="mt-2 flex items-center gap-2 rounded-lg bg-surface-1 px-3 py-2">
-              <span className="flex-1 truncate font-mono text-xs text-content-secondary">
+              <span className="flex-1 truncate font-mono text-sm text-content-secondary">
                 {judgingUrl}
               </span>
               <button
                 type="button"
                 onClick={handleCopy}
-                className="shrink-0 text-xs text-content-tertiary hover:text-content-primary transition-colors"
+                className="shrink-0 text-sm text-content-secondary hover:text-content-primary transition-colors"
               >
                 {copied ? 'Copied!' : 'Copy'}
               </button>
@@ -526,7 +526,7 @@ export function JudgeSection({
           {/* Access code — only shown once judging window is open */}
           {isWindowOpen && judge.access_code && (
             <div className="mt-1.5 flex items-center gap-2">
-              <span className="text-xs text-content-tertiary">Access code:</span>
+              <span className="text-sm text-content-secondary">Access code:</span>
               <span className="font-mono text-sm font-semibold tracking-widest text-content-primary">
                 {judge.access_code}
               </span>
@@ -537,7 +537,7 @@ export function JudgeSection({
                   setCodeCopied(true)
                   setTimeout(() => setCodeCopied(false), 2000)
                 }}
-                className="text-xs text-content-tertiary hover:text-content-primary transition-colors"
+                className="text-sm text-content-secondary hover:text-content-primary transition-colors"
               >
                 {codeCopied ? 'Copied!' : 'Copy'}
               </button>
@@ -554,7 +554,7 @@ export function JudgeSection({
                     await adminGrantJudgeAccess(judge.token)
                     window.open(`/judge/${judge.token}/landing`, '_blank')
                   })}
-                className="text-xs font-medium text-action-primary hover:underline disabled:opacity-60 transition-colors"
+                className="text-sm font-medium text-action-primary hover:underline disabled:opacity-60 transition-colors"
               >
                 {portalPending ? 'Opening…' : 'Open judging portal →'}
               </button>
@@ -564,7 +564,7 @@ export function JudgeSection({
           {/* Pre-window message: link not yet available */}
           {!isWindowOpen && (
             <div className="mt-2 rounded-lg border border-status-warning bg-status-warning-bg px-3 py-2">
-              <p className="text-xs text-status-warning-text">
+              <p className="text-sm text-status-warning-text">
                 The judging link will be available once submissions close
                 {judgingOpensAt
                   ? ` — on ${fmtDate(judgingOpensAt)}, or sooner using the Submission Dates section below.`

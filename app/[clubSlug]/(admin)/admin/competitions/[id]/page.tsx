@@ -60,8 +60,8 @@ const statusStyles: Record<string, string> = {
   open:              'bg-status-success-bg text-status-success-text',
   judging:           'bg-status-warning-bg text-status-warning-text',
   judging_on_hold:   'bg-status-error-bg text-status-error-text',
-  closed:            'bg-surface-1 text-content-tertiary',
-  cancelled:         'bg-surface-1 text-content-tertiary',
+  closed:            'bg-surface-1 text-content-secondary',
+  cancelled:         'bg-surface-1 text-content-secondary',
   results_pending:   'bg-surface-1 text-content-secondary',
   results_published: 'bg-status-success-bg text-status-success-text',
 }
@@ -237,7 +237,7 @@ export default async function CompetitionDetailPage({
               {toTitleCase(displayStatus(competition.status, competition.opens_at ?? null))}
             </span>
             {comp.archived_at && (
-              <span className="rounded-full bg-surface-1 px-2.5 py-0.5 text-xs font-medium text-content-tertiary">
+              <span className="rounded-full bg-surface-1 px-2.5 py-0.5 text-sm font-medium text-content-secondary">
                 Archived
               </span>
             )}
@@ -348,13 +348,27 @@ export default async function CompetitionDetailPage({
         existingVenues={existingVenues}
       />
 
+      {/* Judge */}
+      <section id="judge">
+        <h2 className="mt-[15px] mb-3 text-sm font-medium uppercase tracking-wider text-content-secondary">Judge</h2>
+        <JudgeSection
+          competitionId={id}
+          competitionStatus={competition.status}
+          judgeTokens={comp.judge_tokens ?? []}
+          judgingOpensAt={comp.judging_opens_at ?? null}
+          judgingClosesAt={comp.judging_closes_at ?? null}
+          origin={origin}
+          members={members}
+        />
+      </section>
+
       {/* Setup: how this competition was configured */}
       {(() => {
         const c = competition as unknown as Record<string, unknown>
         const yn = (v: unknown) => (v ? 'Yes' : 'No')
         const reuse: Record<string, string> = {
-          never: 'Never allowed', once: 'Once only', no_reuse: 'Never allowed', allow: 'Allowed',
-          allowed: 'Allowed', after_win: 'Not after a win', unlimited: 'Allowed',
+          unrestricted: 'Unrestricted', once_per_type: 'Once per competition type',
+          once_per_season: 'Once per season', once_ever: 'Once ever',
         }
         const entryCounts: Record<string, number> = {}
         for (const r of (submissionRows ?? [])) {
@@ -375,10 +389,27 @@ export default async function CompetitionDetailPage({
         ]
         return (
           <section>
-            <h2 className="mt-[15px] mb-3 text-sm font-medium uppercase tracking-wider text-content-tertiary">Setup</h2>
+            <h2 className="mt-[15px] mb-3 text-sm font-medium uppercase tracking-wider text-content-secondary">Setup</h2>
             <SetupSection
               id={id}
-              editable={['draft', 'scheduled', 'open'].includes(competition.status)}
+              status={competition.status}
+              entryCount={submissionCount ?? 0}
+              values={{
+                submission_limit:           (c.submission_limit as number | null) ?? null,
+                max_entries_per_category:   (c.max_entries_per_category as number | null) ?? null,
+                image_reuse_rule:           (c.image_reuse_rule as string | null) ?? null,
+                require_capture_date:       !!c.require_capture_date,
+                capture_date_window_months: (c.capture_date_window_months as number | null) ?? null,
+                max_long_edge:              (c.max_long_edge as number | null) ?? null,
+                withdrawal_frees_slot:      !!c.withdrawal_frees_slot,
+                allow_notes_to_judge:       !!c.allow_notes_to_judge,
+                judge_instructions:         (c.judge_instructions as string | null) ?? null,
+                score_min:                  (c.score_min as number | null) ?? null,
+                score_max:                  (c.score_max as number | null) ?? null,
+                allow_half_points:          !!c.allow_half_points,
+                number_of_judges:           (c.number_of_judges as number | null) ?? null,
+                blind_judging:              !!c.blind_judging,
+              }}
               categories={(comp as unknown as { competition_categories?: { id: string; name: string }[] }).competition_categories ?? []}
               entryCounts={entryCounts}
               perMember={(c.submission_limit as number | null) ?? null}
@@ -389,19 +420,6 @@ export default async function CompetitionDetailPage({
         )
       })()}
 
-      {/* Judge */}
-      <section id="judge">
-        <h2 className="mt-[15px] mb-3 text-sm font-medium uppercase tracking-wider text-content-tertiary">Judge</h2>
-        <JudgeSection
-          competitionId={id}
-          competitionStatus={competition.status}
-          judgeTokens={comp.judge_tokens ?? []}
-          judgingOpensAt={comp.judging_opens_at ?? null}
-          judgingClosesAt={comp.judging_closes_at ?? null}
-          origin={origin}
-          members={members}
-        />
-      </section>
 
 
     </div>

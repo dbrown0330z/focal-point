@@ -53,6 +53,12 @@ function fmtTime(iso: string | null): string {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${period}`
 }
 
+function dayAfter(d: string): string | undefined {
+  if (!d) return undefined
+  const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + 1)
+  return x.toISOString().slice(0, 10)
+}
+
 function toDateInput(iso: string | null): string {
   return iso ? iso.slice(0, 10) : ''
 }
@@ -73,7 +79,7 @@ const visibilityLabels: Record<string, string> = {
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
-    <Typography sx={{ fontSize: 12, fontWeight: 500, color: 'text.secondary', mb: 0.75, fontFamily: 'inherit' }}>
+    <Typography sx={{ fontSize: 14, fontWeight: 500, color: 'text.secondary', mb: 0.75, fontFamily: 'inherit' }}>
       {children}
     </Typography>
   )
@@ -106,7 +112,7 @@ function RadioRow({ selected, onClick, label, sublabel }: {
       <span className="mt-0.5"><RadioDot selected={selected} /></span>
       <span>
         <span className="block text-sm text-content-primary leading-snug">{label}</span>
-        {sublabel && <span className="block text-xs text-content-secondary mt-0.5 leading-normal">{sublabel}</span>}
+        {sublabel && <span className="block text-sm text-content-secondary mt-0.5 leading-normal">{sublabel}</span>}
       </span>
     </button>
   )
@@ -134,7 +140,7 @@ function PathCard({ selected, onClick, title, description }: {
           {title}
         </span>
       </div>
-      <p className="text-xs text-content-secondary leading-relaxed pl-6">{description}</p>
+      <p className="text-sm text-content-secondary leading-relaxed pl-6">{description}</p>
     </button>
   )
 }
@@ -147,8 +153,8 @@ const inputSx = {
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.05em] text-content-tertiary leading-none mb-0.5">{label}</p>
-      <p className="text-xs text-content-primary leading-snug">{value}</p>
+      <p className="text-sm font-semibold uppercase tracking-[0.05em] text-content-secondary leading-none mb-0.5">{label}</p>
+      <p className="text-sm text-content-primary leading-snug">{value}</p>
     </div>
   )
 }
@@ -158,12 +164,14 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 function ResultsModal({
   results,
   existingVenues,
+  minDate,
   onSave,
   onClose,
 }: {
+  minDate:        string
   results:        ResultsData
   existingVenues: string[]
-  onSave:         (data: Parameters<typeof updateResultsEvent>[1]) => Promise<void>
+  onSave:         (data: Parameters<typeof updateResultsEvent>[1]) => Promise<{ error?: string }>
   onClose:        () => void
 }) {
   const [revealMode,    setRevealMode]    = useState<'meeting' | 'auto-publish'>(
@@ -200,9 +208,17 @@ function ResultsModal({
 
   const [isPending, startTransition] = useTransition()
 
+  const [saveError, setSaveError] = useState('')
+
   function handleSave() {
+    const chosen = revealMode === 'meeting' ? [eventDate, publishTiming === 'specific-time' ? publishSpecificDate : ''] : [publishAutoDate]
+    if (minDate && chosen.some(d => d && d <= minDate)) {
+      setSaveError(`Choose a date after judging closes on ${minDate}.`)
+      return
+    }
+    setSaveError('')
     startTransition(async () => {
-      await onSave({
+      const res = await onSave({
         revealMode,
         eventDate:             revealMode === 'meeting' ? (eventDate || null) : null,
         eventTime:             revealMode === 'meeting' ? (eventTime || null) : null,
@@ -217,6 +233,7 @@ function ResultsModal({
         publicVisibility:      visibility,
         publicVisibilityDelay: visDelay,
       })
+      if (res?.error) setSaveError(res.error)
     })
   }
 
@@ -237,7 +254,7 @@ function ResultsModal({
           {/* ── How will results be revealed? ── */}
           <div>
             <p className="text-sm font-semibold text-content-primary mb-1">How will results be revealed?</p>
-            <p className="text-xs text-content-secondary mb-3">Configure how and when results are announced.</p>
+            <p className="text-sm text-content-secondary mb-3">Configure how and when results are announced.</p>
             <div className="flex gap-2.5">
               <PathCard
                 selected={revealMode === 'meeting'}
@@ -261,11 +278,11 @@ function ResultsModal({
             <>
               {/* Date + time */}
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-content-tertiary mb-3">Event date &amp; time</p>
+                <p className="text-sm font-semibold uppercase tracking-[0.05em] text-content-secondary mb-3">Event date &amp; time</p>
                 <div className="flex gap-3">
                   <div>
                     <FieldLabel>Date</FieldLabel>
-                    <OutlinedInput size="small" type="date" value={eventDate} onChange={e => setEventDate(e.target.value)} sx={{ ...inputSx, width: 160 }} />
+                    <OutlinedInput size="small" type="date" inputProps={{ min: dayAfter(minDate) }} value={eventDate} onChange={e => setEventDate(e.target.value)} sx={{ ...inputSx, width: 160 }} />
                   </div>
                   <div>
                     <FieldLabel>Time</FieldLabel>
@@ -313,7 +330,7 @@ function ResultsModal({
                         <button
                           type="button"
                           onClick={() => { setCustomVenue(false); setLocVenue('') }}
-                          className="text-xs text-content-secondary hover:text-content-primary whitespace-nowrap px-2 border-0 bg-transparent cursor-pointer font-[inherit]"
+                          className="text-sm text-content-secondary hover:text-content-primary whitespace-nowrap px-2 border-0 bg-transparent cursor-pointer font-[inherit]"
                         >
                           ← Pick from list
                         </button>
@@ -378,7 +395,7 @@ function ResultsModal({
                   <div className="flex gap-3 mt-3">
                     <div>
                       <FieldLabel>Date</FieldLabel>
-                      <OutlinedInput size="small" type="date" value={publishSpecificDate} onChange={e => setPublishSpecificDate(e.target.value)} sx={{ ...inputSx, width: 160 }} />
+                      <OutlinedInput size="small" type="date" inputProps={{ min: dayAfter(minDate) }} value={publishSpecificDate} onChange={e => setPublishSpecificDate(e.target.value)} sx={{ ...inputSx, width: 160 }} />
                     </div>
                     <div>
                       <FieldLabel>Time</FieldLabel>
@@ -393,11 +410,11 @@ function ResultsModal({
           {/* ── Auto-publish path ── */}
           {revealMode === 'auto-publish' && (
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-content-tertiary mb-3">Publish date &amp; time</p>
+              <p className="text-sm font-semibold uppercase tracking-[0.05em] text-content-secondary mb-3">Publish date &amp; time</p>
               <div className="flex gap-3">
                 <div>
                   <FieldLabel>Date</FieldLabel>
-                  <OutlinedInput size="small" type="date" value={publishAutoDate} onChange={e => setPublishAutoDate(e.target.value)} sx={{ ...inputSx, width: 160 }} />
+                  <OutlinedInput size="small" type="date" inputProps={{ min: dayAfter(minDate) }} value={publishAutoDate} onChange={e => setPublishAutoDate(e.target.value)} sx={{ ...inputSx, width: 160 }} />
                 </div>
                 <div>
                   <FieldLabel>Time</FieldLabel>
@@ -443,6 +460,7 @@ function ResultsModal({
 
         </div>
 
+        {saveError && <p className="px-6 pb-2 text-sm text-status-error-text">{saveError}</p>}
         <div className="px-6 py-4 border-t border-border-subtle flex justify-end gap-2 shrink-0">
           <button
             type="button"
@@ -518,9 +536,9 @@ export function ScheduleSection({
     })
   }
 
-  const saveBtnCls   = "rounded-md bg-action-primary px-2.5 py-1 text-xs font-medium text-white hover:bg-action-primary-hover disabled:opacity-60 transition-colors"
-  const cancelBtnCls = "rounded-md border border-border-default px-2.5 py-1 text-xs font-medium text-content-primary hover:bg-surface-1 transition-colors"
-  const editBtnCls   = "text-xs text-action-primary hover:underline disabled:opacity-40 disabled:cursor-default disabled:no-underline"
+  const saveBtnCls   = "rounded-md bg-action-primary px-2.5 py-1 text-sm font-medium text-white hover:bg-action-primary-hover disabled:opacity-60 transition-colors"
+  const cancelBtnCls = "rounded-md border border-border-default px-2.5 py-1 text-sm font-medium text-content-primary hover:bg-surface-1 transition-colors"
+  const editBtnCls   = "text-sm text-action-primary hover:underline disabled:opacity-40 disabled:cursor-default disabled:no-underline"
 
   function DateRow({
     label, field, value, locked, lockedReason,
@@ -535,9 +553,9 @@ export function ScheduleSection({
     return (
       <div>
         <div className="flex items-center gap-1.5 mb-1">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-content-tertiary">{label}</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.06em] text-content-secondary">{label}</p>
           {locked && !isTerminal && (
-            <span className="text-[10px] text-content-disabled">· past</span>
+            <span className="text-sm text-content-disabled">· past</span>
           )}
         </div>
 
@@ -549,7 +567,7 @@ export function ScheduleSection({
               onChange={e => setDraftValue(e.target.value)}
               sx={{ '& input': { fontSize: 14, fontFamily: 'inherit' }, '& .MuiOutlinedInput-notchedOutline': { borderRadius: '8px' } }}
             />
-            {error && <p className="text-[11px] text-status-error-text">⚠ {error}</p>}
+            {error && <p className="text-sm text-status-error-text">⚠ {error}</p>}
             <div className="flex gap-1.5">
               <button onClick={() => saveEdit(field)} disabled={savePending} className={saveBtnCls}>
                 {savePending ? '…' : 'Save'}
@@ -562,7 +580,7 @@ export function ScheduleSection({
             <p className="text-sm font-medium text-content-primary leading-snug">
               {value
                 ? fmtDate(value)
-                : <span className="font-normal text-[11px] italic text-content-tertiary">Not set</span>
+                : <span className="font-normal text-sm italic text-content-secondary">Not set</span>
               }
             </p>
             {!isTerminal && (
@@ -598,13 +616,13 @@ export function ScheduleSection({
 
   return (
     <section id="schedule">
-      <h2 className="mt-[15px] mb-3 text-sm font-medium uppercase tracking-wider text-content-tertiary">Schedule</h2>
+      <h2 className="mt-[15px] mb-3 text-sm font-medium uppercase tracking-wider text-content-secondary">Schedule</h2>
 
       <div className="flex items-stretch gap-2">
 
         {/* ── Submission Dates ─────────────────────────────────────────────── */}
         <div className="flex-1 min-w-0 rounded-xl border border-border-default bg-surface-2 px-4 py-3 flex flex-col gap-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-content-tertiary leading-none">Submission Dates</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.08em] text-content-secondary leading-none">Submission Dates</p>
 
           <DateRow label="Opens"  field="opens_at"  value={opensAt}  locked={submissionsHaveOpened} lockedReason="The submission window has already opened." />
           <div className="border-t border-border-subtle pt-2">
@@ -628,7 +646,7 @@ export function ScheduleSection({
 
         {/* ── Judging Dates ────────────────────────────────────────────────── */}
         <div className="flex-1 min-w-0 rounded-xl border border-border-default bg-surface-2 px-4 py-3 flex flex-col gap-3">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-content-tertiary leading-none">Judging Dates</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.08em] text-content-secondary leading-none">Judging Dates</p>
 
           <DateRow label="Opens"  field="judging_opens_at"  value={judgingOpensAt}  locked={judgingWindowHasOpened} lockedReason="The judging window has already opened." />
           <div className="border-t border-border-subtle pt-2">
@@ -674,7 +692,7 @@ export function ScheduleSection({
         {/* ── Results ──────────────────────────────────────────────────────── */}
         <div className="flex-1 min-w-0 rounded-xl border border-border-default bg-surface-2 px-4 py-3 flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-content-tertiary leading-none">Results</p>
+            <p className="text-sm font-semibold uppercase tracking-[0.08em] text-content-secondary leading-none">Results</p>
             {!isTerminal && (
               <button type="button" onClick={() => setShowResultsModal(true)} className={editBtnCls}>Edit</button>
             )}
@@ -752,7 +770,7 @@ export function ScheduleSection({
               })()}
             </>
           ) : (
-            <p className="text-[11px] italic text-content-tertiary mt-0.5">Not set</p>
+            <p className="text-sm italic text-content-secondary mt-0.5">Not set</p>
           )}
         </div>
 
@@ -763,9 +781,11 @@ export function ScheduleSection({
           results={results}
           existingVenues={existingVenues}
           onClose={() => setShowResultsModal(false)}
+          minDate={judgingClosesAt ? toDateInput(judgingClosesAt) : ''}
           onSave={async (data) => {
-            await updateResultsEvent(id, data)
-            setShowResultsModal(false)
+            const res = await updateResultsEvent(id, data)
+            if (!res.error) setShowResultsModal(false)
+            return res
           }}
         />
       )}

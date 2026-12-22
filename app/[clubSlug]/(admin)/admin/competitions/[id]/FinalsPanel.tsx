@@ -20,7 +20,7 @@ export function FinalsPanel({ competitionId, currentRound, finalistsPerCategory,
       </Typography>
       {currentRound === 1 ? (
         <>
-          <Typography sx={{ fontSize: 13, color: 'text.secondary', mb: 1.5, lineHeight: 1.6 }}>
+          <Typography sx={{ fontSize: 14, color: 'text.secondary', mb: 1.5, lineHeight: 1.6 }}>
             When the judges have scored round 1, advance the top {finalistsPerCategory} in each category (ties included).
             Their round 1 scores are kept, judges are re-opened, and they re-score only the finalists.
           </Typography>
@@ -38,7 +38,7 @@ export function FinalsPanel({ competitionId, currentRound, finalistsPerCategory,
           </Button>
         </>
       ) : (
-        <Typography sx={{ fontSize: 13, color: 'text.secondary', lineHeight: 1.6 }}>
+        <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.6 }}>
           Judges are re-scoring the finalists. Finalists rank above everyone else in the results; the other images keep their round 1 scores.
         </Typography>
       )}
