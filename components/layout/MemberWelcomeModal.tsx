@@ -22,7 +22,7 @@ export default function MemberWelcomeModal({ name, clubSlug, autoOpen }: { name:
     <>Add an event to the <a href={`/${clubSlug}/calendar`}>calendar</a></>,
     <>Create and schedule a competition</>,
     <>Add some club resources</>,
-    <>Finish creating your <a href={`/${clubSlug}/profile`}>profile</a></>,
+    <>Add details to <a href={`/${clubSlug}/admin/content/about`}>&lsquo;About our club&rsquo;</a></>,
   ]
 
   return (
@@ -38,12 +38,12 @@ export default function MemberWelcomeModal({ name, clubSlug, autoOpen }: { name:
         >
           Hi again, {name}!
         </Typography>
-        <Typography sx={{ fontSize: 15, color: 'text.secondary', textAlign: 'center', mb: 3 }}>
-          You&apos;re now in the member portal area
+        <Typography sx={{ fontSize: 17, fontWeight: 600, color: 'primary.main', textAlign: 'center', mb: 3 }}>
+          You&apos;re now in the member portal
         </Typography>
 
         <Typography sx={{ fontSize: 15, mb: 1.5 }}>
-          This is the site your club members will see. <strong>But</strong> they won&apos;t see it until you activate it in the admin area. As you configure things in admin, you can flip back and forth as many times as needed.
+          This is the site your club members will see. <strong>But</strong>{' '}they won&apos;t see it until you activate it in the admin area. As you configure things in admin, you can flip back and forth as many times as needed.
         </Typography>
         <Divider sx={{ my: 2 }} />
         <Typography sx={{ fontSize: 15, mb: 1 }}>Some suggestions:</Typography>
