@@ -168,9 +168,17 @@ export async function updateResultsEvent(
     publicVisibility:       string
     publicVisibilityDelay:  number
   },
-) {
+) : Promise<{ error?: string }> {
   const supabase = createServiceClient()
   const slug = await requireClubSlug()
+
+  // Results can't be announced before judging has closed
+  const { data: jc } = await supabase.from('competitions').select('judging_closes_at').eq('id', id).single()
+  const closeDay = jc?.judging_closes_at ? jc.judging_closes_at.slice(0, 10) : null
+  const dates = [data.eventDate, data.publishAutoDate, data.publishSpecificDate].filter((d): d is string => !!d)
+  if (closeDay && dates.some(d => d <= closeDay)) {
+    return { error: 'Choose a date after judging closes on ' + closeDay + '.' }
+  }
 
   // results_at: event datetime (meeting) or publish datetime (auto-publish)
   let resultsAt: string | null = null
@@ -214,6 +222,27 @@ export async function updateResultsEvent(
 
   revalidatePath(`/${slug}/admin/competitions/${id}`)
   revalidatePath(`/${slug}/competitions`)
+  return {}
+}
+
+// The wizard collects the results event (date, location, publishing) but it was never saved.
+async function saveWizardResults(id: string, schedule: CompetitionSchedule) {
+  const meeting = schedule.resultsRevealMode === 'meeting'
+  await updateResultsEvent(id, {
+    revealMode:          schedule.resultsRevealMode,
+    eventDate:           meeting ? (schedule.eventDate || null) : null,
+    eventTime:           meeting ? (schedule.eventTime || null) : null,
+    resultsEventType:    meeting ? (schedule.eventName?.trim() || null) : null,
+    locationMode:        schedule.eventLocationMode,
+    locationVenue:       schedule.eventLocationVenue?.trim() || null,
+    publishTiming:       schedule.publishTiming,
+    publishSpecificDate: schedule.publishSpecificDate || null,
+    publishSpecificTime: schedule.publishSpecificTime || null,
+    publishAutoDate:     meeting ? null : (schedule.publishAutoDate || null),
+    publishAutoTime:     meeting ? null : (schedule.publishAutoTime || null),
+    publicVisibility:    schedule.publicVisibility,
+    publicVisibilityDelay: schedule.publicVisibilityDelayHours,
+  })
 }
 
 const SETUP_EDITABLE = ['draft', 'scheduled', 'open']
@@ -513,6 +542,8 @@ export async function createCompetitionFromSchedule(args: {
     // ignore error — schema may not have these columns yet
   }
 
+  await saveWizardResults(competition.id, schedule)
+
   // Round 2 window — columns added in migration 20261215000001; silently skipped until it has run.
   if (schedule.round2OpenDate || schedule.round2CloseDate) {
     await supabase
@@ -576,6 +607,8 @@ export async function updateCompetitionFromSchedule(id: string, args: {
       .eq('id', id)
     // ignore error — schema may not have these columns yet
   }
+
+  await saveWizardResults(id, schedule)
 
   // ── Judge assignment from wizard selection ─────────────────────────────────
   const selectedJudgeIds = (schedule.judgeIds ?? []).filter(Boolean)

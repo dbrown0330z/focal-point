@@ -31,7 +31,7 @@ export function GroupSelect({ competitionId, groupId, groups }: {
         <MenuItem value="">Not in a club year</MenuItem>
         {groups.map(g => <MenuItem key={g.id} value={g.id}>{g.name}</MenuItem>)}
       </TextField>
-      {error && <Typography sx={{ fontSize: 12, color: 'error.main', mt: 0.5 }}>{error}</Typography>}
+      {error && <Typography sx={{ fontSize: 14, color: 'error.main', mt: 0.5 }}>{error}</Typography>}
     </div>
   )
 }

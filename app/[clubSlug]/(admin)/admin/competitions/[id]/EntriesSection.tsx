@@ -104,7 +104,7 @@ export function EntriesSection({ competitionId, submissionCount, categories }: P
 
   return (
     <section>
-      <h2 className="mt-[15px] mb-3 text-sm font-medium uppercase tracking-wider text-content-tertiary">Entries</h2>
+      <h2 className="mt-[15px] mb-3 text-sm font-medium uppercase tracking-wider text-content-secondary">Entries</h2>
       <div className="rounded-xl border border-border-default bg-surface-2 px-5 py-4">
         <div className="flex items-center justify-between mb-3">
           <p className="text-sm font-medium text-content-primary">
@@ -127,15 +127,15 @@ export function EntriesSection({ competitionId, submissionCount, categories }: P
                   className="shrink-0 h-2.5 w-2.5 rounded-full"
                   style={{ backgroundColor: SPOT_COLORS[i % SPOT_COLORS.length] }}
                 />
-                <span className="text-xs text-content-secondary truncate flex-1 max-w-[200px]">{c.name}</span>
-                <span className="text-xs font-semibold text-content-primary">{c.count}</span>
+                <span className="text-sm text-content-secondary truncate flex-1 max-w-[200px]">{c.name}</span>
+                <span className="text-sm font-semibold text-content-primary">{c.count}</span>
               </div>
             ))}
           </div>
         )}
 
         {!hasCategories && submissionCount > 0 && (
-          <p className="text-xs text-content-tertiary">{submissionCount} entries (no categories)</p>
+          <p className="text-sm text-content-secondary">{submissionCount} entries (no categories)</p>
         )}
       </div>
     </section>

@@ -99,7 +99,7 @@ export function LifecycleActions({ id, title, status, submissionCount, isArchive
               {willRelease && (
                 <div className="mb-4 rounded-lg border border-[#F0D060] bg-[#FFFBE6] px-4 py-3">
                   <p className="text-sm font-semibold text-[#6B5000] mb-1">This competition never concluded</p>
-                  <p className="text-xs text-[#6B5000] leading-relaxed">
+                  <p className="text-sm text-[#6B5000] leading-relaxed">
                     Results were never published. All {submissionCount} submitted {submissionCount === 1 ? 'image' : 'images'} will be automatically released back to members' libraries so they can enter future competitions.
                   </p>
                 </div>
@@ -118,10 +118,10 @@ export function LifecycleActions({ id, title, status, submissionCount, isArchive
                       'Benchmark classifications are unaffected',
                       'Photographer of the Year points continue to count',
                     ].map(item => (
-                      <p key={item} className="text-xs text-content-tertiary">· {item}</p>
+                      <p key={item} className="text-sm text-content-secondary">· {item}</p>
                     ))}
                   </div>
-                  <p className="mb-4 text-xs text-content-secondary">
+                  <p className="mb-4 text-sm text-content-secondary">
                     Members will no longer see this competition in their active list, but their results and awards remain visible on their profiles.
                   </p>
                 </>
@@ -131,7 +131,7 @@ export function LifecycleActions({ id, title, status, submissionCount, isArchive
                 </p>
               )}
 
-              <p className="mb-5 text-xs text-content-tertiary">You can unarchive this competition at any time.</p>
+              <p className="mb-5 text-sm text-content-secondary">You can unarchive this competition at any time.</p>
               <div className="flex justify-end gap-2">
                 <button onClick={() => setShowArchive(false)} className={`${btnBase} border-border-default bg-surface-2 text-content-primary hover:bg-surface-1`}>Cancel</button>
                 <button onClick={handleArchive} disabled={isPending} className={`${btnBase} border-transparent bg-action-primary text-white hover:bg-action-primary-hover`}>
@@ -161,9 +161,9 @@ export function LifecycleActions({ id, title, status, submissionCount, isArchive
               placeholder="Explain why this competition is being cancelled…"
               className="mb-1 w-full rounded-lg border border-border-default bg-surface-0 px-3 py-2 text-sm text-content-primary placeholder-content-muted focus:border-action-primary focus:outline-none focus:ring-2 focus:ring-action-primary/20 resize-none"
             />
-            <p className="mb-4 text-xs text-content-tertiary">This will be included in the member notification email and stored on the competition record.</p>
+            <p className="mb-4 text-sm text-content-secondary">This will be included in the member notification email and stored on the competition record.</p>
             <div className="mb-5 space-y-1">
-              <p className="text-xs font-medium text-content-secondary mb-1">What happens when you cancel:</p>
+              <p className="text-sm font-medium text-content-secondary mb-1">What happens when you cancel:</p>
               {[
                 'Members are notified by email',
                 "Submitted images are returned to members' available entry pool",
@@ -171,7 +171,7 @@ export function LifecycleActions({ id, title, status, submissionCount, isArchive
                 'No awards, benchmark, or POY data will be applied',
                 'The competition remains visible in your admin area with a Cancelled status',
               ].map(item => (
-                <p key={item} className="text-xs text-content-tertiary">· {item}</p>
+                <p key={item} className="text-sm text-content-secondary">· {item}</p>
               ))}
             </div>
             <div className="flex justify-end gap-2">
@@ -203,10 +203,10 @@ export function LifecycleActions({ id, title, status, submissionCount, isArchive
                 'Deactivate the judge invitation link if one was sent',
                 'Remove the competition from your admin area permanently',
               ].map(item => (
-                <p key={item} className="text-xs text-content-tertiary">· {item}</p>
+                <p key={item} className="text-sm text-content-secondary">· {item}</p>
               ))}
             </div>
-            <p className="mb-5 text-xs font-medium text-content-secondary">
+            <p className="mb-5 text-sm font-medium text-content-secondary">
               This cannot be undone. If you are unsure, use Archive instead.
             </p>
             <div className="flex justify-end gap-2">

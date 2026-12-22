@@ -52,7 +52,7 @@ export function InlineTitle({ id, title, editable }: { id: string; title: string
       title="Click to edit"
     >
       {title}
-      <span className="ml-2 text-xs font-normal text-content-disabled opacity-0 group-hover:opacity-100 transition-opacity">Edit</span>
+      <span className="ml-2 text-sm font-normal text-content-disabled opacity-0 group-hover:opacity-100 transition-opacity">Edit</span>
     </button>
   )
 }

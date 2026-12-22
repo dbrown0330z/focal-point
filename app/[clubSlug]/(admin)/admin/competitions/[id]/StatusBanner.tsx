@@ -98,7 +98,7 @@ function EntriesBlock({
 }) {
   if (categories.length === 0 && submissionCount === 0) return null
   const statCls  = "text-[3rem] font-bold leading-none text-content-primary"
-  const labelCls = "text-[10px] font-medium uppercase tracking-widest text-content-tertiary mt-1.5"
+  const labelCls = "text-sm font-medium uppercase tracking-widest text-content-secondary mt-1.5"
   return (
     <div className="flex items-center py-4">
 
@@ -132,8 +132,8 @@ function EntriesBlock({
                   className="shrink-0 w-2.5 h-2.5 rounded-full"
                   style={{ background: c.count > 0 ? SPOT_COLORS[i % SPOT_COLORS.length] : 'var(--border-default)' }}
                 />
-                <span className="text-xs text-content-secondary">{c.name}</span>
-                <span className="text-xs font-semibold text-content-primary ml-0.5">{c.count}</span>
+                <span className="text-sm text-content-secondary">{c.name}</span>
+                <span className="text-sm font-semibold text-content-primary ml-0.5">{c.count}</span>
               </div>
             ))}
           </div>

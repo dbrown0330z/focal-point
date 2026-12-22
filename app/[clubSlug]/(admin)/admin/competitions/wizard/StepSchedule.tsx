@@ -436,6 +436,7 @@ function PublishVisibilityFields({
                 <OutlinedInput
                   size="small" type="date"
                   value={schedule.publishSpecificDate}
+                  inputProps={{ min: dayAfter(schedule.judgingCloseDate) }}
                   onChange={e => onChange({ publishSpecificDate: e.target.value })}
                   sx={{ '& input': { fontSize: 14 }, width: 160 }}
                 />
@@ -489,6 +490,12 @@ function PublishVisibilityFields({
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
+
+function dayAfter(d: string): string | undefined {
+  if (!d) return undefined
+  const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + 1)
+  return x.toISOString().slice(0, 10)
+}
 
 export function StepSchedule({ schedule, onChange, errors, members, meetingLocations, numberOfJudges = 1 }: Props) {
   const judgeCount = Math.max(1, numberOfJudges)
@@ -613,6 +620,7 @@ export function StepSchedule({ schedule, onChange, errors, members, meetingLocat
                 <OutlinedInput
                   size="small" type="date"
                   value={schedule.eventDate}
+                  inputProps={{ min: dayAfter(schedule.judgingCloseDate) }}
                   onChange={e => onChange({ eventDate: e.target.value })}
                   sx={{ '& input': { fontSize: 14 }, width: 160 }}
                 />
@@ -718,6 +726,7 @@ export function StepSchedule({ schedule, onChange, errors, members, meetingLocat
                 <OutlinedInput
                   size="small" type="date"
                   value={schedule.publishAutoDate}
+                  inputProps={{ min: dayAfter(schedule.judgingCloseDate) }}
                   onChange={e => onChange({ publishAutoDate: e.target.value })}
                   sx={{ '& input': { fontSize: 14 }, width: 160 }}
                 />
