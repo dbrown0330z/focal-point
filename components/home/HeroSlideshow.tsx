@@ -12,8 +12,13 @@ export type Slide = {
 }
 
 // Royalty-free sample photos (not member generated), shown when an admin picks "Use generic images"
-const SAMPLE_SLIDES: Slide[] = [1, 2, 3, 4, 5, 6, 7, 8].map(n => ({
-  src: `/hero/image-${n}.jpg`, title: 'Sample image', maker: '',
+const SAMPLE_TITLES = [
+  'Crowd in Motion', 'Long-tailed Tits', 'Venice Canal', 'Fresh Snow',
+  'Waiting for the Train', 'Lighthouse at Sunset', 'Monstera Leaf', 'Fly on a Stump',
+]
+// The maker line tells members these are not from their club.
+const SAMPLE_SLIDES: Slide[] = SAMPLE_TITLES.map((title, i) => ({
+  src: `/hero/image-${i + 1}.jpg`, title, maker: 'Sample photo',
 }))
 
 const INTERVAL_MS      = 7000  // time between advances
