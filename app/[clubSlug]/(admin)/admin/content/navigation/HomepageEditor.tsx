@@ -61,6 +61,12 @@ import { WelcomeTemplatePicker } from '@/components/setup/WelcomeTemplatePicker'
 
 const MAX_CUSTOM_CONTENT = 4
 
+/** Name shown for a News & Notes block everywhere: the heading the admin typed, else "News & Notes" (never "Custom content"). */
+function customBlockName(block: ContentBlock): string {
+  const l = block.label?.trim()
+  return l && l !== 'Custom content' ? l : 'News & Notes'
+}
+
 const LIGHT_PREVIEW_VARS = {
   '--surface-0': '#F5F5F5', '--surface-1': '#ECECEC', '--surface-2': '#FFFFFF',
   '--text-primary': '#1A1A1A', '--text-secondary': '#696969', '--text-tertiary': '#737373', '--text-hint': '#A8A8A8',
@@ -173,7 +179,7 @@ function useHomepageEditor(initialBlocks: ContentBlock[], clubSlug: string, isFi
       label: num === 1 ? undefined : `News & Notes ${num}`,
       type:  'custom-content',
       enabled: true,
-      customContentSettings: { columns: 3, previewLines: 4, notes: [] },
+      customContentSettings: { columns: 2, previewLines: 4, notes: [] },
     }
     setBlocks(bs => {
       const firstDisabledIdx = bs.findIndex(b => !b.enabled && !b.fixed)
@@ -673,7 +679,7 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
         <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.secondary', mb: 0.75 }}>
           Section heading <Typography component="span" sx={{ fontSize: 14, fontWeight: 400, color: 'text.disabled' }}>(shown above the items on the homepage)</Typography>
         </Typography>
-        <TextField size="small" fullWidth value={block.label ?? (block.name === 'Custom content' ? 'News & Notes' : block.name)}
+        <TextField size="small" fullWidth value={block.label ?? customBlockName(block)}
           onChange={e => onChange({ label: e.target.value })} sx={inputSx}
           placeholder="e.g. News & Notes, Club Updates, Latest from the committee" />
       </Box>
@@ -753,14 +759,16 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
         </Menu>
       </Box>
 
-      <Divider />
-      <Box>
-        <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary', mb: 0.25 }}>Live preview</Typography>
-        <Typography sx={{ fontSize: 14, color: 'text.secondary', mb: 1.5 }}>How members will see this block.</Typography>
+      {/* Live preview: a separate tinted panel across the full width of the dialog so it reads apart from the settings above. */}
+      <Box sx={{ mx: -3, mb: -2.5, px: 3, py: 2.5, bgcolor: '#EDF0F5', borderTop: '2px solid', borderColor: '#B0BACA' }}>
+        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1.5, mb: 1.5 }}>
+          <Typography sx={{ fontSize: 14, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.primary' }}>Live preview</Typography>
+          <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>How members will see this block.</Typography>
+        </Box>
         {/* Dialogs render outside .admin-context, so a dark OS theme leaks in. Pin the member light tokens for this preview. */}
-        <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'var(--surface-0)', ...LIGHT_PREVIEW_VARS }}>
+        <Box sx={{ p: 2, borderRadius: '8px', bgcolor: 'var(--surface-0)', border: '1px solid #B0BACA', ...LIGHT_PREVIEW_VARS }}>
           <div style={{ fontFamily: 'var(--font-lora, Georgia, serif)', fontSize: 22, marginBottom: 10, color: 'var(--text-primary)' }}>
-            {(block.label && block.label !== 'Custom content') ? block.label : 'News & Notes'}
+            {customBlockName(block)}
           </div>
           <CustomContentGrid notes={s.notes} columns={columns} refs={refs} preview />
         </Box>
@@ -1045,7 +1053,7 @@ function BlockEditModal({
   if (!block) return null
   const meta = MODAL_META[block.type] ?? { title: block.label ?? block.name, description: '' }
   const isCustom = block.type === 'custom-content'
-  const displayLabel = block.label ?? block.name
+  const dialogTitle = isCustom ? customBlockName(block) : meta.title
 
   return (
     <Dialog
@@ -1057,10 +1065,7 @@ function BlockEditModal({
     >
       <DialogTitle sx={{ pb: 0.5 }}>
         <Box>
-          <Typography sx={{ fontSize: 16, fontWeight: 700 }}>{meta.title}</Typography>
-          {isCustom && block.label && (
-            <Typography sx={{ fontSize: 12, color: 'text.secondary', mt: 0.25 }}>"{displayLabel}"</Typography>
-          )}
+          <Typography sx={{ fontSize: 16, fontWeight: 700 }}>{dialogTitle}</Typography>
         </Box>
       </DialogTitle>
 
@@ -1151,7 +1156,7 @@ function BlockCard({
   issue?:      ValidationIssue
 }) {
   const displayName = block.type === 'custom-content'
-    ? (block.label && block.label !== 'Custom content' ? block.label : (block.name && block.name !== 'Custom content' ? block.name : 'News & Notes'))
+    ? customBlockName(block)
     : (block.label ?? BLOCK_DISPLAY_NAMES[block.type] ?? block.name)
   const subtitle    = getBlockSubtitle(block)
 
@@ -1800,7 +1805,7 @@ function PreviewBlock({ block, audience, t, compact, galleries }: { block: Conte
       const s = block.customContentSettings!
       return (
         <PbSection t={t}>
-          <PbHeading t={t}>{block.label ?? (block.name === 'Custom content' ? 'News & Notes' : block.name)}</PbHeading>
+          <PbHeading t={t}>{customBlockName(block)}</PbHeading>
           <CustomContentGrid notes={s.notes} columns={s.columns} refs={noteRefs} preview />
         </PbSection>
       )

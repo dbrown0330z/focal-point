@@ -1,6 +1,8 @@
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
 import JoinCTA from './JoinCTA'
+import PaymentMethodMark from '@/components/payments/PaymentMethodMark'
+import CheckIllustration from '@/components/illustrations/CheckIllustration'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,12 +25,14 @@ type DuesSettings = {
 }
 
 function PaymentMethodCard({
+  method,
   title,
   description,
   instructions,
   linkHref,
   linkLabel,
 }: {
+  method:       string
   title:        string
   description:  string
   instructions: string
@@ -41,11 +45,16 @@ function PaymentMethodCard({
       borderRadius: 'var(--radius-md)',
       padding: '16px 20px',
       background: 'var(--surface-2)',
+      display: 'flex', alignItems: 'flex-start', gap: 16,
     }}>
+      <div style={{ flexShrink: 0, width: 44, display: 'flex', justifyContent: 'center', paddingTop: 2 }}>
+        {method === 'cheque' ? <CheckIllustration width={44} /> : <PaymentMethodMark method={method} size={40} />}
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
       <p style={{ margin: '0 0 4px', fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
         {title}
       </p>
-      <p style={{ margin: '0 0 8px', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+      <p style={{ margin: '0 0 8px', fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
         {description}
       </p>
       <p style={{ margin: 0, fontSize: 14, color: 'var(--text-primary)', lineHeight: 1.6 }}>
@@ -64,6 +73,7 @@ function PaymentMethodCard({
           </>
         )}
       </p>
+      </div>
     </div>
   )
 }
@@ -123,6 +133,7 @@ export default async function JoinPage() {
     paymentCards.push(
       <PaymentMethodCard
         key="paypal"
+        method="paypal-link"
         title="PayPal"
         description="Send payment via PayPal — no account required to pay with a credit or debit card."
         instructions={`Click the link to send your dues payment via PayPal.`}
@@ -136,6 +147,7 @@ export default async function JoinPage() {
     paymentCards.push(
       <PaymentMethodCard
         key="venmo"
+        method="venmo"
         title="Venmo"
         description="Send payment using the Venmo app. A Venmo account is required."
         instructions={`Open the Venmo app and send payment to ${settings.dues_venmo_handle}.`}
@@ -147,6 +159,7 @@ export default async function JoinPage() {
     paymentCards.push(
       <PaymentMethodCard
         key="cashapp"
+        method="cashapp"
         title="Cash App"
         description="Send payment using the Cash App. A Cash App account is required."
         instructions={`Open the Cash App and send payment to ${settings.dues_cashapp_handle}.`}
@@ -158,6 +171,7 @@ export default async function JoinPage() {
     paymentCards.push(
       <PaymentMethodCard
         key="zelle"
+        method="zelle"
         title="Zelle"
         description="Send payment via Zelle through your bank app. A bank account with Zelle is required."
         instructions={`Send your payment via Zelle to ${settings.dues_zelle_contact}.`}
@@ -175,6 +189,7 @@ export default async function JoinPage() {
     paymentCards.push(
       <PaymentMethodCard
         key="cheque"
+        method="cheque"
         title="Check"
         description="Mail a personal check to the club."
         instructions={instructions}
@@ -186,6 +201,7 @@ export default async function JoinPage() {
     paymentCards.push(
       <PaymentMethodCard
         key="etransfer"
+        method="etransfer"
         title="Interac e-Transfer"
         description="Send an e-Transfer through your Canadian bank's online banking. No registration required by the recipient."
         instructions={`Send your e-Transfer to ${settings.dues_etransfer_email}.`}
