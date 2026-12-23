@@ -3,7 +3,7 @@
 import { revalidatePath }         from 'next/cache'
 import { createServiceClient }    from '@/lib/supabase/service'
 import { getClubContext }         from '@/lib/club-context'
-import type { SocialAccount, SocialPlatform } from './types'
+import { normalizeSocialUrl, type SocialAccount, type SocialPlatform } from './types'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function db() { return createServiceClient() as any }
@@ -27,7 +27,7 @@ export async function addSocialAccount(
   const ctx = await getClubContext()
   if (!ctx?.clubId) return { error: 'Not authenticated' }
 
-  const trimmed = url.trim()
+  const trimmed = normalizeSocialUrl(platform, url)
   try {
     const u = new URL(trimmed)
     if (!['http:', 'https:'].includes(u.protocol) || !u.hostname.includes('.')) throw new Error()

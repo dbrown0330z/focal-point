@@ -42,15 +42,16 @@ function AddAccountForm({
   onAdded:  (a: SocialAccount) => void
   onCancel?: () => void
 }) {
-  const [platform, setPlatform] = useState<SocialPlatform>('instagram')
+  const [platform, setPlatform] = useState<SocialPlatform | ''>('')
   const [url, setUrl]           = useState('')
   const [label, setLabel]       = useState('')
   const [error, setError]       = useState<string | null>(null)
   const [pending, start]        = useTransition()
   const placeholder = PLATFORM_LIST.find(p => p.value === platform)?.placeholder ?? 'https://...'
+  const ready = !!platform && !!url.trim()
 
   const handleAdd = () => {
-    if (!url.trim()) return
+    if (!platform || !url.trim()) return
     setError(null)
     start(async () => {
       const res = await addSocialAccount(platform, url.trim(), platform === 'custom' ? (label.trim() || null) : null)
@@ -61,7 +62,8 @@ function AddAccountForm({
 
   return (
     <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-      <Select size="small" value={platform} onChange={e => setPlatform(e.target.value as SocialPlatform)} sx={{ fontSize: 13 }}>
+      <Select size="small" displayEmpty value={platform} onChange={e => setPlatform(e.target.value as SocialPlatform)} sx={{ fontSize: 14 }}
+        renderValue={v => v ? platformLabel(v as SocialPlatform, null) : <span style={{ color: '#7E8EA3' }}>Select account type...</span>}>
         {PLATFORM_LIST.map(p => (
           <MenuItem key={p.value} value={p.value} sx={{ fontSize: 13 }}>{p.label}</MenuItem>
         ))}
@@ -74,7 +76,7 @@ function AddAccountForm({
         onChange={e => setUrl(e.target.value)} placeholder={placeholder} />
       {error && <Typography sx={{ fontSize: 12, color: 'error.main' }}>{error}</Typography>}
       <Box sx={{ display: 'flex', gap: 1 }}>
-        <Button variant="contained" size="small" onClick={handleAdd} disabled={!url.trim() || pending}>
+        <Button variant="contained" size="small" onClick={handleAdd} disabled={!ready || pending}>
           {pending ? 'Adding…' : 'Add'}
         </Button>
         {onCancel && (
