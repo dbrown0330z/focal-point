@@ -69,7 +69,7 @@ function CustomContentBlock({
   label: string
   refs: Record<string, NoteRef>
 }) {
-  const heading = (label && label !== 'Custom content') ? label : 'News & Notes'
+  const heading = (label?.trim() && label !== 'Custom content') ? label.trim() : 'News & Notes'
   return (
     <Section>
       <SectionHeading>{heading}</SectionHeading>
