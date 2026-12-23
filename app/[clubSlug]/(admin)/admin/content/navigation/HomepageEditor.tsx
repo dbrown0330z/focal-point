@@ -61,6 +61,13 @@ import { WelcomeTemplatePicker } from '@/components/setup/WelcomeTemplatePicker'
 
 const MAX_CUSTOM_CONTENT = 4
 
+const LIGHT_PREVIEW_VARS = {
+  '--surface-0': '#F5F5F5', '--surface-1': '#ECECEC', '--surface-2': '#FFFFFF',
+  '--text-primary': '#1A1A1A', '--text-secondary': '#696969', '--text-tertiary': '#737373', '--text-hint': '#A8A8A8',
+  '--border-subtle': 'rgba(0,0,0,0.08)', '--border-default': 'rgba(0,0,0,0.14)', '--border-strong': 'rgba(0,0,0,0.22)',
+  '--action-primary': '#1A6FC4', '--action-primary-hover': '#155AA3',
+} as const
+
 // ── Modal metadata ─────────────────────────────────────────────────────────────
 
 const MODAL_META: Record<string, { title: string; description: string }> = {
@@ -663,8 +670,8 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
 
       {/* Section heading */}
       <Box>
-        <Typography sx={{ fontSize: 12, fontWeight: 600, color: 'text.secondary', mb: 0.75 }}>
-          Section heading <Typography component="span" sx={{ fontSize: 12, fontWeight: 400, color: 'text.disabled' }}>(shown above the items on the homepage)</Typography>
+        <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.secondary', mb: 0.75 }}>
+          Section heading <Typography component="span" sx={{ fontSize: 14, fontWeight: 400, color: 'text.disabled' }}>(shown above the items on the homepage)</Typography>
         </Typography>
         <TextField size="small" fullWidth value={block.label ?? (block.name === 'Custom content' ? 'News & Notes' : block.name)}
           onChange={e => onChange({ label: e.target.value })} sx={inputSx}
@@ -676,7 +683,7 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
       {/* Columns */}
       <FieldRow label="Columns">
         <ToggleButtonGroup exclusive size="small" value={columns} onChange={(_, v: number | null) => v && setColumns(v as 1 | 2 | 3 | 4)} aria-label="Number of columns">
-          {[1, 2, 3, 4].map(n => <ToggleButton key={n} value={n} sx={{ px: 2, fontSize: 13 }}>{n}</ToggleButton>)}
+          {[1, 2, 3, 4].map(n => <ToggleButton key={n} value={n} sx={{ px: 2, fontSize: 14 }}>{n}</ToggleButton>)}
         </ToggleButtonGroup>
       </FieldRow>
 
@@ -684,8 +691,8 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
 
       {/* Blocks */}
       <Box>
-        <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary' }}>Content</Typography>
-        <Typography sx={{ fontSize: 11, color: 'text.secondary', mt: 0.25, mb: 2 }}>
+        <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary' }}>Content</Typography>
+        <Typography sx={{ fontSize: 14, color: 'text.secondary', mt: 0.25, mb: 2 }}>
           Each block can be a news post you write, a resource, or a club document. Drag blocks to reorder.
           {hiddenCount > 0 && ` ${hiddenCount} more block${hiddenCount === 1 ? ' is' : 's are'} saved but hidden until you add columns back.`}
         </Typography>
@@ -707,13 +714,13 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
                       {isEmpty(note) ? (
                         <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                           <Button startIcon={<AddIcon />} size="small" variant="outlined" color="secondary"
-                            onClick={e => setAddAnchor({ el: e.currentTarget, slot: i })} sx={{ textTransform: 'none', fontSize: 12 }}>
+                            onClick={e => setAddAnchor({ el: e.currentTarget, slot: i })} sx={{ textTransform: 'none', fontSize: 14 }}>
                             Add content
                           </Button>
                         </Box>
                       ) : (
                         <>
-                          <Typography sx={{ fontSize: 13, fontWeight: 500, wordBreak: 'break-word', flex: 1 }}>
+                          <Typography sx={{ fontSize: 14, fontWeight: 500, wordBreak: 'break-word', flex: 1 }}>
                             {note.kind === 'resource' || note.kind === 'document'
                               ? (note.refTitle || 'Untitled')
                               : (note.heading || plain(note.body).slice(0, 60) || 'Untitled post')}
@@ -722,7 +729,7 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
                             {(!note.kind || note.kind === 'article') ? (
                               <IconButton size="small" aria-label="Edit post" onClick={() => setEditing({ note, slot: i })}><EditOutlinedIcon sx={{ fontSize: 16 }} /></IconButton>
                             ) : (
-                              <Button size="small" color="secondary" sx={{ textTransform: 'none', fontSize: 12, minWidth: 0 }}
+                              <Button size="small" color="secondary" sx={{ textTransform: 'none', fontSize: 14, minWidth: 0 }}
                                 onClick={() => setPicker({ kind: note.kind as 'resource' | 'document', slot: i })}>Change</Button>
                             )}
                             <IconButton size="small" aria-label="Remove" onClick={() => clearSlot(i)} sx={{ color: 'text.secondary' }}>
@@ -748,9 +755,10 @@ function CustomContentModalBody({ block, onChange }: { block: ContentBlock; onCh
 
       <Divider />
       <Box>
-        <Typography sx={{ fontSize: 13, fontWeight: 600, color: 'text.primary', mb: 0.25 }}>Live preview</Typography>
-        <Typography sx={{ fontSize: 11, color: 'text.secondary', mb: 1.5 }}>How members will see this block.</Typography>
-        <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'var(--surface-0)' }}>
+        <Typography sx={{ fontSize: 14, fontWeight: 600, color: 'text.primary', mb: 0.25 }}>Live preview</Typography>
+        <Typography sx={{ fontSize: 14, color: 'text.secondary', mb: 1.5 }}>How members will see this block.</Typography>
+        {/* Dialogs render outside .admin-context, so a dark OS theme leaks in. Pin the member light tokens for this preview. */}
+        <Box sx={{ p: 2, borderRadius: 2, bgcolor: 'var(--surface-0)', ...LIGHT_PREVIEW_VARS }}>
           <div style={{ fontFamily: 'var(--font-lora, Georgia, serif)', fontSize: 22, marginBottom: 10, color: 'var(--text-primary)' }}>
             {(block.label && block.label !== 'Custom content') ? block.label : 'News & Notes'}
           </div>

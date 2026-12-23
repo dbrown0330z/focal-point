@@ -271,6 +271,17 @@ type Props = {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
+function withPrefix(v: string, p: string) {
+  const t = v.trim()
+  return t && !t.startsWith(p) ? p + t : t
+}
+function normalizePaypal(v: string) {
+  const t = v.trim()
+  if (!t) return t
+  if (/^https?:\/\//i.test(t)) return t
+  return t.includes('.') ? 'https://' + t : 'https://paypal.me/' + t.replace(/^@/, '')
+}
+
 export default function DuesPaymentClient({
   clubSlug,
   initialEnabledMethods,
@@ -374,15 +385,18 @@ export default function DuesPaymentClient({
 
   function handleSave() {
     setSaveStatus('idle')
+    // Be forgiving: add the prefix people forget (https://, @, $) instead of erroring.
+    const pp = normalizePaypal(paypalLink), vn = withPrefix(venmoHandle, '@'), ca = withPrefix(cashappHandle, '$')
+    setPaypalLink(pp); setVenmoHandle(vn); setCashappHandle(ca)
     startSave(async () => {
       const result = await saveDuesConfig({
         enabledMethods,
         chequePayableTo:  enabledMethods.includes('cheque')      ? chequePayableTo || null : null,
         chequeMail:       enabledMethods.includes('cheque')      ? chequeMail || null : null,
         etransferEmail:   enabledMethods.includes('etransfer')   ? etransferEmail || null : null,
-        paypalLink:       enabledMethods.includes('paypal-link') ? paypalLink || null : null,
-        venmoHandle:      enabledMethods.includes('venmo')       ? venmoHandle || null : null,
-        cashappHandle:    enabledMethods.includes('cashapp')     ? cashappHandle || null : null,
+        paypalLink:       enabledMethods.includes('paypal-link') ? pp || null : null,
+        venmoHandle:      enabledMethods.includes('venmo')       ? vn || null : null,
+        cashappHandle:    enabledMethods.includes('cashapp')     ? ca || null : null,
         zelleContact:     enabledMethods.includes('zelle')       ? zelleContact || null : null,
         annualStandard:   annualStandard ? parseFloat(annualStandard) : null,
         prorate,
@@ -705,8 +719,8 @@ export default function DuesPaymentClient({
                             helperText={
                               missingFields.includes(method.value) && isDirty
                                 ? `Required — enter your ${method.fieldLabel.toLowerCase()} to save ${method.label}.`
-                                : method.value === 'venmo'   ? 'Include the @ symbol, e.g. @yourclub'
-                                : method.value === 'cashapp' ? 'Include the $ symbol, e.g. $yourclub'
+                                : method.value === 'venmo'   ? 'e.g. @yourclub (we add the @ if you leave it off)'
+                                : method.value === 'cashapp' ? 'e.g. $yourclub (we add the $ if you leave it off)'
                                 : undefined
                             }
                             value={

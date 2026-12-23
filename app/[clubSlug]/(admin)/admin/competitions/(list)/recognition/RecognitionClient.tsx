@@ -5,6 +5,7 @@ import {
   Alert,
   Box,
   Button,
+  Collapse,
   Dialog,
   DialogActions,
   DialogContent,
@@ -269,7 +270,7 @@ const INITIAL: Settings = {
   poy_eligibility_min_dur:   '6_months',
   bench_levels: {
     'default-band-l3': { imagesRequired: 3, cumulative: true },
-    'default-band-l2': { imagesRequired: 5, cumulative: true },
+    'default-band-l2': { imagesRequired: 3, cumulative: true },
     'default-band-l1': { imagesRequired: 3, cumulative: true },
   },
 }
@@ -301,6 +302,7 @@ export default function RecognitionClient({
 
   // ── High-risk confirmation modal ─────────────────────────────────────────
   const [confirmModal, setConfirmModal] = useState<'benchmark' | 'poy' | null>(null)
+  const [showSummary, setShowSummary] = useState(false)
 
   // Track initial values to detect high-risk changes
   const initialBandsRef    = useRef(initialBands.length ? initialBands : DEFAULT_BANDS)
@@ -935,17 +937,6 @@ export default function RecognitionClient({
             </>
           )}
 
-          {/* Config explanation */}
-          <Box sx={{ textAlign: 'center', pt: '30px', pb: '30px' }}>
-            <Typography sx={{ fontSize: 13, fontWeight: 700, color: 'text.primary', mb: 0.75 }}>
-              Summary of POY calculation
-            </Typography>
-            <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.7 }}>
-              {buildExplanation()}
-            </Typography>
-          </Box>
-          <Divider sx={{ my: '20px' }} />
-
           <RowField label="Tiebreaker rule" hint={tiebreakerHint}>
             <Select size="small" value={s.poy_tiebreaker} onChange={e => set('poy_tiebreaker', e.target.value as Settings['poy_tiebreaker'])} sx={{ fontSize: 14, minWidth: 180 }}>
               <MenuItem value="next_highest"   sx={{ fontSize: 14 }}>Next highest score</MenuItem>
@@ -972,6 +963,20 @@ export default function RecognitionClient({
               </Select>
             </Box>
           )}
+
+          <Divider sx={{ my: '20px' }} />
+          <Box>
+            <Button size="small" variant="outlined" color="secondary" onClick={() => setShowSummary(v => !v)}>
+              {showSummary ? 'Hide' : 'Show'} what this means for members
+            </Button>
+            <Collapse in={showSummary}>
+              <Box sx={{ mt: 1.5, p: 2, borderRadius: '8px', bgcolor: 'rgba(26,111,196,0.06)', border: '1px solid', borderColor: 'divider', maxWidth: 720 }}>
+                <Typography sx={{ fontSize: 14, color: 'text.primary', lineHeight: 1.7 }}>
+                  {buildExplanation()}
+                </Typography>
+              </Box>
+            </Collapse>
+          </Box>
 
         </Paper>
 
