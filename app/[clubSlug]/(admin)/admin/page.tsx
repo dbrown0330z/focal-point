@@ -68,6 +68,27 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     ? await admin.from('submissions').select('id, submitted_at, images(title), profiles!member_id(display_name)').in('competition_id', uniqueCompIds).order('submitted_at', { ascending: false }).limit(4)
     : { data: [] }
 
+  // Needs attention: active competitions with no judge, and results waiting to be published
+  const activeIds = (activeCompetitions ?? []).map(c => c.id)
+  const { data: judgeRows } = activeIds.length > 0
+    ? await admin.from('judge_tokens').select('competition_id').eq('club_id', clubId).in('competition_id', activeIds)
+    : { data: [] }
+  const judgedIds = new Set((judgeRows ?? []).map(j => j.competition_id))
+  const { data: resultsPending } = await admin.from('competitions').select('id, title').eq('club_id', clubId).eq('status', 'results_pending').is('deleted_at', null)
+  type Attention = { text: string; href: string; cta: string }
+  const attention: Attention[] = [
+    ...(activeCompetitions ?? []).filter(c => !judgedIds.has(c.id)).map(c => ({
+      text: `${c.title} has no judge yet`,
+      href: `/${clubSlug}/admin/competitions/${c.id}`,
+      cta: 'Assign judge',
+    })),
+    ...(resultsPending ?? []).map(c => ({
+      text: `${c.title} is waiting for results to be published`,
+      href: `/${clubSlug}/admin/competitions/${c.id}`,
+      cta: 'Review results',
+    })),
+  ]
+
   // Welcome modal: shown once per admin per club. If the column is missing
   // (migration not applied yet) the query errors and the modal is skipped.
   const { data: { user } } = await supabase.auth.getUser()
@@ -231,6 +252,21 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
             Review now →
           </Link>
         </div>
+      )}
+
+      {/* Needs attention */}
+      {attention.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.07em] text-content-tertiary">Needs attention</h2>
+          <div className="divide-y divide-border-subtle rounded-[10px] border border-status-warning bg-status-warning-bg">
+            {attention.map((a, i) => (
+              <div key={i} className="flex items-center justify-between gap-3 px-5 py-3">
+                <p className="text-[14px] text-status-warning-text">{a.text}</p>
+                <Link href={a.href} className="flex-shrink-0 text-[14px] font-medium text-status-warning-text underline">{a.cta} →</Link>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Stat cards */}
