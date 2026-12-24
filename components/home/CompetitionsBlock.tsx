@@ -1,3 +1,5 @@
+import { wallClockNow, wallClockNowIso } from '@/lib/time/wall-clock'
+import { getClubTimezone } from '@/lib/club-timezone'
 import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
@@ -6,12 +8,12 @@ import OpenCompEntryButton from './OpenCompEntryButton'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function daysRemaining(iso: string): number {
-  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000))
+function daysRemaining(iso: string, tz: string): number {
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - wallClockNow(tz).getTime()) / 86_400_000))
 }
 
 function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return new Date(iso).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' })
 }
 
 function displayName(comp: { title: string; short_title?: string | null }) {
@@ -31,8 +33,8 @@ type OpenComp = {
   categories:       { id: string; name: string; count?: number }[]
 }
 
-function OpenCompCard({ comp, userId, clubSlug }: { comp: OpenComp; userId: string | null; clubSlug: string }) {
-  const days     = comp.closes_at ? daysRemaining(comp.closes_at) : null
+function OpenCompCard({ comp, userId, clubSlug, tz }: { comp: OpenComp; userId: string | null; clubSlug: string; tz: string }) {
+  const days     = comp.closes_at ? daysRemaining(comp.closes_at, tz) : null
   const complete = comp.memberUsed >= comp.submission_limit && comp.submission_limit > 0
   const partial  = comp.memberUsed > 0 && !complete
 
@@ -153,7 +155,8 @@ export default async function CompetitionsBlock({
 }) {
   const supabaseRaw = await createClient()
   const supabase = supabaseRaw
-  const nowIso = new Date().toISOString()
+  const clubTz = await getClubTimezone(clubId)
+  const nowIso = wallClockNowIso(clubTz)   // club wall clock: competition dates are stored that way
 
   const { data: { user } } = await supabaseRaw.auth.getUser()
   const userId = user?.id ?? null
@@ -320,7 +323,7 @@ export default async function CompetitionsBlock({
       .select('id, title, short_title, opens_at')
       .eq('status', 'draft')
       .not('opens_at', 'is', null)
-      .gt('opens_at', new Date().toISOString())
+      .gt('opens_at', nowIso)
       .order('opens_at', { ascending: true })
       .limit(1)
 
@@ -368,7 +371,7 @@ export default async function CompetitionsBlock({
           {openComps.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {openComps.map(comp => (
-                <OpenCompCard key={comp.id} comp={comp} userId={userId} clubSlug={clubSlug} />
+                <OpenCompCard key={comp.id} comp={comp} userId={userId} clubSlug={clubSlug} tz={clubTz} />
               ))}
             </div>
           )}
@@ -459,7 +462,7 @@ export default async function CompetitionsBlock({
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
                 {upcomingComps.map(comp => {
                   const openLabel = comp.opens_at
-                    ? new Date(comp.opens_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
+                    ? new Date(comp.opens_at).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric' })
                     : null
                   return (
                     <p key={comp.id} style={{ fontSize: 13, color: 'var(--text-secondary)' }}>

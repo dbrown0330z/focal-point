@@ -1,11 +1,11 @@
 'use client'
 
+import ToggleChip from '@/components/ui/ToggleChip'
 import { useState, useRef, useEffect } from 'react'
 import {
   Avatar,
   Box,
   Button,
-  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -120,23 +120,6 @@ export default function OnboardingProfilePage() {
 
     await completeProfile(formData)
   }
-
-  const chipSx = (active: boolean) => ({
-    cursor: 'pointer',
-    height: 32,
-    fontSize: '13px',
-    fontFamily: 'inherit',
-    fontWeight: 400,
-    textTransform: 'none' as const,
-    letterSpacing: 'normal',
-    borderRadius: '9999px',
-    ...(!active && {
-      backgroundColor: 'transparent',
-      borderColor: 'var(--border-default)',
-      color: TOKEN.secondary,
-      '&:hover': { borderColor: 'var(--border-strong)', color: TOKEN.primary },
-    }),
-  })
 
   return (
     <Box sx={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
@@ -276,17 +259,7 @@ export default function OnboardingProfilePage() {
             <FieldLabel hint="(choose all that apply)">Shooting interests</FieldLabel>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {SHOOTING_INTERESTS.map(interest => {
-                const active = interests.includes(interest)
-                return (
-                  <Chip
-                    key={interest}
-                    label={interest}
-                    onClick={() => toggleChip(interests, setInterests, interest)}
-                    variant={active ? 'filled' : 'outlined'}
-                    color={active ? 'primary' : 'default'}
-                    sx={chipSx(active)}
-                  />
-                )
+                return <ToggleChip key={interest} label={interest} selected={interests.includes(interest)} onClick={() => toggleChip(interests, setInterests, interest)} />
               })}
             </Box>
           </Box>
@@ -296,17 +269,7 @@ export default function OnboardingProfilePage() {
             <FieldLabel hint="(choose all that apply)">Camera brand</FieldLabel>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {CAMERA_BRANDS.map(brand => {
-                const active = brands.includes(brand)
-                return (
-                  <Chip
-                    key={brand}
-                    label={brand}
-                    onClick={() => toggleChip(brands, setBrands, brand)}
-                    variant={active ? 'filled' : 'outlined'}
-                    color={active ? 'primary' : 'default'}
-                    sx={chipSx(active)}
-                  />
-                )
+                return <ToggleChip key={brand} label={brand} selected={brands.includes(brand)} onClick={() => toggleChip(brands, setBrands, brand)} />
               })}
             </Box>
           </Box>

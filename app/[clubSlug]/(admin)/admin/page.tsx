@@ -1,3 +1,4 @@
+import { getClubTimezone } from '@/lib/club-timezone'
 import { createClient } from '@/lib/supabase/server'
 import { isScheduled, displayStatus } from '@/lib/competition-status'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -15,7 +16,7 @@ function timeAgo(dateStr: string): string {
   if (hours < 24) return `${hours}h ago`
   if (days === 1) return 'Yesterday'
   if (days < 7)   return `${days}d ago`
-  return new Date(dateStr).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  return new Date(dateStr).toLocaleDateString(undefined, { timeZone: 'UTC', month: 'short', day: 'numeric' })
 }
 
 function clubSettingsName(s: unknown): string | null {
@@ -25,6 +26,7 @@ function clubSettingsName(s: unknown): string | null {
 export default async function AdminDashboardPage() {
   const clubSlug = await requireClubSlug()
   const clubId   = await requireClubId()
+  const clubTz   = await getClubTimezone(clubId)
   const supabase = await createClient()
   const admin = createServiceClient()
 
@@ -280,16 +282,16 @@ export default async function AdminDashboardPage() {
                     <p className="text-[14px] font-semibold text-content-primary">{c.title}</p>
                     <div className="flex items-center gap-3">
                       {c.closes_at && (
-                        <span className="text-[12px] text-content-tertiary">Closes {new Date(c.closes_at).toLocaleDateString()}</span>
+                        <span className="text-[12px] text-content-tertiary">Closes {new Date(c.closes_at).toLocaleDateString(undefined, { timeZone: 'UTC' })}</span>
                       )}
                       <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
-                        isScheduled(c.status, c.opens_at)
+                        isScheduled(c.status, c.opens_at, clubTz)
                           ? 'bg-surface-1 text-content-secondary'
                           : c.status === 'open'
                             ? 'bg-status-success-bg text-status-success-text'
                             : 'bg-status-warning-bg text-status-warning-text'
                       }`}>
-                        {displayStatus(c.status, c.opens_at)}
+                        {displayStatus(c.status, c.opens_at, clubTz)}
                       </span>
                     </div>
                   </Link>

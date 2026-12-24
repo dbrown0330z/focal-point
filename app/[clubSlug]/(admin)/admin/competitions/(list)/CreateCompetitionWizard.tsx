@@ -1,5 +1,6 @@
 'use client'
 
+import ToggleChip from '@/components/ui/ToggleChip'
 import { useState, useTransition, useEffect, useRef, createContext, useContext } from 'react'
 import { useRouter } from 'next/navigation'
 import { Collapse, Dialog, Switch } from '@mui/material'
@@ -550,10 +551,6 @@ function Step1({ name, onName, showFriendly, onShowFriendly, friendlyName, onFri
                 placeholder={templates.length === 0 ? 'No templates yet' : undefined}
                 width={280}
               />
-              <a href={`/${clubSlug}/admin/competitions/templates`} target="_blank" rel="noopener noreferrer"
-                style={{ fontSize: 12.5, color: c.link, textDecoration: 'none', whiteSpace: 'nowrap' }}>
-                Manage templates ↗
-              </a>
             </div>
           )}
         </div>
@@ -578,6 +575,8 @@ function Step2({ config, onChange, clubCategories, includedCats, onIncludedCats,
   const perCatCustom    = differs(config.maxEntriesPerCategory, baseline.maxEntriesPerCategory)
   const reuseCustom     = differs(config.imageReusePolicy, baseline.imageReusePolicy)
   const withdrawCustom  = differs(config.allowWithdrawals, baseline.allowWithdrawals)
+  const edgeCustom      = differs([config.imageLongEdgePreset, config.imageLongEdgeCustom], [baseline.imageLongEdgePreset, baseline.imageLongEdgeCustom])
+  const captureCustom   = differs([config.requireCaptureDate, config.captureDateAmount, config.captureDateUnit], [baseline.requireCaptureDate, baseline.captureDateAmount, baseline.captureDateUnit])
 
   const toggleCat = (cat: string) => {
     const next = includedCats.includes(cat)
@@ -591,26 +590,11 @@ function Step2({ config, onChange, clubCategories, includedCats, onIncludedCats,
       <Band label="Categories" subLine={`${includedCats.length} in this competition`}>
         <div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-            {clubCategories.map(cat => {
-              const included = includedCats.includes(cat)
-              return (
-                <button
-                  key={cat}
-                  onClick={() => toggleCat(cat)}
-                  style={{
-                    fontSize: 13.5, borderRadius: 7, padding: '6px 11px', cursor: 'pointer',
-                    fontFamily: 'inherit', border: 'none',
-                    color: included ? c.textOnChip : c.textMuted,
-                    background: included ? c.accentChipBg : 'transparent',
-                    outline: included ? `1px solid ${c.accentChipBorder}` : `1px solid ${c.catBtnUnselBorder}`,
-                  }}
-                >
-                  {cat}
-                </button>
-              )
-            })}
+            {clubCategories.map(cat => (
+              <ToggleChip key={cat} label={cat} selected={includedCats.includes(cat)} onClick={() => toggleCat(cat)} />
+            ))}
           </div>
-          <div style={{ marginTop: 10, fontSize: 12.5, color: c.textLabel }}>
+          <div style={{ marginTop: 10, fontSize: 14, color: c.textLabel }}>
             Tap a category to include or exclude it for this competition.
           </div>
         </div>
@@ -640,16 +624,45 @@ function Step2({ config, onChange, clubCategories, includedCats, onIncludedCats,
 
       <Band label="Files & eligibility" subLine="What counts as a valid entry">
         <Rows>
-          <Row label="Long edge maximum" desc="1920 px matches standard HD projector resolution.">
-            <div style={{
-              display: 'flex', alignItems: 'center', gap: 8,
-              background: c.inputBg, border: `1px solid ${c.inputBorder}`,
-              borderRadius: 9, padding: '7px 12px',
-            }}>
-              <span style={{ fontSize: 15, fontWeight: 600, color: c.textPrimary }}>1920</span>
-              <span style={{ fontSize: 13, color: c.textLabel }}>px</span>
-            </div>
-            <ProvChip isCustom={false} resetTo="" onReset={() => {}} chipText="Club default" customText={customText} />
+          <Row label="Long edge maximum" desc={
+            config.imageLongEdgePreset === '1920' ? '1920 px matches standard HD projector resolution.' :
+            config.imageLongEdgePreset === '1400' ? '1400 px matches legacy 4:3 projector resolution.' :
+            config.imageLongEdgePreset === '3840' ? '3840 px matches 4K display resolution.' :
+            'Images are resized to this many pixels on the long edge.'}>
+            <Sel value={config.imageLongEdgePreset}
+              onChange={v => onChange({ imageLongEdgePreset: v as CompetitionConfig['imageLongEdgePreset'] })}
+              options={[
+                { value: '1920', label: '1920 px (HD)' }, { value: '1400', label: '1400 px' },
+                { value: '3840', label: '3840 px (4K)' }, { value: 'custom', label: 'Custom' },
+              ]} width={160} />
+            {config.imageLongEdgePreset === 'custom' && (
+              <Stepper value={config.imageLongEdgeCustom ?? 1920} min={400} max={8000}
+                onChange={v => onChange({ imageLongEdgeCustom: v })} />
+            )}
+            <ProvChip isCustom={edgeCustom}
+              resetTo={baseline.imageLongEdgePreset === 'custom' ? `${baseline.imageLongEdgeCustom ?? ''} px` : `${baseline.imageLongEdgePreset} px`}
+              onReset={() => onChange({ imageLongEdgePreset: baseline.imageLongEdgePreset, imageLongEdgeCustom: baseline.imageLongEdgeCustom })}
+              chipText={provText} customText={customText} />
+          </Row>
+          <Row label="Capture date" desc={config.requireCaptureDate
+            ? `Images must have been taken within the last ${config.captureDateAmount} ${config.captureDateUnit}.`
+            : 'Images can have been taken at any time.'}>
+            <Sel value={config.requireCaptureDate ? 'on' : 'off'}
+              onChange={v => onChange({ requireCaptureDate: v === 'on' })}
+              options={[{ value: 'off', label: 'Not required' }, { value: 'on', label: 'Required' }]} width={150} />
+            {config.requireCaptureDate && (
+              <>
+                <Stepper value={config.captureDateAmount} min={1} max={99}
+                  onChange={v => onChange({ captureDateAmount: v })} />
+                <Sel value={config.captureDateUnit}
+                  onChange={v => onChange({ captureDateUnit: v as 'years' | 'months' })}
+                  options={[{ value: 'months', label: 'months' }, { value: 'years', label: 'years' }]} width={110} />
+              </>
+            )}
+            <ProvChip isCustom={captureCustom}
+              resetTo={baseline.requireCaptureDate ? `${baseline.captureDateAmount} ${baseline.captureDateUnit}` : 'not required'}
+              onReset={() => onChange({ requireCaptureDate: baseline.requireCaptureDate, captureDateAmount: baseline.captureDateAmount, captureDateUnit: baseline.captureDateUnit })}
+              chipText={provText} customText={customText} />
           </Row>
           <Row label="Re-entering an image" desc={
             config.imageReusePolicy === 'once-ever'       ? 'An image can only be entered once, ever.' :
@@ -770,6 +783,8 @@ function Step3({ config, onChange, baseline, start }: {
   const namesCustom     = differs(config.blindHideName, baseline.blindHideName)
   const commentsCustom  = differs(config.judgeComments, baseline.judgeComments)
   const minScoreCustom  = differs(config.minimumScoreToPublish, baseline.minimumScoreToPublish)
+  const decimalsCustom  = differs(config.allowDecimals, baseline.allowDecimals)
+  const exifCustom      = differs(config.blindHideMetadata, baseline.blindHideMetadata)
 
   const scoreRangeInvalid = config.scoreMin >= config.scoreMax
   const presetRange = PRESET_DEFAULTS[preset]
@@ -825,6 +840,42 @@ function Step3({ config, onChange, baseline, start }: {
                 onChange={v => onChange({ numberOfJudges: Number(v) })}
                 options={JUDGE_COUNT_OPTIONS} width={150} />
             </Row>
+            <div>
+              <TogRow
+                label="Allow half points"
+                on={config.allowDecimals}
+                onChange={v => onChange({ allowDecimals: v })}
+                onDesc="judges can give scores like 7.5."
+                offDesc="judges give whole numbers only."
+              />
+              {decimalsCustom && (
+                <div style={{ marginTop: 6 }}>
+                  <ProvChip isCustom={decimalsCustom}
+                    resetTo={baseline.allowDecimals ? 'on' : 'off'}
+                    onReset={() => onChange({ allowDecimals: baseline.allowDecimals })}
+                    chipText={provText} customText={customText} />
+                </div>
+              )}
+            </div>
+
+            <div>
+              <TogRow
+                label="Hide image metadata (EXIF)"
+                on={config.blindHideMetadata}
+                onChange={v => onChange({ blindHideMetadata: v })}
+                onDesc="judges can't see camera settings or capture details."
+                offDesc="judges can see camera settings and capture details."
+              />
+              {exifCustom && (
+                <div style={{ marginTop: 6 }}>
+                  <ProvChip isCustom={exifCustom}
+                    resetTo={baseline.blindHideMetadata ? 'on' : 'off'}
+                    onReset={() => onChange({ blindHideMetadata: baseline.blindHideMetadata })}
+                    chipText={provText} customText={customText} />
+                </div>
+              )}
+            </div>
+
             <Row label="Written feedback from judges" desc="Optional notes judges can leave on images.">
               <Sel value={config.judgeComments}
                 onChange={v => onChange({ judgeComments: v as JudgeCommentsSetting })}
@@ -1428,6 +1479,18 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
     if (jugClose && eventDate && eventDate < jugClose) return 'The results date is before judging closes.'
     return ''
   })()
+  // Dates that fall before today. Picking a near-future results date can push the whole timeline into the past.
+  const todayStr = (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}` })()
+  const pastProblem = (() => {
+    if (subClose && subClose < todayStr)
+      return `Not enough time: with these lead times, submissions would have closed on ${fmtDate(subClose)}, which is already past. Choose a later results date, or shorten the periods under Timing.`
+    if (jugClose && jugClose < todayStr)
+      return `Not enough time: judging would have closed on ${fmtDate(jugClose)}, which is already past. Choose a later results date, or shorten the periods under Timing.`
+    if (subOpen && subOpen < todayStr)
+      return `Submissions would have opened on ${fmtDate(subOpen)}, which is already past. They will open as soon as you publish. Choose a later results date if you want them to open on a set day.`
+    return ''
+  })()
+  const pastIsError = !!pastProblem && pastProblem.startsWith('Not enough time')
   const setJudgeAt = (i: number, id: string) => {
     const next = [...judgeIds]
     next[i] = id
@@ -1505,7 +1568,14 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
             </div>
             {subDays > 0 && <div style={{ fontSize: 11.5, color: c.textLabel }}>{subDays} days open</div>}
           </Row>
-          {orderProblem && <div style={{ fontSize: 13, color: c.error }}>{orderProblem}</div>}
+          {orderProblem && <div style={{ fontSize: 14, color: c.error }}>{orderProblem}</div>}
+          {!orderProblem && pastProblem && (
+            <div role="alert" style={{ fontSize: 14, lineHeight: 1.5, color: pastIsError ? c.error : '#6B5000',
+              background: pastIsError ? 'rgba(211,47,47,0.07)' : '#FFFBE6', border: `1px solid ${pastIsError ? c.error : '#A67C00'}`,
+              borderRadius: 8, padding: '10px 14px' }}>
+              {pastProblem}
+            </div>
+          )}
         </Rows>
       </Band>
 
@@ -1929,10 +1999,11 @@ export default function CreateCompetitionWizard({
       const perCatCustom    = differs(config.maxEntriesPerCategory, baseline.maxEntriesPerCategory)
       const reuseCustom     = differs(config.imageReusePolicy, baseline.imageReusePolicy)
       const withdrawCustom  = differs(config.allowWithdrawals, baseline.allowWithdrawals)
-      const count = [!perMemberCustom, !perCatCustom, !reuseCustom, !withdrawCustom].filter(Boolean).length
+      const edgeCustom      = differs([config.imageLongEdgePreset, config.imageLongEdgeCustom], [baseline.imageLongEdgePreset, baseline.imageLongEdgeCustom])
+      const captureCustom   = differs([config.requireCaptureDate, config.captureDateAmount, config.captureDateUnit], [baseline.requireCaptureDate, baseline.captureDateAmount, baseline.captureDateUnit])
+      const count = [!perMemberCustom, !perCatCustom, !reuseCustom, !withdrawCustom, !edgeCustom, !captureCustom].filter(Boolean).length
       return {
-        note: `${count} of 4 values on this step come from your ${start === 'template' ? 'template' : 'club defaults'}. Editing one here affects this competition only.`,
-        linkHref: `/${clubSlug}/admin/competitions/competition-defaults`,
+        note: `${count} of 6 values on this step come from your ${start === 'template' ? 'template' : 'club defaults'}. Editing one here affects this competition only. You can change the club defaults any time under Competitions, then Defaults.`,
       }
     }
     if (step === 4) {
@@ -1942,26 +2013,24 @@ export default function CreateCompetitionWizard({
       const namesCustom    = differs(config.blindHideName, baseline.blindHideName)
       const commentsCustom = differs(config.judgeComments, baseline.judgeComments)
       const minScoreCustom = differs(config.minimumScoreToPublish, baseline.minimumScoreToPublish)
-      const count = [!scoreCustom && showScoring3, !namesCustom && showScoring3, !commentsCustom && showScoring3, !minScoreCustom && showScoring3].filter(Boolean).length
-      const total = showScoring3 ? 4 : 0
+      const decimalsCustom = differs(config.allowDecimals, baseline.allowDecimals)
+      const exifCustom     = differs(config.blindHideMetadata, baseline.blindHideMetadata)
+      const count = [!scoreCustom, !namesCustom, !commentsCustom, !minScoreCustom, !decimalsCustom, !exifCustom].filter(() => showScoring3).filter(Boolean).length
+      const total = showScoring3 ? 6 : 0
       return {
         note: total > 0
-          ? `${count} of ${total} values on this step come from your ${start === 'template' ? 'template' : 'club defaults'}. Editing one here affects this competition only.`
+          ? `${count} of ${total} values on this step come from your ${start === 'template' ? 'template' : 'club defaults'}. Editing one here affects this competition only. You can change the club defaults any time under Competitions, then Defaults.`
           : 'Judging panel settings apply to this competition only.',
-        linkHref: `/${clubSlug}/admin/competitions/competition-defaults`,
       }
     }
     if (step === 5) {
       return {
-        note: 'Bands and standings rules are set up in Recognition & Standings, but only apply to this competition if you switch them on here.',
-        linkText: 'Manage recognition settings',
-        linkHref: `/${clubSlug}/admin/competitions/recognition`,
+        note: 'Bands and standings rules are set up under Competitions, then Recognition & Standings. They only apply to this competition if you switch them on here.',
       }
     }
     if (step === 7) {
       return {
-        note: 'Who can see results comes from your club defaults; dates are set per competition.',
-        linkHref: `/${clubSlug}/admin/competitions/competition-defaults`,
+        note: 'Who can see results comes from your club defaults (Competitions, then Defaults). Dates are set per competition.',
       }
     }
     return null
@@ -2088,8 +2157,6 @@ export default function CreateCompetitionWizard({
         {footerForStep && (
           <DefFooter
             note={footerForStep.note}
-            linkText={'linkText' in footerForStep ? (footerForStep as { linkText: string }).linkText : undefined}
-            linkHref={footerForStep.linkHref}
           />
         )}
 

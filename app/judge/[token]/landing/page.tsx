@@ -1,3 +1,5 @@
+import { wallClockNow } from '@/lib/time/wall-clock'
+import { getClubTimezone } from '@/lib/club-timezone'
 import { isFinalsRound } from '@/lib/judging/rounds'
 import { dropAcceptedForSalon } from '@/lib/award-sets'
 import { redirect } from 'next/navigation'
@@ -190,7 +192,9 @@ export default async function JudgeLandingPage({
   const myStatus: JudgeStatus = isSubmitted ? 'complete' : totalScored > 0 ? 'in-progress' : 'not-started'
 
   // Deadline / results dates
-  const now = new Date()
+  const { data: compClub } = await supabase
+    .from('competitions').select('club_id').eq('id', judgeToken.competition_id).maybeSingle()
+  const now = wallClockNow(await getClubTimezone((compClub as { club_id: string | null } | null)?.club_id ?? ''))
   const deadlineIso     = r2?.current_round === 2 && r2.round2_closes_at ? r2.round2_closes_at : comp.judging_closes_at
   const judgingDeadline = deadlineIso ? new Date(deadlineIso) : null
   const resultsDate     = comp.results_at         ? new Date(comp.results_at)         : null
@@ -201,7 +205,7 @@ export default async function JudgeLandingPage({
   const daysRemaining  = daysRemainingRaw !== null ? Math.max(0, daysRemainingRaw) : null
 
   const formatDate = (d: Date) =>
-    d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+    d.toLocaleDateString(undefined, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--surface-0)', color: 'var(--text-primary)' }}>

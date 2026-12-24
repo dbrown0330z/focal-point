@@ -1,5 +1,7 @@
 'use client'
 
+import { wallClockNow } from '@/lib/time/wall-clock'
+
 import { useState, useEffect, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -198,7 +200,7 @@ type Phase = 'open' | 'warning' | 'judging'
 function getPhase(closesAt: string | null, status: string): Phase {
   if (status !== 'open') return 'judging'
   if (!closesAt) return 'open'
-  const diffMs = new Date(closesAt).getTime() - Date.now()
+  const diffMs = new Date(closesAt).getTime() - wallClockNow().getTime()
   const days = diffMs / (1000 * 60 * 60 * 24)
   if (days < 0) return 'judging'
   if (days <= 7) return 'warning'
@@ -218,12 +220,12 @@ function phaseBorder(phase: Phase) {
 
 function formatDate(iso: string | null, opts?: Intl.DateTimeFormatOptions) {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString(undefined, opts ?? { month: 'long', day: 'numeric', year: 'numeric' })
+  return new Date(iso).toLocaleDateString(undefined, { timeZone: 'UTC', ...(opts ?? { month: 'long', day: 'numeric', year: 'numeric' }) })
 }
 
 function daysLeft(closesAt: string | null): number | null {
   if (!closesAt) return null
-  return Math.ceil((new Date(closesAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24))
+  return Math.ceil((new Date(closesAt).getTime() - wallClockNow().getTime()) / (1000 * 60 * 60 * 24))
 }
 
 // ─── Status pill ─────────────────────────────────────────────────────────────

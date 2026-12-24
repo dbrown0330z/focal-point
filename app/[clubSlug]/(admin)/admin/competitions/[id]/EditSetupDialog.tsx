@@ -33,13 +33,18 @@ const REUSE = [
 
 const white = { '& .MuiOutlinedInput-root': { bgcolor: '#fff', fontSize: 15 }, width: '100%', maxWidth: 260 }
 
+export type SetupDefaults = Partial<Pick<SetupValues,
+  'submission_limit' | 'max_entries_per_category' | 'image_reuse_rule' | 'require_capture_date' | 'capture_date_window_months'
+  | 'max_long_edge' | 'withdrawal_frees_slot' | 'score_min' | 'score_max' | 'allow_half_points' | 'blind_judging'>>
+
 export function EditSetupDialog({
-  id, status, entryCount, values, categories, entryCounts, open, onClose,
+  id, status, entryCount, values, defaults, categories, entryCounts, open, onClose,
 }: {
   id: string
   status: string
   entryCount: number
   values: SetupValues
+  defaults?: SetupDefaults
   categories: { id: string; name: string }[]
   entryCounts: Record<string, number>
   open: boolean
@@ -78,6 +83,24 @@ export function EditSetupDialog({
     <Switch checked={!!v[key]} disabled={locked(f)} onChange={e => set(key, e.target.checked as never)} />
   )
 
+  /** "Club default" / "Changed" tag for settings that come from Competitions > Defaults, with a one-click reset. */
+  const tag = (...keys: (keyof SetupDefaults)[]) => {
+    if (!defaults) return null
+    const changed = keys.some(k => (v[k] ?? null) !== (defaults[k] ?? null))
+    const canReset = changed && keys.every(k => !locked(k as SetupField))
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Typography component="span" sx={{ fontSize: 14, px: 1, py: '1px', borderRadius: '5px', border: '1px solid', whiteSpace: 'nowrap',
+          borderColor: changed ? '#1A6FC4' : '#B0BACA', color: changed ? '#155AA3' : 'text.secondary' }}>
+          {changed ? 'Changed for this competition' : 'Club default'}
+        </Typography>
+        {canReset && (
+          <Button size="small" variant="text" onClick={() => keys.forEach(k => set(k, defaults[k] as never))}>Reset to default</Button>
+        )}
+      </Box>
+    )
+  }
+
   return (
     <FormDialog open={open} onClose={onClose} title="Edit competition setup"
       subtitle={entryCount > 0 ? `${entryCount} ${entryCount === 1 ? 'entry has' : 'entries have'} been submitted, so some settings are locked to protect them.` : 'Change how this competition is set up.'}
@@ -112,12 +135,14 @@ export function EditSetupDialog({
         <Row label="Entries per member" desc="How many images each member can enter." note={reason('submission_limit')}>
           <TextField size="small" type="number" value={v.submission_limit ?? ''} disabled={locked('submission_limit')}
             onChange={e => set('submission_limit', num(e.target.value))} sx={white} />
+          {tag('submission_limit')}
         </Row>
         <Row label="Entries per category" desc="Leave blank for no limit." note={reason('max_entries_per_category')}>
           <TextField size="small" type="number" value={v.max_entries_per_category ?? ''} placeholder="No limit" disabled={locked('max_entries_per_category')}
             onChange={e => set('max_entries_per_category', num(e.target.value))} sx={white} />
+          {tag('max_entries_per_category')}
         </Row>
-        <Row label="Withdrawing an entry frees the slot" note={reason('withdrawal_frees_slot')}>{sw('withdrawal_frees_slot', 'withdrawal_frees_slot')}</Row>
+        <Row label="Withdrawing an entry frees the slot" note={reason('withdrawal_frees_slot')}>{sw('withdrawal_frees_slot', 'withdrawal_frees_slot')}{tag('withdrawal_frees_slot')}</Row>
         <Row label="Members can add a note to the judge">{sw('allow_notes_to_judge', 'allow_notes_to_judge')}</Row>
       </Band>
 
@@ -127,6 +152,7 @@ export function EditSetupDialog({
             onChange={e => set('image_reuse_rule', e.target.value)} sx={white}>
             {REUSE.map(([val, label]) => <MenuItem key={val} value={val} sx={{ fontSize: 15 }}>{label}</MenuItem>)}
           </TextField>
+          {tag('image_reuse_rule')}
         </Row>
         <Row label="Require a capture date" desc="Members must have taken the photo recently." note={reason('require_capture_date')}>
           {sw('require_capture_date', 'require_capture_date')}
@@ -134,10 +160,12 @@ export function EditSetupDialog({
             <TextField size="small" type="number" label="Within (months)" value={v.capture_date_window_months ?? ''} disabled={locked('capture_date_window_months')}
               onChange={e => set('capture_date_window_months', num(e.target.value))} sx={white} />
           )}
+          {tag('require_capture_date', 'capture_date_window_months')}
         </Row>
         <Row label="Max image long edge (px)" desc="Larger images are resized." note={reason('max_long_edge')}>
           <TextField size="small" type="number" value={v.max_long_edge ?? ''} disabled={locked('max_long_edge')}
             onChange={e => set('max_long_edge', num(e.target.value))} sx={white} />
+          {tag('max_long_edge')}
         </Row>
       </Band>
 
@@ -149,13 +177,14 @@ export function EditSetupDialog({
             <TextField size="small" type="number" label="Highest" value={v.score_max ?? ''} disabled={locked('score_max')}
               onChange={e => set('score_max', num(e.target.value))} sx={{ ...white, maxWidth: 120 }} />
           </Box>
+          {tag('score_min', 'score_max')}
         </Row>
-        <Row label="Allow half points" note={reason('allow_half_points')}>{sw('allow_half_points', 'allow_half_points')}</Row>
+        <Row label="Allow half points" note={reason('allow_half_points')}>{sw('allow_half_points', 'allow_half_points')}{tag('allow_half_points')}</Row>
         <Row label="Number of judges" note={reason('number_of_judges')}>
           <TextField size="small" type="number" value={v.number_of_judges ?? ''} disabled={locked('number_of_judges')}
             onChange={e => set('number_of_judges', num(e.target.value))} sx={white} />
         </Row>
-        <Row label="Blind judging" desc="Hide member names from the judge." note={reason('blind_judging')}>{sw('blind_judging', 'blind_judging')}</Row>
+        <Row label="Blind judging" desc="Hide member names from the judge." note={reason('blind_judging')}>{sw('blind_judging', 'blind_judging')}{tag('blind_judging')}</Row>
         <Row label="Instructions for the judge" desc="Shown to the judge when they open their link.">
           <TextField size="small" multiline minRows={3} fullWidth value={v.judge_instructions ?? ''}
             onChange={e => set('judge_instructions', e.target.value)} sx={{ '& .MuiOutlinedInput-root': { bgcolor: '#fff', fontSize: 15 } }} />

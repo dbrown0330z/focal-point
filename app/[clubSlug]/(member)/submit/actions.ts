@@ -1,5 +1,7 @@
 'use server'
 
+import { wallClockNowIso } from '@/lib/time/wall-clock'
+import { getClubTimezone } from '@/lib/club-timezone'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -42,13 +44,19 @@ export async function finalizeSubmission(input: SubmitInput): Promise<SubmitResu
   // ── Validate competition ────────────────────────────────────────────────────
   const { data: comp } = await supabase
     .from('competitions')
-    .select('status, submission_limit, max_entries_per_category')
+    .select('status, club_id, opens_at, closes_at, submission_limit, max_entries_per_category')
     .eq('id', input.competitionId)
     .is('deleted_at', null)
     .single()
 
   if (!comp) return { ok: false, error: 'Competition not found.' }
   if (comp.status !== 'open') return { ok: false, error: 'This competition is not open for submissions.' }
+
+  // Dates are stored as club wall clock, so compare with the club's current time
+  const wallNow = wallClockNowIso(await getClubTimezone(comp.club_id as string))
+  const win = comp as unknown as { opens_at: string | null; closes_at: string | null }
+  if (win.opens_at && win.opens_at > wallNow) return { ok: false, error: 'This competition has not opened for submissions yet.' }
+  if (win.closes_at && win.closes_at < wallNow) return { ok: false, error: 'Submissions for this competition have closed.' }
 
   // ── Check overall entry limit ───────────────────────────────────────────────
   const { count: memberCount } = await supabase

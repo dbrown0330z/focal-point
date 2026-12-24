@@ -1,3 +1,5 @@
+import { wallClockNow } from '@/lib/time/wall-clock'
+import { getClubTimezone } from '@/lib/club-timezone'
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { advanceCompetitionToFinals } from '@/lib/judging/advance'
@@ -21,7 +23,6 @@ export async function GET(req: Request) {
   }
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const db = createServiceClient() as any
-  const now = new Date()
   const origin = process.env.NEXT_PUBLIC_APP_URL ?? 'https://focalpointapp.com'
 
   const { data: comps, error } = await db.from('competitions')
@@ -50,6 +51,7 @@ export async function GET(req: Request) {
   const actions: string[] = []
   for (const c of comps as { id: string; club_id: string; title: string; status: string; current_round: number | null
     judging_closes_at: string | null; round2_opens_at: string | null; round2_closes_at: string | null; reminders_sent: Flags | null; judge_tokens: Judge[] | null }[]) {
+    const now = wallClockNow(await getClubTimezone(c.club_id)) // dates are stored as club wall clock
     const flags: Flags = c.reminders_sent ?? {}
     const judges = c.judge_tokens ?? []
     const round2Future = !!c.round2_opens_at && new Date(c.round2_opens_at) > now

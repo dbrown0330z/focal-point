@@ -16,7 +16,7 @@ const SUBMISSIONS_CLOSED_STATUSES = new Set([
 
 function fmt(iso: string | null) {
   if (!iso) return null
-  return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })
+  return new Date(iso).toLocaleDateString(undefined, { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 export default async function CompetitionPage({

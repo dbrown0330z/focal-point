@@ -1,3 +1,5 @@
+import { wallClockNowIso } from '@/lib/time/wall-clock'
+import { getClubTimezone } from '@/lib/club-timezone'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -33,7 +35,7 @@ export default async function LibraryPage() {
 
   // Open competition for the upload modal and quick-submit.
   // Only "truly open": opens_at in the past (or null) AND closes_at in the future (or null).
-  const nowIso = new Date().toISOString()
+  const nowIso = wallClockNowIso(await getClubTimezone(clubId))
   const { data: openCompsRaw } = await supabase
     .from('competitions')
     .select('id, title, opens_at, closes_at, submission_limit, competition_categories(id, name)')

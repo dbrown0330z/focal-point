@@ -1,5 +1,7 @@
 'use client'
 
+import { wallClockNow } from '@/lib/time/wall-clock'
+
 import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
 import { isScheduled } from '@/lib/competition-status'
 import { useState, useTransition } from 'react'
@@ -77,7 +79,7 @@ const CANCELABLE: CompetitionStatus[] = ['draft', 'open', 'judging', 'judging_on
 
 /** True when a competition is open in the DB but its close date has already passed. */
 function isExpiredOpen(comp: Competition): boolean {
-  return comp.status === 'open' && !!comp.closes_at && new Date(comp.closes_at) <= new Date()
+  return comp.status === 'open' && !!comp.closes_at && new Date(comp.closes_at) <= wallClockNow()
 }
 
 // ─── Club year utilities ──────────────────────────────────────────────────────
@@ -116,7 +118,7 @@ function compRefDate(c: Competition): Date | null {
 
 function formatDate(iso: string | null): string {
   if (!iso) return '—'
-  return new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })
+  return new Date(iso).toLocaleDateString('en-AU', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 const COL_HEAD = {

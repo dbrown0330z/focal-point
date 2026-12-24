@@ -1,3 +1,5 @@
+import { wallClockNowIso } from '@/lib/time/wall-clock'
+import { getClubTimezone } from '@/lib/club-timezone'
 import Image from 'next/image'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
@@ -754,7 +756,8 @@ export default async function HomepageRenderer({
   const eventsLimit = 4   // hard cap — DB value is ignored
   if (eventsBlock) {
     const limit  = eventsLimit
-    const nowIso = new Date().toISOString()
+    const nowIso = new Date().toISOString()          // real instant: calendar events
+    const wallNowIso = wallClockNowIso(await getClubTimezone(clubId)) // club wall clock: competition dates
 
     // Manual calendar events + upcoming competition milestones in parallel
     const [{ data: calData }, { data: compData }] = await Promise.all([
@@ -769,7 +772,7 @@ export default async function HomepageRenderer({
         .select('id, title, short_title, opens_at, closes_at, status')
         .eq('club_id', clubId)
         .in('status', ['draft', 'open'])
-        .or(`opens_at.gte.${nowIso},closes_at.gte.${nowIso}`)
+        .or(`opens_at.gte.${wallNowIso},closes_at.gte.${wallNowIso}`)
         .order('opens_at', { ascending: true, nullsFirst: false }),
     ])
 
@@ -779,11 +782,11 @@ export default async function HomepageRenderer({
     for (const c of (compData ?? []) as CompRow[]) {
       const name = c.short_title?.trim() || c.title
       // Opens event: draft or open-but-not-yet-started (opens_at still in the future)
-      if ((c.status === 'draft' || c.status === 'open') && c.opens_at && c.opens_at >= nowIso) {
+      if ((c.status === 'draft' || c.status === 'open') && c.opens_at && c.opens_at >= wallNowIso) {
         compEvents.push({ id: `${c.id}-opens`, title: name, starts_at: c.opens_at, ends_at: null, all_day: true, event_type: 'submission_open', location: null })
       }
       // Closes event: open competitions with a future deadline
-      if (c.status === 'open' && (!c.opens_at || c.opens_at < nowIso) && c.closes_at && c.closes_at >= nowIso) {
+      if (c.status === 'open' && (!c.opens_at || c.opens_at < wallNowIso) && c.closes_at && c.closes_at >= wallNowIso) {
         compEvents.push({ id: `${c.id}-closes`, title: name, starts_at: c.closes_at, ends_at: null, all_day: true, event_type: 'submission_closed', location: null })
       }
     }
