@@ -246,9 +246,9 @@ function Sel({ value, onChange, options, width, placeholder }: {
   )
 }
 
-function TextInput({ value, onChange, placeholder, maxWidth, error, hint }: {
+function TextInput({ value, onChange, placeholder, maxWidth, error, hint, autoFocus }: {
   value: string; onChange: (v: string) => void; placeholder?: string
-  maxWidth?: number; error?: string; hint?: string
+  maxWidth?: number; error?: string; hint?: string; autoFocus?: boolean
 }) {
   const c = useContext(ThemeCtx)
   return (
@@ -258,6 +258,7 @@ function TextInput({ value, onChange, placeholder, maxWidth, error, hint }: {
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
+        autoFocus={autoFocus}
         style={{
           width: '100%', boxSizing: 'border-box',
           background: c.inputBg, border: `1px solid ${error ? c.error : c.inputBorderAccent}`,
@@ -354,6 +355,8 @@ function BarStepper({ step, onStep }: { step: number; onStep: (s: number) => voi
           <button
             key={n}
             onClick={() => onStep(n)}
+            tabIndex={-1}
+            aria-current={current ? 'step' : undefined}
             style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left' }}
           >
             <div style={{ height: 3, borderRadius: 2, background: barColor }} />
@@ -497,6 +500,7 @@ function Step1({ name, onName, showFriendly, onShowFriendly, friendlyName, onFri
             value={name}
             onChange={onName}
             placeholder="e.g. August 2026"
+            autoFocus
             hint="How it appears to admins and members in the competition list."
           />
           {!showFriendly && (
@@ -1899,6 +1903,20 @@ export default function CreateCompetitionWizard({
       handleSelectTemplate(id)
     }
   }
+
+  // Each time the wizard opens, start from the right option: a template when the club has
+  // any, otherwise scratch (state above was initialised before templates may have loaded).
+  useEffect(() => {
+    if (!open) return
+    const first = templates[0]
+    const seeded = first ? { ...baseClub, ...first.config } : baseClub
+    setStart(first ? 'template' : 'scratch')
+    setSelectedTplId(first?.id ?? null)
+    setConfig(seeded); setBaseline({ ...seeded })
+    setIncludedCats(first?.config.categories ?? clubCategories)
+    setBaseCats(first?.config.categories ?? clubCategories)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, templates.length])
 
   const handleClose = () => {
     setStep(1); setCompletedSteps([])
