@@ -368,6 +368,7 @@ export async function addJudgeFromMember(competitionId: string, memberId: string
       .from('judge_directory')
       .select('name, email')
       .eq('id', dirId)
+      .eq('club_id', await requireClubId())
       .single()
     if (!dirEntry) throw new Error('Judge not found in directory')
     judgeName  = dirEntry.name
@@ -639,6 +640,7 @@ export async function updateCompetitionFromSchedule(id: string, args: {
           .from('judge_directory')
           .select('name, email')
           .eq('id', dirId)
+          .eq('club_id', _clubId)
           .single()
         if (!dirEntry) continue
         judgeName  = dirEntry.name
@@ -695,7 +697,7 @@ export async function updateCompetitionFromSchedule(id: string, args: {
     if (oneOff.saveToDirectory) {
       await supabase
         .from('judge_directory')
-        .upsert({ name: judgeName, email: judgeEmail }, { onConflict: 'email' })
+        .upsert({ name: judgeName, email: judgeEmail, club_id: await requireClubId() }, { onConflict: 'club_id,email' })
     }
 
     const { data: comp } = await supabase
