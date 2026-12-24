@@ -2,19 +2,20 @@
 
 import { useState } from 'react'
 import { Accordion, AccordionDetails, AccordionSummary, Box, Button, Typography } from '@mui/material'
-import { EditSetupDialog, type SetupValues } from './EditSetupDialog'
+import { EditSetupDialog, type SetupValues, type SetupDefaults } from './EditSetupDialog'
 
 type Row = { label: string; value: string }
 export type SetupGroup = { title: string; rows: Row[] }
 
 /** Read-only summary of how the competition was configured, grouped like the wizard. Collapsed by default. */
 export function SetupSection({
-  id, status, entryCount, values, categories, entryCounts, summary, columns,
+  id, status, entryCount, values, defaults, categories, entryCounts, summary, columns,
 }: {
   id: string
   status: string
   entryCount: number
   values: SetupValues
+  defaults?: SetupDefaults
   categories: { id: string; name: string }[]
   entryCounts: Record<string, number>
   summary: string
@@ -55,7 +56,7 @@ export function SetupSection({
         </Box>
       </AccordionDetails>
       {editing && (
-        <EditSetupDialog open id={id} status={status} entryCount={entryCount} values={values}
+        <EditSetupDialog open id={id} status={status} entryCount={entryCount} values={values} defaults={defaults}
           categories={categories} entryCounts={entryCounts} onClose={() => setEditing(false)} />
       )}
     </Accordion>

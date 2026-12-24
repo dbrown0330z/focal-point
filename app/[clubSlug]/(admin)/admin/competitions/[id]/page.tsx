@@ -76,6 +76,7 @@ export default async function CompetitionDetailPage({
   const clubId          = await requireClubId()
   const supabase        = await createClient()
   const admin = createServiceClient()
+  const { data: clubDefaultsRow } = await admin.from('competition_defaults').select('*').eq('club_id', clubId).maybeSingle()
 
   const { data: competition } = await admin
     .from('competitions')
@@ -370,6 +371,21 @@ export default async function CompetitionDetailPage({
           unrestricted: 'Unrestricted', once_per_type: 'Once per competition type',
           once_per_season: 'Once per season', once_ever: 'Once ever',
         }
+        const dr = clubDefaultsRow as Record<string, unknown> | null
+        const setupDefaults = dr ? {
+          submission_limit:           dr.max_entries_per_member as number,
+          max_entries_per_category:   (dr.max_entries_per_category as number | null) ?? null,
+          image_reuse_rule:           dr.image_reuse_rule as string,
+          require_capture_date:       !!dr.require_capture_date,
+          capture_date_window_months: dr.require_capture_date
+            ? Number(dr.capture_date_amount ?? 0) * (dr.capture_date_unit === 'years' ? 12 : 1) : null,
+          max_long_edge:              dr.image_long_edge_preset === 'custom' ? (Number(dr.image_long_edge_custom) || null) : Number(dr.image_long_edge_preset),
+          withdrawal_frees_slot:      !!dr.withdrawal_frees_slot,
+          score_min:                  dr.score_min as number,
+          score_max:                  dr.score_max as number,
+          allow_half_points:          !!dr.allow_decimals,
+          blind_judging:              !!dr.hide_member_names,
+        } : undefined
         const entryCounts: Record<string, number> = {}
         for (const r of (submissionRows ?? [])) {
           if (r.category_id) entryCounts[r.category_id] = (entryCounts[r.category_id] ?? 0) + 1
@@ -440,6 +456,7 @@ export default async function CompetitionDetailPage({
                 number_of_judges:           (c.number_of_judges as number | null) ?? null,
                 blind_judging:              !!c.blind_judging,
               }}
+              defaults={setupDefaults}
               categories={cats}
               entryCounts={entryCounts}
               summary={summary}

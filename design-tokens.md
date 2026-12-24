@@ -544,7 +544,9 @@ These tokens represent UI decisions, not just palette values. Always use these r
 | `--toggle-selected` | `#556070` | Selected item in segmented controls, icon toggles |
 | `--toggle-selected-hover` | `#455060` | Hover state on selected toggle item |
 
-**Rule:** Blue (`--action-primary`) is for buttons and links only. Toggles and filter controls use `--toggle-selected`.
+**Rule:** Blue (`--action-primary`) is for buttons and links only. Segmented toggles and view switches use `--toggle-selected`.
+
+**Selectable chips** (categories, interests, brands, filters that pick items) use `components/ui/ToggleChip`: blue outline + light blue fill + a check mark when selected; plain outline when not. The check's space is always reserved so chips never shift when toggled. Never use grey for "selected" (grey reads as disabled).
 
 ### Status Badges
 

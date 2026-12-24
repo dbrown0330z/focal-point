@@ -1,5 +1,6 @@
 'use client'
 
+import ToggleChip from '@/components/ui/ToggleChip'
 import { useState, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Drawer from '@mui/material/Drawer'
@@ -16,7 +17,6 @@ import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
-import Chip from '@mui/material/Chip'
 import type { ProfileData, HistoryEntry } from './page'
 import { updateProfile, updatePassword, updateAvatarUrl } from './actions'
 import { createClient } from '@/lib/supabase/client'
@@ -509,22 +509,7 @@ export default function ProfileClient({
             <p style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)', marginBottom: 10 }}>Shooting interests</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {SHOOTING_INTERESTS.map(opt => {
-                const on = draftInterests.includes(opt)
-                return (
-                  <Chip
-                    key={opt}
-                    label={opt}
-                    size="small"
-                    onClick={() => toggleChip(draftInterests, setDraftInterests, opt)}
-                    sx={{
-                      bgcolor: on ? 'color-mix(in srgb, var(--action-primary) 12%, transparent)' : 'var(--surface-2)',
-                      border: `1px solid ${on ? 'color-mix(in srgb, var(--action-primary) 35%, transparent)' : borderColor}`,
-                      color: on ? accentColor : 'var(--text-secondary)',
-                      fontWeight: on ? 600 : 400,
-                      cursor: 'pointer',
-                    }}
-                  />
-                )
+                return <ToggleChip key={opt} size="small" label={opt} selected={draftInterests.includes(opt)} onClick={() => toggleChip(draftInterests, setDraftInterests, opt)} />
               })}
             </div>
           </div>
@@ -534,22 +519,7 @@ export default function ProfileClient({
             <p style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--text-secondary)', marginBottom: 10 }}>Camera brands</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {CAMERA_BRANDS.map(opt => {
-                const on = draftCameras.includes(opt)
-                return (
-                  <Chip
-                    key={opt}
-                    label={opt}
-                    size="small"
-                    onClick={() => toggleChip(draftCameras, setDraftCameras, opt)}
-                    sx={{
-                      bgcolor: on ? 'color-mix(in srgb, var(--action-primary) 12%, transparent)' : 'var(--surface-2)',
-                      border: `1px solid ${on ? 'color-mix(in srgb, var(--action-primary) 35%, transparent)' : borderColor}`,
-                      color: on ? accentColor : 'var(--text-secondary)',
-                      fontWeight: on ? 600 : 400,
-                      cursor: 'pointer',
-                    }}
-                  />
-                )
+                return <ToggleChip key={opt} size="small" label={opt} selected={draftCameras.includes(opt)} onClick={() => toggleChip(draftCameras, setDraftCameras, opt)} />
               })}
             </div>
           </div>

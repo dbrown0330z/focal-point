@@ -1,5 +1,6 @@
 'use client'
 
+import ToggleChip from '@/components/ui/ToggleChip'
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Collapse, Dialog, Switch } from '@mui/material'
@@ -244,18 +245,14 @@ function Row({ label, desc, children, labelExtra, narrow }: {
   )
 }
 
-function DefFooter({ note, clubSlug, linkText, linkHref }: {
-  note: React.ReactNode; clubSlug: string; linkText?: string; linkHref?: string
+function DefFooter({ note }: {
+  note: React.ReactNode; clubSlug?: string; linkText?: string; linkHref?: string
 }) {
   return (
     <div style={{ background: C.sunken, borderTop: `1px solid ${C.rule}`,
       padding: '14px 32px', display: 'flex', justifyContent: 'space-between',
       alignItems: 'center', flexShrink: 0 }}>
       <span style={{ fontSize: 12.5, color: C.textMuted }}>{note}</span>
-      <a href={linkHref ?? `/${clubSlug}/admin/club-defaults`} target="_blank" rel="noopener noreferrer"
-        style={{ fontSize: 12.5, color: C.link, textDecoration: 'none' }}>
-        {linkText ?? 'Manage club defaults'} ↗
-      </a>
     </div>
   )
 }
@@ -372,18 +369,9 @@ function Step1({ config, onChange, clubCategories, onAddClubCategory, clubSlug }
           {/* Chip row */}
           <div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {clubCategories.map(cat => {
-                const sel = config.categories.includes(cat)
-                return (
-                  <button key={cat} onClick={() => toggleCat(cat)} style={{
-                    padding: '6px 11px', borderRadius: 7, cursor: 'pointer', fontSize: 13.5,
-                    background: sel ? C.accentChipBg : 'transparent',
-                    border: sel ? `1px solid ${C.accentChipBorder}` : `1px solid rgba(255,255,255,.12)`,
-                    color: sel ? C.textOnChip : C.textSecondary,
-                    fontFamily: 'inherit', transition: 'all 0.1s',
-                  }}>{cat}</button>
-                )
-              })}
+              {clubCategories.map(cat => (
+                <ToggleChip key={cat} dark label={cat} selected={config.categories.includes(cat)} onClick={() => toggleCat(cat)} />
+              ))}
               {/* Add category */}
               {adding ? (
                 <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
