@@ -36,6 +36,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const [
     { count: pendingCount },
     { count: memberCount },
+    { count: newMemberCount },
     { data: activeCompetitions },
     { data: recentCompetitions },
     { data: clubSettings },
@@ -44,13 +45,14 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   ] = await Promise.all([
     admin.from('club_memberships').select('id', { count: 'exact', head: true }).eq('club_id', clubId).in('membership_status', ['pending', 'approved']),
     admin.from('club_memberships').select('id', { count: 'exact', head: true }).eq('club_id', clubId).in('membership_status', ['active', 'complimentary']),
+    admin.from('club_memberships').select('id', { count: 'exact', head: true }).eq('club_id', clubId).in('membership_status', ['active', 'complimentary']).gte('created_at', new Date(Date.now() - 30 * 86400000).toISOString()),
     admin.from('competitions').select('id, title, status, opens_at, closes_at').eq('club_id', clubId).in('status', ['open', 'judging']).is('deleted_at', null).order('created_at', { ascending: false }),
-    admin.from('competitions').select('id, title, created_at').eq('club_id', clubId).is('deleted_at', null).order('created_at', { ascending: false }).limit(3),
+    admin.from('competitions').select('id, title, created_at').eq('club_id', clubId).is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (admin.from('club_settings').select('membership_terms_reviewed, approval_mode, club_name, dues_annual_standard, dues_manual_methods').eq('club_id', clubId).single() as any),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (admin.from('clubs') as any).select('verified_at, plan, charity').eq('id', clubId).single() as Promise<{ data: { verified_at: string | null; plan: string | null; charity: string | null } | null }>,
-    admin.from('club_memberships').select('user_id, created_at').eq('club_id', clubId).order('created_at', { ascending: false }).limit(3),
+    admin.from('club_memberships').select('user_id, created_at').eq('club_id', clubId).order('created_at', { ascending: false }).limit(10),
   ])
 
   // Phase 2: look up display names for recent memberships
@@ -65,7 +67,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     .concat((recentCompetitions ?? []).map(c => c.id))
   const uniqueCompIds = [...new Set(allClubCompIds)]
   const { data: recentSubmissions } = uniqueCompIds.length > 0
-    ? await admin.from('submissions').select('id, submitted_at, images(title), profiles!member_id(display_name)').in('competition_id', uniqueCompIds).order('submitted_at', { ascending: false }).limit(4)
+    ? await admin.from('submissions').select('id, submitted_at, images(title), profiles!member_id(display_name)').in('competition_id', uniqueCompIds).order('submitted_at', { ascending: false }).limit(10)
     : { data: [] }
 
   // Needs attention: active competitions with no judge, and results waiting to be published
@@ -125,14 +127,16 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   const termsReviewed   = settings?.membership_terms_reviewed ?? true
   const isAdminApproval = settings?.approval_mode === 'admin_approval'
 
-  // Build merged activity feed
-  type ActivityItem = { time: string; label: string; detail: string; dot: string; href: string }
+  // Build merged activity feed: image submissions, new members and new competitions (not admin edits),
+  // newest first, last 10.
+  type ActivityItem = { at: string; time: string; label: string; detail: string; dot: string; href: string }
   const activity: ActivityItem[] = []
 
   for (const s of recentSubmissions ?? []) {
     const img = s.images as { title: string } | null
     const prof = s.profiles as { display_name: string } | null
     activity.push({
+      at:     s.submitted_at,
       time:   timeAgo(s.submitted_at),
       label:  'Image submitted',
       detail: [img?.title, prof?.display_name].filter(Boolean).join(' · '),
@@ -143,6 +147,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   for (const m of recentMemberships ?? []) {
     const displayName = profileNameById[m.user_id] ?? 'Someone'
     activity.push({
+      at:     m.created_at,
       time:   timeAgo(m.created_at),
       label:  'Member registered',
       detail: `${displayName} joined`,
@@ -152,6 +157,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   }
   for (const c of recentCompetitions ?? []) {
     activity.push({
+      at:     c.created_at,
       time:   timeAgo(c.created_at),
       label:  'Competition created',
       detail: c.title,
@@ -159,20 +165,17 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       href:   `/${clubSlug}/admin/competitions/${c.id}`,
     })
   }
-  activity.sort((a, b) => {
-    // rough ordering — items with "ago" first, then "Yesterday", then by date string
-    return 0
-  })
-  const activityFeed = activity.slice(0, 8)
+  activity.sort((x, y) => new Date(y.at).getTime() - new Date(x.at).getTime())
+  const activityFeed = activity.slice(0, 10)
 
   const stats = [
     ...(isAdminApproval ? [{ label: 'Pending approvals', value: pendingCount ?? 0, href: `/${clubSlug}/admin/members`, urgent: (pendingCount ?? 0) > 0 }] : []),
     { label: 'Active members', value: memberCount ?? 0, href: `/${clubSlug}/admin/members`, urgent: false },
-    { label: 'Active competitions', value: activeCompetitions?.length ?? 0, href: `/${clubSlug}/admin/competitions`, urgent: false },
+    { label: 'New members, last 30 days', value: newMemberCount ?? 0, href: `/${clubSlug}/admin/members`, urgent: false },
   ]
 
   const quickActions = [
-    { label: 'Add member',      href: `/${clubSlug}/admin/members` },
+    { label: 'Add resource',     href: `/${clubSlug}/admin/resources/new` },
     { label: 'New competition', href: `/${clubSlug}/admin/competitions?new=1` },
     { label: 'Edit homepage',   href: `/${clubSlug}/admin/content/homepage` },
     { label: 'Club documents',  href: `/${clubSlug}/admin/club-documents` },
@@ -359,13 +362,17 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
           </section>
         </div>
 
-        {/* Right column — Recent Activity, dues, plan */}
+        {/* Right column — Recent Activity (collapsed by default), dues, plan */}
         <div className="space-y-6">
-        <section>
-          <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.07em] text-content-tertiary">Recent Activity</h2>
+        <details className="group">
+          <summary className="mb-3 flex cursor-pointer list-none items-center justify-between text-[11px] font-bold uppercase tracking-[0.07em] text-content-tertiary">
+            <span>Recent activity ({activityFeed.length})</span>
+            <span className="text-[14px] normal-case tracking-normal text-action-primary group-open:hidden">Show</span>
+            <span className="hidden text-[14px] normal-case tracking-normal text-action-primary group-open:inline">Hide</span>
+          </summary>
           <div className="rounded-[10px] border border-border-default bg-surface-2 overflow-hidden">
             {activityFeed.length === 0 ? (
-              <p className="px-4 py-6 text-center text-[13px] text-content-tertiary">No recent activity</p>
+              <p className="px-4 py-6 text-center text-[14px] text-content-tertiary">No recent activity</p>
             ) : (
               activityFeed.map((item, i) => (
                 <Link
@@ -374,19 +381,19 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
                   className={`flex gap-3 px-4 py-3 hover:bg-surface-1 transition-colors items-start ${i < activityFeed.length - 1 ? 'border-b border-border-subtle' : ''}`}
                 >
                   <span
-                    className="mt-[5px] h-[7px] w-[7px] flex-shrink-0 rounded-full"
+                    className="mt-[7px] h-[7px] w-[7px] flex-shrink-0 rounded-full"
                     style={{ background: item.dot }}
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[12px] font-semibold leading-snug text-content-primary">{item.label}</span>
-                    <span className="block text-[11px] text-content-secondary mt-0.5 truncate">{item.detail}</span>
+                    <span className="block text-[14px] font-semibold leading-snug text-content-primary">{item.label}</span>
+                    <span className="block text-[14px] text-content-secondary mt-0.5 truncate">{item.detail}</span>
                   </span>
-                  <span className="flex-shrink-0 text-[11px] text-content-tertiary whitespace-nowrap">{item.time}</span>
+                  <span className="flex-shrink-0 text-[14px] text-content-tertiary whitespace-nowrap">{item.time}</span>
                 </Link>
               ))
             )}
           </div>
-        </section>
+        </details>
 
         {/* Dues & payment methods */}
         <section>
