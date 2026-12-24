@@ -175,9 +175,11 @@ p.mkt-lead {
 .mkt-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 48px; align-items: center; }
 .mkt-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
 .mkt-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+/* Wide text column + narrow art column (breaks the even 2-up grid) */
+.mkt-grid-story { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 0.7fr); gap: 56px; align-items: center; }
 @media (max-width: 1000px) { .mkt-grid-4 { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 768px)  {
-  .mkt-grid-2, .mkt-grid-3 { grid-template-columns: 1fr; gap: 32px; }
+  .mkt-grid-2, .mkt-grid-3, .mkt-grid-story { grid-template-columns: 1fr; gap: 32px; }
   .mkt-grid-4 { grid-template-columns: 1fr; }
 }
 

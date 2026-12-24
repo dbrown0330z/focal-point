@@ -165,6 +165,7 @@ export default async function CompetitionsBlock({
   const { data: openCompsRaw } = await supabase
     .from('competitions')
     .select('id, title, short_title, closes_at, submission_limit, competition_categories(id, name)')
+    .is('deleted_at', null)
     .eq('club_id', clubId)
     .eq('status', 'open')
     .gt('closes_at', nowIso)
@@ -177,12 +178,14 @@ export default async function CompetitionsBlock({
     supabase
       .from('competitions')
       .select('id, title, short_title')
+      .is('deleted_at', null)
       .eq('club_id', clubId)
       .in('status', [...JUDGING_STATUSES])
       .order('closes_at', { ascending: false, nullsFirst: false }),
     supabase
       .from('competitions')
       .select('id, title, short_title')
+      .is('deleted_at', null)
       .eq('club_id', clubId)
       .eq('status', 'open')
       .lte('closes_at', nowIso)
@@ -258,6 +261,7 @@ export default async function CompetitionsBlock({
   const { data: recentCompRaw } = await supabase
     .from('competitions')
     .select('id, title, short_title, results_at')
+    .is('deleted_at', null)
     .eq('club_id', clubId)
     .eq('status', 'results_published')
     .order('results_at', { ascending: false, nullsFirst: false })
@@ -321,6 +325,7 @@ export default async function CompetitionsBlock({
     const { data: upcomingRaw } = await supabase
       .from('competitions')
       .select('id, title, short_title, opens_at')
+      .is('deleted_at', null)
       .eq('club_id', clubId)
       .eq('status', 'draft')
       .not('opens_at', 'is', null)

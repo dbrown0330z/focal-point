@@ -9,22 +9,22 @@ import { ContactForm } from './ContactForm'
 
 const VALUES = [
   {
-    icon: IconSparkle,
-    color: '#E26A3E',
-    title: 'Craft over complexity',
-    body: "Photography is about seeing, not administrating. We make the management invisible so the creative work stays front and centre. If a feature makes the product feel heavier, we don't ship it.",
-  },
-  {
     icon: IconUsers,
     color: '#3F7FB8',
     title: 'Clubs are communities',
     body: "The best camera clubs aren't just about the images — they're about the people. Focal Point supports the social structure of clubs: roles, trust, shared history, and recognition. We build for that.",
   },
   {
+    icon: IconSparkle,
+    color: '#E26A3E',
+    title: 'Easy to use, always',
+    body: "Every person who uses Focal Point learned photography, not software. Clear language, no unnecessary complexity, and nothing to figure out. If it needs a manual, we redesign it, and if a feature makes the product feel heavier, we don't ship it.",
+  },
+  {
     icon: IconStar,
     color: '#3FA889',
-    title: 'Obvious beats clever',
-    body: "Every person who uses Focal Point learned photography, not software. We design for that. Clear language, predictable interactions, zero learning curve. If it needs a manual, we redesign it.",
+    title: 'Showcase the work',
+    body: "Members' photographs are the point. We make it easy to build a library, show your best images in galleries and take part in competitions, and we keep club admin simple so everyone's time goes to the pictures.",
   },
 ]
 
@@ -36,7 +36,7 @@ export default function AboutPage() {
       {/* ── ORIGIN ── */}
       <section className="mkt-band">
         <div className="mkt-wrap">
-          <div className="mkt-grid-2" style={{ gap: 64 }}>
+          <div className="mkt-grid-story">
             <Reveal>
               <div>
                 <div className="mkt-kicker" style={{ marginBottom: 18 }}>
@@ -54,7 +54,6 @@ export default function AboutPage() {
                     After the third year of the same mess, we decided to build something better.
                   </p>
                   <p style={{ margin: 0 }}>
-                    What began as a personal project became a platform when other club admins asked for access.
                     We&apos;re a small, independent team, and that means we move fast, stay close to the clubs
                     using the product, and never lose sight of why we built it in the first place. Every
                     conversation with a club matters, and every piece of feedback lands with the people who can act on it.
@@ -64,7 +63,7 @@ export default function AboutPage() {
             </Reveal>
             <Reveal delay={80}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 240 }}>
-                <ApertureRing name="about" stages={false} animated={false} maxWidth={240} />
+                <ApertureRing name="about" stages={false} animated={false} maxWidth={200} />
               </div>
             </Reveal>
           </div>

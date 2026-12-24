@@ -264,6 +264,7 @@ export default async function DualPanelBlock({ clubSlug, clubId, count = DEFAULT
     supabase
       .from('competitions')
       .select('id, title, short_title, opens_at, closes_at, status')
+      .is('deleted_at', null)
       .eq('club_id', clubId)
       .in('status', ['draft', 'open'])
       .or(`opens_at.gte.${wallNowIso},closes_at.gte.${wallNowIso}`)
@@ -272,6 +273,7 @@ export default async function DualPanelBlock({ clubSlug, clubId, count = DEFAULT
     supabase
       .from('competitions')
       .select('id, title, short_title, status, opens_at, closes_at, results_at, submission_limit')
+      .is('deleted_at', null)
       .eq('club_id', clubId)
       .in('status', ['open', 'results_published', 'draft', ...JUDGING_STATUSES])
       .limit(30),
