@@ -18,13 +18,15 @@ export default async function JudgeLayout({
   const supabase = await createClient()
   const service  = createServiceClient()
 
-  const [{ data: club }, { data: judgeToken }] = await Promise.all([
-    supabase.from('club_settings').select('club_name').single(),
-    service.from('judge_tokens')
-      .select('judge_name, competitions(title)')
-      .eq('token', token)
-      .single(),
-  ])
+  const { data: judgeToken } = await service.from('judge_tokens')
+    .select('judge_name, competitions(title, club_id)')
+    .eq('token', token)
+    .single()
+  // Club name comes from the judge's own club, never another club's settings
+  const jtClub = (judgeToken?.competitions as unknown as { club_id: string | null } | null)?.club_id
+  const { data: club } = jtClub
+    ? await supabase.from('club_settings').select('club_name').eq('club_id', jtClub).maybeSingle()
+    : { data: null }
 
   const competition = judgeToken?.competitions as unknown as { title: string } | null
 

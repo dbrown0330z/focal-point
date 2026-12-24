@@ -1,11 +1,15 @@
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 
-export default async function JudgeExpiredPage() {
+export default async function JudgeExpiredPage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params
   const supabase = await createClient()
-  const { data: club } = await supabase
-    .from('club_settings')
-    .select('club_name, contact_email')
-    .single()
+  const { data: tok } = await createServiceClient()
+    .from('judge_tokens').select('competitions(club_id)').eq('token', token).maybeSingle()
+  const tokClubId = (tok as unknown as { competitions: { club_id: string | null } | null } | null)?.competitions?.club_id
+  const { data: club } = tokClubId
+    ? await supabase.from('club_settings').select('club_name, contact_email').eq('club_id', tokClubId).maybeSingle()
+    : { data: null }
 
   const clubName     = club?.club_name     ?? 'the club'
   const contactEmail = club?.contact_email ?? null

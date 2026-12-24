@@ -108,6 +108,7 @@ export default async function CompetitionDetailPage({
     admin
       .from('judge_directory')
       .select('id, name, email')
+      .eq('club_id', clubId)
       .order('name', { ascending: true }),
     admin
       .from('competitions')

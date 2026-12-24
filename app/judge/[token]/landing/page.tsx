@@ -30,10 +30,12 @@ export default async function JudgeLandingPage({
   const supabase = createServiceClient()
 
   // Club contact — used for the "contact us" link in the welcome banner
-  const { data: clubSettings } = await supabase
-    .from('club_settings')
-    .select('contact_email')
-    .single()
+  const { data: tokClub } = await supabase
+    .from('judge_tokens').select('competitions(club_id)').eq('token', token).maybeSingle()
+  const tokClubId = (tokClub as unknown as { competitions: { club_id: string | null } | null } | null)?.competitions?.club_id
+  const { data: clubSettings } = tokClubId
+    ? await supabase.from('club_settings').select('contact_email').eq('club_id', tokClubId).maybeSingle()
+    : { data: null }
   const contactEmail = (clubSettings as unknown as { contact_email?: string | null } | null)?.contact_email ?? null
 
   const { data: judgeToken } = await supabase

@@ -321,6 +321,7 @@ export default async function CompetitionsBlock({
     const { data: upcomingRaw } = await supabase
       .from('competitions')
       .select('id, title, short_title, opens_at')
+      .eq('club_id', clubId)
       .eq('status', 'draft')
       .not('opens_at', 'is', null)
       .gt('opens_at', nowIso)

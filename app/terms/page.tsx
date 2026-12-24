@@ -1,3 +1,4 @@
+import { getClubContext } from '@/lib/club-context'
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
@@ -21,10 +22,12 @@ function substituteTokens(html: string, values: {
 export default async function TermsPage() {
   const supabase = await createClient()
 
-  const { data } = await supabase
+  const ctx = await getClubContext()
+  let q = supabase
     .from('club_settings')
     .select('club_name, club_location, contact_email, membership_terms_source, membership_terms_content, membership_terms_file_path')
-    .single() as {
+  if (ctx?.clubId) q = q.eq('club_id', ctx.clubId)
+  const { data } = await q.limit(1).maybeSingle() as {
       data: {
         club_name: string
         club_location: string | null
