@@ -6,9 +6,9 @@ import { requireClubId, requireClubSlug } from '@/lib/club-context'
 import { CHARITIES } from '@/lib/marketing/config'
 import { PLANS } from '@/lib/billing/plans'
 
-export async function saveBilling(plan: string, charity: string): Promise<{ error?: string }> {
+export async function saveBilling(plan: string, charity?: string): Promise<{ error?: string }> {
   if (!PLANS.some(p => p.id === plan)) return { error: 'Please choose a plan.' }
-  if (!CHARITIES.some(c => c.id === charity)) return { error: 'Please choose a charity.' }
+  if (charity !== undefined && !CHARITIES.some(c => c.id === charity)) return { error: 'Please choose a charity.' }
 
   const clubId   = await requireClubId()
   const clubSlug = await requireClubSlug()
@@ -16,7 +16,7 @@ export async function saveBilling(plan: string, charity: string): Promise<{ erro
   const admin = createServiceClient() as any
   const { error } = await admin
     .from('clubs')
-    .update({ plan, charity })
+    .update(charity !== undefined ? { plan, charity } : { plan })
     .eq('id', clubId)
   if (error) return { error: (error as { message: string }).message }
 
