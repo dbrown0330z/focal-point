@@ -770,6 +770,7 @@ export default async function HomepageRenderer({
       supabase
         .from('competitions')
         .select('id, title, short_title, opens_at, closes_at, status')
+        .is('deleted_at', null)
         .eq('club_id', clubId)
         .in('status', ['draft', 'open'])
         .or(`opens_at.gte.${wallNowIso},closes_at.gte.${wallNowIso}`)
