@@ -360,16 +360,10 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               ))}
             </div>
           </section>
-        </div>
 
-        {/* Right column — Recent Activity (collapsed by default), dues, plan */}
-        <div className="space-y-6">
-        <details className="group">
-          <summary className="mb-3 flex cursor-pointer list-none items-center justify-between text-[11px] font-bold uppercase tracking-[0.07em] text-content-tertiary">
-            <span>Recent activity ({activityFeed.length})</span>
-            <span className="text-[14px] normal-case tracking-normal text-action-primary group-open:hidden">Show</span>
-            <span className="hidden text-[14px] normal-case tracking-normal text-action-primary group-open:inline">Hide</span>
-          </summary>
+          {/* Recent activity */}
+          <section>
+            <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.07em] text-content-tertiary">Recent activity</h2>
           <div className="rounded-[10px] border border-border-default bg-surface-2 overflow-hidden">
             {activityFeed.length === 0 ? (
               <p className="px-4 py-6 text-center text-[14px] text-content-tertiary">No recent activity</p>
@@ -393,7 +387,11 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
               ))
             )}
           </div>
-        </details>
+          </section>
+        </div>
+
+        {/* Right column — dues, plan */}
+        <div className="space-y-6">
 
         {/* Dues & payment methods */}
         <section>
@@ -421,7 +419,6 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
 
         <PlanCard
           plan={clubRow?.plan ?? 'starter'}
-          charity={clubRow?.charity ?? null}
           trialEndDate={trialDaysLeft !== null && trialDaysLeft > 0 ? trialEndDate : null}
           openOnLoad={openPlan === '1'}
         />
