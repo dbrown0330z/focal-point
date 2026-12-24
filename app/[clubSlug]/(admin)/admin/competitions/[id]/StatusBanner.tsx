@@ -1,5 +1,7 @@
 'use client'
 
+import { wallClockNow } from '@/lib/time/wall-clock'
+
 import { useTransition } from 'react'
 import Link from 'next/link'
 import { publishCompetition, transitionStatus } from '../actions'
@@ -33,11 +35,9 @@ function fmtDate(iso: string): string {
 }
 
 function daysUntil(iso: string): number {
-  const target = new Date(iso)
-  target.setHours(0, 0, 0, 0)
-  const now = new Date()
-  now.setHours(0, 0, 0, 0)
-  return Math.round((target.getTime() - now.getTime()) / 86_400_000)
+  // Both sides are club wall-clock dates (see lib/time/wall-clock.ts)
+  const day = (s: string) => Date.parse(s.slice(0, 10) + 'T00:00:00Z')
+  return Math.round((day(iso) - day(wallClockNow().toISOString())) / 86_400_000)
 }
 
 function DonutChart({ categories, total, colors }: {
@@ -175,7 +175,7 @@ export function StatusBanner({
   }
 
   if (status === 'open') {
-    const now = new Date()
+    const now = wallClockNow()
     const subOpen      = opensAt ? new Date(opensAt) : null
     const isBeforeOpen = subOpen && now < subOpen
 
@@ -191,7 +191,7 @@ export function StatusBanner({
       )
     }
 
-    const submissionsClosed = closesAt ? new Date(closesAt) < new Date() : false
+    const submissionsClosed = closesAt ? new Date(closesAt) < wallClockNow() : false
 
     if (submissionsClosed) {
       return (

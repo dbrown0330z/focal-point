@@ -1,3 +1,5 @@
+import { wallClockNowIso } from '@/lib/time/wall-clock'
+import { getClubTimezone } from '@/lib/club-timezone'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -22,7 +24,7 @@ export default async function SubmitPage({
   const { data: rawComps } = await supabase
     .from('competitions')
     .select(`
-      id, title, closes_at, submission_limit,
+      id, title, opens_at, closes_at, submission_limit,
       competition_categories!competition_categories_competition_id_fkey(id, name)
     `)
     .eq('club_id', clubId)
@@ -31,7 +33,13 @@ export default async function SubmitPage({
     .order('closes_at', { ascending: true, nullsFirst: false })
 
   // Fetch new columns separately to avoid TS type errors (types not regenerated yet)
-  const compIds = (rawComps ?? []).map(c => c.id)
+  // Only competitions inside their submission window (dates are club wall clock)
+  const wallNow = wallClockNowIso(await getClubTimezone(clubId))
+  const openComps = (rawComps ?? []).filter(c => {
+    const w = c as unknown as { opens_at: string | null; closes_at: string | null }
+    return (!w.opens_at || w.opens_at <= wallNow) && (!w.closes_at || w.closes_at >= wallNow)
+  })
+  const compIds = openComps.map(c => c.id)
   const { data: compSettings } = compIds.length > 0
     ? await supabase
         .from('competitions')
@@ -59,7 +67,7 @@ export default async function SubmitPage({
       (entriesByCompCat[s.competition_id][s.category_id] ?? 0) + 1
   }
 
-  const competitions: CompetitionForSubmit[] = (rawComps ?? []).map(c => {
+  const competitions: CompetitionForSubmit[] = openComps.map(c => {
     const settings = settingsMap[c.id] ?? {}
     return {
       id:                       c.id,

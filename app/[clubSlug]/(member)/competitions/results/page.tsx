@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 
 function fmtDate(iso: string | null, opts?: Intl.DateTimeFormatOptions): string {
   if (!iso) return ''
-  return new Date(iso).toLocaleDateString(undefined, opts ?? { month: 'long', year: 'numeric' })
+  return new Date(iso).toLocaleDateString(undefined, { timeZone: 'UTC', ...(opts ?? { month: 'long', year: 'numeric' }) })
 }
 
 function currentSeasonStartYear(startMonth: number, date?: Date): number {

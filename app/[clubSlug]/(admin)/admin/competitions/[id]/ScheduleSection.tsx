@@ -1,5 +1,7 @@
 'use client'
 
+import { wallClockNow } from '@/lib/time/wall-clock'
+
 import { useState, useTransition } from 'react'
 import OutlinedInput from '@mui/material/OutlinedInput'
 import Select        from '@mui/material/Select'
@@ -161,7 +163,7 @@ export function ScheduleSection({
   const [actionPending, startAction] = useTransition()
   const [showResultsModal, setShowResultsModal] = useState(false)
 
-  const now = new Date()
+  const now = wallClockNow()
   const submissionsHaveOpened  = opensAt         ? new Date(opensAt)         <= now : false
   const submissionsHaveClosed  = closesAt        ? new Date(closesAt)        <= now : false
   const judgingWindowHasOpened = judgingOpensAt  ? new Date(judgingOpensAt)  <= now : false

@@ -1,3 +1,5 @@
+import { wallClockNow } from '@/lib/time/wall-clock'
+import { getClubTimezone } from '@/lib/club-timezone'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -23,6 +25,7 @@ import { headers } from 'next/headers'
 import { displayStatus } from '@/lib/competition-status'
 
 function contextDate(
+  tz: string,
   status: string,
   opensAt:          string | null,
   closesAt:         string | null,
@@ -30,7 +33,7 @@ function contextDate(
   judgingClosesAt:  string | null,
   resultsAt:        string | null,
 ): string | null {
-  const now = new Date()
+  const now = wallClockNow(tz)
   const fmt = (iso: string) => {
     const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
     return new Date(y, m - 1, d).toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -77,6 +80,7 @@ export default async function CompetitionDetailPage({
   const supabase        = await createClient()
   const admin = createServiceClient()
   const { data: clubDefaultsRow } = await admin.from('competition_defaults').select('*').eq('club_id', clubId).maybeSingle()
+  const clubTz = await getClubTimezone(clubId)
 
   const { data: competition } = await admin
     .from('competitions')
@@ -156,7 +160,7 @@ export default async function CompetitionDetailPage({
     { data: { round2_opens_at: string | null; round2_closes_at: string | null } | null }
 
   // Auto-transition: if judging window has opened, status is still 'open', and a judge is assigned
-  const now = new Date()
+  const now = wallClockNow(clubTz)
   const judgeToken = comp.judge_tokens?.[0] ?? null
   if (
     competition.status === 'open' &&
@@ -234,8 +238,8 @@ export default async function CompetitionDetailPage({
         <div className="flex flex-col gap-2 min-w-0 flex-1">
           <InlineTitle id={id} title={competition.title} editable={nameEditable} />
           <div className="flex items-center gap-2 flex-wrap">
-            <span className={`rounded-full px-3 py-1 text-sm font-semibold ${statusStyles[displayStatus(competition.status, competition.opens_at ?? null)] ?? 'bg-surface-1 text-content-secondary'}`}>
-              {toTitleCase(displayStatus(competition.status, competition.opens_at ?? null))}
+            <span className={`rounded-full px-3 py-1 text-sm font-semibold ${statusStyles[displayStatus(competition.status, competition.opens_at ?? null, clubTz)] ?? 'bg-surface-1 text-content-secondary'}`}>
+              {toTitleCase(displayStatus(competition.status, competition.opens_at ?? null, clubTz))}
             </span>
             {comp.archived_at && (
               <span className="rounded-full bg-surface-1 px-2.5 py-0.5 text-sm font-medium text-content-secondary">
@@ -244,6 +248,7 @@ export default async function CompetitionDetailPage({
             )}
             {(() => {
               const cd = contextDate(
+                clubTz,
                 competition.status,
                 competition.opens_at ?? null,
                 competition.closes_at ?? null,

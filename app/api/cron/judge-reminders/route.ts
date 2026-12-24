@@ -1,3 +1,5 @@
+import { wallClockNow } from '@/lib/time/wall-clock'
+import { getClubTimezone } from '@/lib/club-timezone'
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import {
@@ -38,8 +40,6 @@ export async function GET(req: Request) {
   }
 
   const supabase = createServiceClient()
-  const today    = new Date()
-  today.setUTCHours(0, 0, 0, 0)
 
   // ── Fetch relevant competitions ────────────────────────────────────────────
 
@@ -102,6 +102,10 @@ export async function GET(req: Request) {
     const judges        = (comp.judge_tokens as { id: string; judge_name: string; judge_email: string; token: string; invitation_sent_at: string | null }[]) ?? []
     const hasJudge      = judges.length > 0
     const detailUrl     = `${origin}/admin/competitions/${comp.id}`
+
+    // Competition dates are club wall clock, so "today" is the club's date
+    const today = wallClockNow(await getClubTimezone(comp.club_id as string))
+    today.setUTCHours(0, 0, 0, 0)
 
     const patch: Record<string, unknown> = {}
 

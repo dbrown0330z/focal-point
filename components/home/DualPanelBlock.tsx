@@ -1,3 +1,5 @@
+import { wallClockNow, wallClockNowIso } from '@/lib/time/wall-clock'
+import { getClubTimezone } from '@/lib/club-timezone'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import DualPanelEvents, { type CEvent } from './DualPanelEvents'
@@ -5,11 +7,11 @@ import OpenCompActivityButton from './OpenCompActivityButton'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function daysRemaining(iso: string) {
-  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000))
+function daysRemaining(iso: string, tz: string) {
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - wallClockNow(tz).getTime()) / 86_400_000))
 }
 function fmtDate(iso: string, opts?: Intl.DateTimeFormatOptions) {
-  return new Date(iso).toLocaleDateString('en-US', opts ?? { month: 'short', day: 'numeric' })
+  return new Date(iso).toLocaleDateString('en-US', { timeZone: 'UTC', ...(opts ?? { month: 'short', day: 'numeric' }) })
 }
 function dn(c: { title: string; short_title?: string | null }) {
   return c.short_title?.trim() || c.title
@@ -59,8 +61,8 @@ function StatusDot({ kind }: { kind: CompCard['kind'] }) {
 
 // ─── Card renderers ───────────────────────────────────────────────────────────
 
-function OpenCompCard({ card, clubSlug }: { card: OpenCard; clubSlug: string }) {
-  const days     = card.closesAt ? daysRemaining(card.closesAt) : null
+function OpenCompCard({ card, clubSlug, tz }: { card: OpenCard; clubSlug: string; tz: string }) {
+  const days     = card.closesAt ? daysRemaining(card.closesAt, tz) : null
   const complete = card.memberUsed >= card.memberMax
 
   return (
@@ -241,7 +243,9 @@ export default async function DualPanelBlock({ clubSlug, clubId, count = DEFAULT
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   const userId = user?.id ?? null
-  const nowIso = new Date().toISOString()
+  const nowIso = new Date().toISOString()          // real instant: calendar events
+  const clubTz = await getClubTimezone(clubId)
+  const wallNowIso = wallClockNowIso(clubTz)        // club wall clock: competition dates
 
   // ── Round 1: all feeds in parallel ───────────────────────────────────────
   const [
@@ -262,7 +266,7 @@ export default async function DualPanelBlock({ clubSlug, clubId, count = DEFAULT
       .select('id, title, short_title, opens_at, closes_at, status')
       .eq('club_id', clubId)
       .in('status', ['draft', 'open'])
-      .or(`opens_at.gte.${nowIso},closes_at.gte.${nowIso}`)
+      .or(`opens_at.gte.${wallNowIso},closes_at.gte.${wallNowIso}`)
       .order('opens_at', { ascending: true, nullsFirst: false }),
 
     supabase
@@ -279,10 +283,10 @@ export default async function DualPanelBlock({ clubSlug, clubId, count = DEFAULT
   for (const c of (compMilestoneData ?? []) as CompMilestone[]) {
     const name = c.short_title?.trim() || c.title
     // Opens event: draft or open-but-not-yet-started (opens_at still in the future)
-    if ((c.status === 'draft' || c.status === 'open') && c.opens_at && c.opens_at >= nowIso)
+    if ((c.status === 'draft' || c.status === 'open') && c.opens_at && c.opens_at >= wallNowIso)
       compEvents.push({ id: `${c.id}-opens`,  title: name, starts_at: c.opens_at,  ends_at: null, all_day: true, event_type: 'submission_open',   location: null })
     // Closes event: open competitions with a future deadline that have already opened
-    if (c.status === 'open' && (!c.opens_at || c.opens_at < nowIso) && c.closes_at && c.closes_at >= nowIso)
+    if (c.status === 'open' && (!c.opens_at || c.opens_at < wallNowIso) && c.closes_at && c.closes_at >= wallNowIso)
       compEvents.push({ id: `${c.id}-closes`, title: name, starts_at: c.closes_at, ends_at: null, all_day: true, event_type: 'submission_closed', location: null })
   }
   const allEvents = [...(calData ?? []) as CEvent[], ...compEvents]
@@ -297,16 +301,16 @@ export default async function DualPanelBlock({ clubSlug, clubId, count = DEFAULT
   // If opens_at is still in the future it renders as "coming soon" regardless of DB status.
   // A competition whose closes_at has passed but DB status hasn't been updated yet
   // should be treated as judging, not open (matches the competitions page behaviour).
-  const openList       = comps.filter(c => c.status === 'open' && (!c.opens_at || c.opens_at <= nowIso) && (!c.closes_at || c.closes_at > nowIso)).sort((a, b) => (a.closes_at ?? '').localeCompare(b.closes_at ?? ''))
+  const openList       = comps.filter(c => c.status === 'open' && (!c.opens_at || c.opens_at <= wallNowIso) && (!c.closes_at || c.closes_at > wallNowIso)).sort((a, b) => (a.closes_at ?? '').localeCompare(b.closes_at ?? ''))
   const resultsList    = comps.filter(c => c.status === 'results_published').sort((a, b) => (b.results_at ?? '').localeCompare(a.results_at ?? ''))
   const judgingList    = comps.filter(c =>
     (JUDGING_STATUSES as readonly string[]).includes(c.status) ||
-    (c.status === 'open' && c.closes_at && c.closes_at <= nowIso),
+    (c.status === 'open' && c.closes_at && c.closes_at <= wallNowIso),
   )
   const comingSoonList = comps
     .filter(c =>
-      (c.status === 'draft' && c.opens_at && c.opens_at > nowIso) ||
-      (c.status === 'open'  && c.opens_at && c.opens_at > nowIso),
+      (c.status === 'draft' && c.opens_at && c.opens_at > wallNowIso) ||
+      (c.status === 'open'  && c.opens_at && c.opens_at > wallNowIso),
     )
     .sort((a, b) => (a.opens_at ?? '').localeCompare(b.opens_at ?? ''))
 
@@ -487,7 +491,7 @@ export default async function DualPanelBlock({ clubSlug, clubId, count = DEFAULT
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {cards.map(card => {
-                if (card.kind === 'open')        return <OpenCompCard    key={card.id} card={card} clubSlug={clubSlug} />
+                if (card.kind === 'open')        return <OpenCompCard    key={card.id} card={card} clubSlug={clubSlug} tz={clubTz} />
                 if (card.kind === 'results')     return <ResultsCompCard key={card.id} card={card} clubSlug={clubSlug} />
                 if (card.kind === 'judging')     return <SlimRow         key={card.id} card={card} />
                 if (card.kind === 'coming_soon') return <SlimRow         key={card.id} card={card} />

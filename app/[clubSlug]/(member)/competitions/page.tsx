@@ -1,3 +1,5 @@
+import { wallClockNowIso } from '@/lib/time/wall-clock'
+import { getClubTimezone } from '@/lib/club-timezone'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId } from '@/lib/club-context'
@@ -11,7 +13,7 @@ export default async function CompetitionsPage() {
   const admin = createServiceClient()
   const clubId = await requireClubId()
 
-  const nowIso = new Date().toISOString()
+  const nowIso = wallClockNowIso(await getClubTimezone(clubId))
 
   // Current competitions: open or judging — includes opens_at so we can
   // separate "truly open" from "open status but submissions not yet started"
