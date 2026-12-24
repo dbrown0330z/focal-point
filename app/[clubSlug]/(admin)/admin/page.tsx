@@ -5,6 +5,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
 import Link from 'next/link'
 import AdminWelcomeModal from '@/components/admin/AdminWelcomeModal'
+import PlanCard from '@/components/admin/PlanCard'
 import { getClubContext } from '@/lib/club-context'
 
 function timeAgo(dateStr: string): string {
@@ -23,7 +24,8 @@ function clubSettingsName(s: unknown): string | null {
   return ((s as { club_name?: string | null } | null)?.club_name ?? '').trim() || null
 }
 
-export default async function AdminDashboardPage() {
+export default async function AdminDashboardPage({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
+  const { plan: openPlan } = await searchParams
   const clubSlug = await requireClubSlug()
   const clubId   = await requireClubId()
   const clubTz   = await getClubTimezone(clubId)
@@ -45,8 +47,9 @@ export default async function AdminDashboardPage() {
     admin.from('competitions').select('id, title, status, opens_at, closes_at').eq('club_id', clubId).in('status', ['open', 'judging']).is('deleted_at', null).order('created_at', { ascending: false }),
     admin.from('competitions').select('id, title, created_at').eq('club_id', clubId).is('deleted_at', null).order('created_at', { ascending: false }).limit(3),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (admin.from('club_settings').select('membership_terms_reviewed, approval_mode, club_name').eq('club_id', clubId).single() as any),
-    admin.from('clubs').select('verified_at').eq('id', clubId).single(),
+    (admin.from('club_settings').select('membership_terms_reviewed, approval_mode, club_name, dues_annual_standard, dues_manual_methods').eq('club_id', clubId).single() as any),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (admin.from('clubs') as any).select('verified_at, plan, charity').eq('id', clubId).single() as Promise<{ data: { verified_at: string | null; plan: string | null; charity: string | null } | null }>,
     admin.from('club_memberships').select('user_id, created_at').eq('club_id', clubId).order('created_at', { ascending: false }).limit(3),
   ])
 
@@ -64,6 +67,27 @@ export default async function AdminDashboardPage() {
   const { data: recentSubmissions } = uniqueCompIds.length > 0
     ? await admin.from('submissions').select('id, submitted_at, images(title), profiles!member_id(display_name)').in('competition_id', uniqueCompIds).order('submitted_at', { ascending: false }).limit(4)
     : { data: [] }
+
+  // Needs attention: active competitions with no judge, and results waiting to be published
+  const activeIds = (activeCompetitions ?? []).map(c => c.id)
+  const { data: judgeRows } = activeIds.length > 0
+    ? await admin.from('judge_tokens').select('competition_id').eq('club_id', clubId).in('competition_id', activeIds)
+    : { data: [] }
+  const judgedIds = new Set((judgeRows ?? []).map(j => j.competition_id))
+  const { data: resultsPending } = await admin.from('competitions').select('id, title').eq('club_id', clubId).eq('status', 'results_pending').is('deleted_at', null)
+  type Attention = { text: string; href: string; cta: string }
+  const attention: Attention[] = [
+    ...(activeCompetitions ?? []).filter(c => !judgedIds.has(c.id)).map(c => ({
+      text: `${c.title} has no judge yet`,
+      href: `/${clubSlug}/admin/competitions/${c.id}`,
+      cta: 'Assign judge',
+    })),
+    ...(resultsPending ?? []).map(c => ({
+      text: `${c.title} is waiting for results to be published`,
+      href: `/${clubSlug}/admin/competitions/${c.id}`,
+      cta: 'Review results',
+    })),
+  ]
 
   // Welcome modal: shown once per admin per club. If the column is missing
   // (migration not applied yet) the query errors and the modal is skipped.
@@ -95,6 +119,9 @@ export default async function AdminDashboardPage() {
   }
 
   const settings        = clubSettings as any
+  const duesFee         = settings?.dues_annual_standard as number | null
+  const duesMethods     = ((settings?.dues_manual_methods ?? []) as string[])
+  const METHOD_LABELS: Record<string, string> = { cheque: 'cheque', etransfer: 'e-Transfer', 'paypal-link': 'PayPal', venmo: 'Venmo', cashapp: 'Cash App', zelle: 'Zelle' }
   const termsReviewed   = settings?.membership_terms_reviewed ?? true
   const isAdminApproval = settings?.approval_mode === 'admin_approval'
 
@@ -145,10 +172,10 @@ export default async function AdminDashboardPage() {
   ]
 
   const quickActions = [
-    { label: 'Add member',      icon: 'users',    href: `/${clubSlug}/admin/members` },
-    { label: 'New competition', icon: 'trophy',   href: `/${clubSlug}/admin/competitions/new` },
-    { label: 'New post',        icon: 'pages',    href: `/${clubSlug}/admin/posts/new` },
-    { label: 'Club Basics',     icon: 'settings', href: `/${clubSlug}/admin/club-defaults` },
+    { label: 'Add member',      href: `/${clubSlug}/admin/members` },
+    { label: 'New competition', href: `/${clubSlug}/admin/competitions?new=1` },
+    { label: 'Edit homepage',   href: `/${clubSlug}/admin/content/homepage` },
+    { label: 'Club documents',  href: `/${clubSlug}/admin/club-documents` },
   ]
 
   return (
@@ -174,7 +201,7 @@ export default async function AdminDashboardPage() {
             </p>
           </div>
           <Link
-            href={`/${clubSlug}/admin/billing`}
+            href={`/${clubSlug}/admin?plan=1`}
             className="flex-shrink-0 rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors"
             style={{ color: 'var(--action-primary)', border: '1px solid var(--action-primary)', background: 'transparent' }}
           >
@@ -197,7 +224,7 @@ export default async function AdminDashboardPage() {
             </p>
           </div>
           <Link
-            href={`/${clubSlug}/admin/billing`}
+            href={`/${clubSlug}/admin?plan=1`}
             className="flex-shrink-0 rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors"
             style={{ color: 'var(--status-error-text)', border: '1px solid var(--status-error)', background: 'transparent' }}
           >
@@ -215,7 +242,7 @@ export default async function AdminDashboardPage() {
           <div className="flex-1 min-w-0">
             <p className="text-[13px] font-semibold text-status-warning-text">Review your membership terms</p>
             <p className="mt-0.5 text-[12px] text-status-warning-text leading-relaxed">
-              You&apos;re currently using the Focal Point default template. Review and update it before accepting member applications.
+              You&apos;re currently using the Focal Point default template. Review and update it before new members join.
             </p>
           </div>
           <Link
@@ -227,8 +254,23 @@ export default async function AdminDashboardPage() {
         </div>
       )}
 
+      {/* Needs attention */}
+      {attention.length > 0 && (
+        <section>
+          <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.07em] text-content-tertiary">Needs attention</h2>
+          <div className="divide-y divide-border-subtle rounded-[10px] border border-status-warning bg-status-warning-bg">
+            {attention.map((a, i) => (
+              <div key={i} className="flex items-center justify-between gap-3 px-5 py-3">
+                <p className="text-[14px] text-status-warning-text">{a.text}</p>
+                <Link href={a.href} className="flex-shrink-0 text-[14px] font-medium text-status-warning-text underline">{a.cta} →</Link>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Stat cards */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${stats.length}, minmax(0, 1fr))` }}>
         {stats.map(({ label, value, href, urgent }) => (
           <Link
             key={label}
@@ -267,7 +309,7 @@ export default async function AdminDashboardPage() {
             {!activeCompetitions?.length ? (
               <div className="rounded-[10px] border border-border-default bg-surface-2 px-5 py-8 text-center">
                 <p className="text-[13px] text-content-tertiary">No competitions currently open or in judging.</p>
-                <Link href={`/${clubSlug}/admin/competitions/new`} className="mt-3 inline-block text-[13px] font-medium text-action-primary hover:underline">
+                <Link href={`/${clubSlug}/admin/competitions?new=1`} className="mt-3 inline-block text-[13px] font-medium text-action-primary hover:underline">
                   Create one →
                 </Link>
               </div>
@@ -317,7 +359,8 @@ export default async function AdminDashboardPage() {
           </section>
         </div>
 
-        {/* Right column — Recent Activity */}
+        {/* Right column — Recent Activity, dues, plan */}
+        <div className="space-y-6">
         <section>
           <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.07em] text-content-tertiary">Recent Activity</h2>
           <div className="rounded-[10px] border border-border-default bg-surface-2 overflow-hidden">
@@ -344,6 +387,38 @@ export default async function AdminDashboardPage() {
             )}
           </div>
         </section>
+
+        {/* Dues & payment methods */}
+        <section>
+          <h2 className="mb-3 text-[11px] font-bold uppercase tracking-[0.07em] text-content-tertiary">Dues &amp; payment</h2>
+          <div className="rounded-[10px] border border-border-default bg-surface-2 p-4">
+            {duesFee == null && duesMethods.length === 0 ? (
+              <p className="text-[14px] text-content-secondary">Dues aren&apos;t set up yet.</p>
+            ) : (
+              <>
+                <p className="text-[15px] font-semibold text-content-primary">
+                  {duesFee != null ? `$${duesFee} annual dues` : 'Annual dues not set'}
+                </p>
+                <p className="mt-0.5 text-[14px] text-content-secondary">
+                  {duesMethods.length > 0
+                    ? `Accepting ${duesMethods.map(m => METHOD_LABELS[m] ?? m).join(', ')}`
+                    : 'No payment methods yet'}
+                </p>
+              </>
+            )}
+            <Link href={`/${clubSlug}/admin/dues-payment`} className="mt-3 inline-block text-[14px] font-medium text-action-primary hover:underline">
+              {duesFee == null && duesMethods.length === 0 ? 'Set up dues →' : 'Manage dues →'}
+            </Link>
+          </div>
+        </section>
+
+        <PlanCard
+          plan={clubRow?.plan ?? 'starter'}
+          charity={clubRow?.charity ?? null}
+          trialEndDate={trialDaysLeft !== null && trialDaysLeft > 0 ? trialEndDate : null}
+          openOnLoad={openPlan === '1'}
+        />
+        </div>
 
       </div>
     </div>

@@ -4,7 +4,7 @@ import { wallClockNow } from '@/lib/time/wall-clock'
 
 import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
 import { isScheduled } from '@/lib/competition-status'
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import Link from 'next/link'
 import {
   Box,
@@ -146,6 +146,7 @@ export default function CompetitionsListClient({
   benchmarkTopScore,
   clubSlug,
   levelsEnabled = false,
+  openCreateOnLoad = false,
   seasonStartMonth   = 1,
   defaultsReviewed   = true,
 }: {
@@ -160,6 +161,7 @@ export default function CompetitionsListClient({
   benchmarkTopScore?:  number
   clubSlug:            string
   levelsEnabled?:      boolean
+  openCreateOnLoad?:   boolean
   seasonStartMonth?:   number
   defaultsReviewed?:   boolean
 }) {
@@ -179,8 +181,12 @@ export default function CompetitionsListClient({
   // ── Filter state ───────────────────────────────────────────────────────────
   const [filter,     setFilter]     = useState<Filter>('active')
   const [yearFilter, setYearFilter] = useState<string>(currentYearLabel)
-  const [createOpen, setCreateOpen] = useState(false)
-  const [setupPromptOpen, setSetupPromptOpen] = useState(false)
+  // `?new=1` (from the dashboard's New competition button) opens the wizard on arrival
+  const [createOpen, setCreateOpen] = useState(openCreateOnLoad && defaultsReviewed)
+  const [setupPromptOpen, setSetupPromptOpen] = useState(openCreateOnLoad && !defaultsReviewed)
+  useEffect(() => {
+    if (openCreateOnLoad) window.history.replaceState(null, '', window.location.pathname)
+  }, [openCreateOnLoad])
   const startCreate = () => (defaultsReviewed ? setCreateOpen(true) : setSetupPromptOpen(true))
   const [,           startTransition] = useTransition()
 

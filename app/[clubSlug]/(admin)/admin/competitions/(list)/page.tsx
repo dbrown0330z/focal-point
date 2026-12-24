@@ -5,7 +5,8 @@ import { defaultConfig, type CompetitionConfig } from '@/types/competition'
 
 export const dynamic = 'force-dynamic'
 
-export default async function AdminCompetitionsPage() {
+export default async function AdminCompetitionsPage({ searchParams }: { searchParams: Promise<{ new?: string }> }) {
+  const { new: openNew } = await searchParams
   const clubSlug = await requireClubSlug()
   const clubId   = await requireClubId()
   const supabase = createServiceClient()
@@ -197,6 +198,7 @@ export default async function AdminCompetitionsPage() {
       defaultsReviewed={!!competitionDefaults || (categoryRows?.length ?? 0) > 0}
       clubSlug={clubSlug}
       levelsEnabled={levelRow?.member_classes_enabled ?? false}
+      openCreateOnLoad={openNew === '1'}
       seasonStartMonth={clubSettings?.season_start_month ?? 1}
     />
   )
