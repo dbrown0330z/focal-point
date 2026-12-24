@@ -171,7 +171,7 @@ function BarStepper({ step, onStep }: { step: number; onStep: (s: number) => voi
         const done    = n < step
         const current = n === step
         return (
-          <button key={n} onClick={() => onStep(n)}
+          <button key={n} onClick={() => onStep(n)} tabIndex={-1}
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, textAlign: 'left' }}>
             <div style={{ height: 3, borderRadius: 2, marginBottom: 8,
               background: done ? C.stepDone : current ? C.stepCurrent : C.stepPending }} />
