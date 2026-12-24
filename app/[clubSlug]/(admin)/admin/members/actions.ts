@@ -364,6 +364,7 @@ export async function renameMemberClass(id: string, name: string): Promise<{ err
     .from('member_classes')
     .update({ name: name.trim() })
     .eq('id', id)
+    .eq('club_id', await requireClubId())
   if (error) return { error: error.message }
   revalidatePath('/admin/members')
   return {}
@@ -375,6 +376,7 @@ export async function deleteMemberClass(id: string): Promise<{ error?: string }>
     .from('member_classes')
     .delete()
     .eq('id', id)
+    .eq('club_id', await requireClubId())
   if (error) return { error: error.message }
   revalidatePath('/admin/members')
   return {}

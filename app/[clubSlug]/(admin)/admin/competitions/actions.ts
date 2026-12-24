@@ -309,7 +309,7 @@ export async function addJudge(competitionId: string, formData: FormData) {
 
   const { data: jt, error } = await supabase
     .from('judge_tokens')
-    .insert({ competition_id: competitionId, judge_name: judgeName, judge_email: judgeEmail })
+    .insert({ competition_id: competitionId, club_id: await requireClubId(), judge_name: judgeName, judge_email: judgeEmail })
     .select('token')
     .single()
 
@@ -390,7 +390,7 @@ export async function addJudgeFromMember(competitionId: string, memberId: string
 
   const { data: jt, error } = await supabase
     .from('judge_tokens')
-    .insert({ competition_id: competitionId, judge_name: judgeName, judge_email: judgeEmail })
+    .insert({ competition_id: competitionId, club_id: await requireClubId(), judge_name: judgeName, judge_email: judgeEmail })
     .select('token')
     .single()
 
@@ -662,7 +662,7 @@ export async function updateCompetitionFromSchedule(id: string, args: {
 
       const { data: jt } = await supabase
         .from('judge_tokens')
-        .insert({ competition_id: id, judge_name: judgeName, judge_email: judgeEmail })
+        .insert({ competition_id: id, club_id: await requireClubId(), judge_name: judgeName, judge_email: judgeEmail })
         .select('token')
         .single()
 
@@ -712,7 +712,7 @@ export async function updateCompetitionFromSchedule(id: string, args: {
 
     const { data: jt } = await supabase
       .from('judge_tokens')
-      .insert({ competition_id: id, judge_name: judgeName, judge_email: judgeEmail })
+      .insert({ competition_id: id, club_id: await requireClubId(), judge_name: judgeName, judge_email: judgeEmail })
       .select('token')
       .single()
 
@@ -940,6 +940,7 @@ export async function createCompetitionFromTemplate(args: {
   const { data: competition, error } = await supabase
     .from('competitions')
     .insert({
+      club_id:          await requireClubId(),
       title:            args.title,
       description:      args.description,
       template_id:      args.templateId,
@@ -957,6 +958,7 @@ export async function createCompetitionFromTemplate(args: {
     .from('competition_templates')
     .select('config')
     .eq('id', args.templateId)
+    .eq('club_id', await requireClubId())
     .single()
 
   const config     = tpl?.config as Record<string, unknown> | null
