@@ -40,7 +40,7 @@ export default async function JudgeLandingPage({
 
   const { data: judgeToken } = await supabase
     .from('judge_tokens')
-    .select('id, judge_name, competition_id, submitted_at, competitions(title, short_title, status, judge_instructions, preset, awards_enabled, award_types, score_min, score_max, require_feedback, judging_closes_at, results_at, score_aggregation, blind_judging)')
+    .select('id, judge_name, judge_email, competition_id, submitted_at, competitions(title, short_title, status, judge_instructions, preset, awards_enabled, award_types, score_min, score_max, require_feedback, judging_closes_at, results_at, score_aggregation, blind_judging)')
     .eq('token', token)
     .single()
 
@@ -136,11 +136,20 @@ export default async function JudgeLandingPage({
   // Fetch other judges in this competition (for judging panel)
   const { data: otherJudgeTokens } = await supabase
     .from('judge_tokens')
-    .select('id, judge_name, submitted_at')
+    .select('id, judge_name, judge_email, submitted_at')
     .eq('competition_id', judgeToken.competition_id)
     .neq('id', judgeToken.id)
 
-  const otherJudgeIds = (otherJudgeTokens ?? []).map(j => j.id)
+  // One entry per person: a second token for the same email (this judge included) is a duplicate
+  const seenEmails = new Set<string>([String(judgeToken.judge_email ?? '').toLowerCase()])
+  const distinctOthers = (otherJudgeTokens ?? []).filter(j => {
+    const email = String(j.judge_email ?? '').toLowerCase()
+    if (email && seenEmails.has(email)) return false
+    if (email) seenEmails.add(email)
+    return true
+  })
+
+  const otherJudgeIds = distinctOthers.map(j => j.id)
   const { data: otherJudgeScores } = otherJudgeIds.length > 0
     ? await supabase
         .from('scores')
@@ -149,7 +158,7 @@ export default async function JudgeLandingPage({
     : { data: [] }
 
   const judgesWithScores = new Set(otherJudgeScores?.map(s => s.judge_token_id) ?? [])
-  const otherJudges = (otherJudgeTokens ?? []).map(j => ({
+  const otherJudges = distinctOthers.map(j => ({
     name:   j.judge_name as string,
     status: (j.submitted_at ? 'complete' : judgesWithScores.has(j.id) ? 'in-progress' : 'not-started') as JudgeStatus,
   }))
