@@ -5,6 +5,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
 import Link from 'next/link'
 import AdminWelcomeModal from '@/components/admin/AdminWelcomeModal'
+import { ClubLogo } from '@/components/layout/ClubLogo'
 import PlanCard from '@/components/admin/PlanCard'
 import { getClubContext } from '@/lib/club-context'
 
@@ -49,7 +50,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
     admin.from('competitions').select('id, title, status, opens_at, closes_at').eq('club_id', clubId).in('status', ['open', 'judging']).is('deleted_at', null).order('created_at', { ascending: false }),
     admin.from('competitions').select('id, title, created_at').eq('club_id', clubId).is('deleted_at', null).order('created_at', { ascending: false }).limit(10),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (admin.from('club_settings').select('membership_terms_reviewed, approval_mode, club_name, dues_annual_standard, dues_manual_methods').eq('club_id', clubId).single() as any),
+    (admin.from('club_settings').select('membership_terms_reviewed, approval_mode, club_name, logo_path, dues_annual_standard, dues_manual_methods').eq('club_id', clubId).single() as any),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (admin.from('clubs') as any).select('verified_at, plan, charity').eq('id', clubId).single() as Promise<{ data: { verified_at: string | null; plan: string | null; charity: string | null } | null }>,
     admin.from('club_memberships').select('user_id, created_at').eq('club_id', clubId).order('created_at', { ascending: false }).limit(10),
@@ -108,6 +109,7 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
       welcomeName = me?.display_name?.trim().split(' ')[0] || 'there'
     }
   }
+  const logoPath = (clubSettings as { logo_path?: string | null } | null)?.logo_path ?? null
   const welcomeClubName = (clubSettingsName(clubSettings) || (await getClubContext())?.clubName || 'your club')
 
   // Trial banner calculation
@@ -184,9 +186,12 @@ export default async function AdminDashboardPage({ searchParams }: { searchParam
   return (
     <div className="space-y-8">
       {welcomeAvailable && <AdminWelcomeModal name={welcomeName} clubName={welcomeClubName} autoOpen={showWelcome} />}
-      <div>
-        <h1 className="text-[22px] font-bold tracking-[-0.015em] text-content-primary">Dashboard</h1>
-        <p className="mt-1 text-sm text-content-secondary">Club overview</p>
+      <div className="flex items-center gap-4">
+        {logoPath && <ClubLogo url={logoPath} name={welcomeClubName} height={56} maxWidth={200} />}
+        <div>
+          <h1 className="text-[22px] font-bold tracking-[-0.015em] text-content-primary">Dashboard</h1>
+          <p className="mt-1 text-sm text-content-secondary">Club overview</p>
+        </div>
       </div>
 
       {/* Trial banner */}
