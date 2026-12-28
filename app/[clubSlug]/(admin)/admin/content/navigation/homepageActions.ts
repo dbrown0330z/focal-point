@@ -34,6 +34,7 @@ export async function saveHomepageBlocks(
   if (error) return { error: error.message }
 
   await markSetupStep('site-pages')
+  await markSetupStep('homepage')
   revalidatePath(`/${clubSlug}/admin/content/navigation`)
 
   if (publish) {

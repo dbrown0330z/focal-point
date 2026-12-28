@@ -79,7 +79,7 @@ const LIGHT_PREVIEW_VARS = {
 const MODAL_META: Record<string, { title: string; description: string }> = {
   'welcome': {
     title:       'Welcome',
-    description: 'First thing every visitor sees — headline, intro, and a join or sign-in prompt',
+    description: 'First thing every non-logged in visitor sees — headline, intro, and a join or sign-in prompt',
   },
   'large-image': {
     title:       'Hero slideshow',
@@ -383,13 +383,16 @@ function WelcomeModalBody({ block, onChange, clubName }: { block: ContentBlock; 
       )}
 
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 2, mt: 1 }}>
-        <FieldRow label="CTA label">
+        <FieldRow label="Button text">
           <TextField size="small" fullWidth value={c.ctaLabel} onChange={e => set('ctaLabel', e.target.value)} sx={inputSx} />
         </FieldRow>
-        <FieldRow label="CTA link">
+        <FieldRow label="Button link">
           <TextField size="small" fullWidth value={c.ctaLink}  onChange={e => set('ctaLink',  e.target.value)} placeholder="/apply" sx={inputSx} />
         </FieldRow>
       </Box>
+      <Typography sx={{ fontSize: 14, color: 'text.secondary', mt: 1, lineHeight: 1.5 }}>
+        This is the main button on the welcome block (a &ldquo;call to action&rdquo;). By default it opens the membership sign-up form (/apply). To send visitors to your Join / Renew page instead, use /our-club/join.
+      </Typography>
     </Box>
   )
 }
