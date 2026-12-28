@@ -85,19 +85,22 @@ export async function sendNotification(args: {
     : `${clubName} <notifications@${process.env.NEXT_PUBLIC_APP_DOMAIN ?? 'focalpointhq.com'}>`
 
   // ── Send via Resend ───────────────────────────────────────────────────────────
-  // Send in batches of 50 (Resend batch limit)
+  // One email per recipient (each sees only their own address), in batches of 100.
+  // From shows the club name; replies go to the person who sent the message.
   const resend = getResend()
-  const BATCH = 50
+  const BATCH = 100
+  const replyTo = user.email ?? fromEmail
   for (let i = 0; i < emailList.length; i += BATCH) {
-    const batch = emailList.slice(i, i + BATCH)
-    const { error: sendErr } = await resend.emails.send({
-      from:      fromAddress,
-      to:        batch,
-      subject:   args.subject,
-      html:      args.htmlBody,
-      // reply_to ensures member replies land on the club's real address, not a no-reply sink
-      ...(fromEmail ? { reply_to: fromEmail } : {}),
-    })
+    const chunk = emailList.slice(i, i + BATCH)
+    const { error: sendErr } = await resend.batch.send(
+      chunk.map(to => ({
+        from:    fromAddress,
+        to:      [to],
+        subject: args.subject,
+        html:    args.htmlBody,
+        ...(replyTo ? { reply_to: replyTo } : {}),
+      }))
+    )
     if (sendErr) return { ok: false, error: `Send failed: ${sendErr.message}` }
   }
 
