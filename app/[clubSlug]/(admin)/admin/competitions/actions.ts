@@ -590,7 +590,8 @@ export async function updateCompetitionFromSchedule(id: string, args: {
   await saveWizardResults(id, schedule)
 
   // ── Judge assignment from wizard selection ─────────────────────────────────
-  const selectedJudgeIds = (schedule.judgeIds ?? []).filter(Boolean)
+  const selectedJudgeIds = Array.from(new Set((schedule.judgeIds ?? []).filter(Boolean)))
+  const assignedJudgeEmails = new Set<string>()
   if (selectedJudgeIds.length > 0) {
     // Remove any existing judge tokens first
     await supabase.from('judge_tokens').delete().eq('competition_id', id)
@@ -635,6 +636,9 @@ export async function updateCompetitionFromSchedule(id: string, args: {
       }
 
       if (!judgeEmail) continue
+      // Same judge picked twice (e.g. member and directory entry): one token only
+      if (assignedJudgeEmails.has(judgeEmail.toLowerCase())) continue
+      assignedJudgeEmails.add(judgeEmail.toLowerCase())
 
       const { data: jt } = await supabase
         .from('judge_tokens')

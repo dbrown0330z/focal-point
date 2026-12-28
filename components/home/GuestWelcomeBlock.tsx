@@ -22,10 +22,15 @@ interface GuestWelcomeBlockProps {
 
 export default function GuestWelcomeBlock({ content, clubSlug, clubName }: GuestWelcomeBlockProps) {
   const [loginOpen, setLoginOpen] = useState(false)
-  // Pick a random heading once on mount — changes on each page load, not on a loop
+  // Fallback headline only when the admin has not set one (otherwise the live block and the editor preview must match)
   const [heading]   = useState(() => HEADINGS[Math.floor(Math.random() * HEADINGS.length)])
 
   // Replace [Club Name] placeholder in body with the actual club name
+  // Site-relative links (e.g. /apply, /our-club/join) belong to this club
+  const rawLink = content.ctaLink?.trim() || '/apply'
+  const ctaHref = rawLink.startsWith('/') && !rawLink.startsWith(`/${clubSlug}/`) && rawLink !== `/${clubSlug}`
+    ? `/${clubSlug}${rawLink}` : rawLink
+
   const bodyText = (content.body || '').replace(/\[Club Name\]/gi, clubName)
 
   return (
@@ -48,7 +53,7 @@ export default function GuestWelcomeBlock({ content, clubSlug, clubName }: Guest
                 lineHeight: 1.35,
               }}
             >
-              {content.mode === 'custom' && content.heading ? content.heading : heading}
+              {content.heading?.trim() ? content.heading : heading}
             </p>
             {bodyText && (
               <p
@@ -76,7 +81,7 @@ export default function GuestWelcomeBlock({ content, clubSlug, clubName }: Guest
               Log in
             </button>
             <Link
-              href={content.ctaLink || `/${clubSlug}/apply`}
+              href={ctaHref}
               className="rounded-lg px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
               style={{
                 background: 'var(--action-primary)',
