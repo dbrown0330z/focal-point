@@ -123,7 +123,7 @@ export default async function JoinPage() {
         '<p>Current members can renew at any time using the <strong>Renew membership</strong> button on the About page. We recommend renewing before the new club season begins so you\'re all set for competitions, events, and everything else the year has in store.</p>',
       ].join('')
   const html = pageRaw?.content ?? defaultHtml
-  const methods      = (settings?.dues_manual_methods ?? []) as string[]
+  const methods      = Array.from(new Set((settings?.dues_manual_methods ?? []) as string[]))
   const annualDues   = settings?.dues_annual_standard
   const joinOpen     = settings?.join_open ?? true
 

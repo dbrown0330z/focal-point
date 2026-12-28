@@ -42,7 +42,7 @@ export async function saveDuesConfig(payload: DuesConfigPayload): Promise<{ erro
   const { error } = await admin
     .from('club_settings')
     .update({
-      dues_manual_methods:   payload.enabledMethods,
+      dues_manual_methods:   Array.from(new Set(payload.enabledMethods)),
       dues_cheque_payable_to: payload.chequePayableTo,
       dues_cheque_mail_to:    payload.chequeMail,
       dues_etransfer_email:   payload.etransferEmail,

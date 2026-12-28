@@ -25,7 +25,7 @@ export default async function AdminJoinPage() {
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const s = settingsResult.data as any
-  const enabledMethods = (s?.dues_manual_methods ?? []) as ManualMethod[]
+  const enabledMethods = Array.from(new Set((s?.dues_manual_methods ?? []) as ManualMethod[]))
   const annualAmount   = s?.dues_annual_standard ? parseFloat(String(s.dues_annual_standard)) : null
   const approvalMode   = (s?.approval_mode ?? 'email_verification') as 'email_verification' | 'admin_approval'
 

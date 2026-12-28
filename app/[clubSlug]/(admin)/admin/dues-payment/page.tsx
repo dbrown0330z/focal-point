@@ -16,7 +16,7 @@ export default async function DuesPaymentPage() {
   return (
     <DuesPaymentClient
       clubSlug={clubSlug}
-      initialEnabledMethods={(settings?.dues_manual_methods ?? []) as ManualMethod[]}
+      initialEnabledMethods={Array.from(new Set((settings?.dues_manual_methods ?? []) as ManualMethod[]))}
       initialChequePayableTo={settings?.dues_cheque_payable_to ?? null}
       initialChequeMail={settings?.dues_cheque_mail_to ?? null}
       initialEtransferEmail={settings?.dues_etransfer_email ?? null}
