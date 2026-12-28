@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useParams } from 'next/navigation'
 import SubmitModal from '@/app/[clubSlug]/(member)/competitions/SubmitModal'
 
 type Category = { id: string; name: string; count?: number }
@@ -19,6 +20,16 @@ type Props = {
 
 export default function OpenCompActivityButton({ comp, userId, complete }: Props) {
   const [open, setOpen] = useState(false)
+  const { clubSlug } = useParams<{ clubSlug: string }>()
+
+  // All entries used: nothing to submit, so go manage the existing ones
+  if (complete) {
+    return (
+      <a href={`/${clubSlug}/competitions`} style={{ fontSize: 14, fontWeight: 600, color: 'var(--action-primary)', flexShrink: 0, whiteSpace: 'nowrap', textDecoration: 'none' }}>
+        Edit your submissions →
+      </a>
+    )
+  }
 
   return (
     <>
@@ -38,7 +49,7 @@ export default function OpenCompActivityButton({ comp, userId, complete }: Props
           textDecoration: 'none',
         }}
       >
-        {complete ? 'Edit your submissions →' : 'Submit an image →'}
+        Submit an image →
       </button>
 
       {open && (

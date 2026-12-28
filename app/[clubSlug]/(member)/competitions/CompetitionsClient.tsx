@@ -38,7 +38,7 @@ type CurrentCompetition = {
   closes_at: string | null
   results_at: string | null
   submission_limit: number
-  // categoryLimit: per-category club cap — null until DB field is added
+  // categoryLimit: max entries per member per category (null = no limit)
   categoryLimit: number | null
   categories: Category[]
   judgeName: string | null
@@ -79,12 +79,10 @@ type Props = {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getFullCategoryIds(competition: CurrentCompetition): string[] {
+  // The limit is per member per category, so count this member's own entries
   if (!competition.categoryLimit) return []
   return competition.categories
-    .filter(cat => {
-      const stat = competition.clubStats.byCat.find(c => c.name === cat.name)
-      return (stat?.count ?? 0) >= competition.categoryLimit!
-    })
+    .filter(cat => competition.mySubmissions.filter(s => s.categoryId === cat.id).length >= competition.categoryLimit!)
     .map(c => c.id)
 }
 
@@ -269,6 +267,7 @@ function CategoryButtons({
             key={cat.id}
             type="button"
             disabled={isFull}
+            title={isFull ? "You've entered the max entries in this category" : undefined}
             onClick={() => !isFull && onSelect(cat.id)}
             className="rounded-full border px-4 py-1.5 text-sm font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-[var(--action-primary)]/40"
             style={{

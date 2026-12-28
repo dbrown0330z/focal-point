@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { submitFromLibrary, submitUploadedImage, editImageTitleAction } from './actions'
+import { submitFromLibrary, submitUploadedImage, editImageTitleAction, getMemberLimitState } from './actions'
 import * as exifr from 'exifr'
 import { EXIF_TAGS, buildExifRows } from '@/lib/exif'
 
@@ -138,8 +138,9 @@ function CategoryPicker({
           const isFull = fullCategoryIds.includes(cat.id) && cat.id !== selected
           const isSel  = selected === cat.id
           return (
+            <span key={cat.id} title={isFull ? "You've entered the max entries in this category" : undefined} style={{ display: 'inline-flex' }}>
             <button
-              key={cat.id} type="button" disabled={isFull}
+              type="button" disabled={isFull}
               onClick={() => !isFull && onSelect(cat.id)}
               style={{
                 borderRadius: 20, padding: '5px 14px', fontSize: 13, fontWeight: 600,
@@ -151,8 +152,9 @@ function CategoryPicker({
               }}
             >
               {cat.name}
-              {isFull && <span style={{ marginLeft: 4, opacity: 0.7, fontSize: 11 }}>· Full</span>}
+              {isFull && <span style={{ marginLeft: 4, opacity: 0.7, fontSize: 13 }}>· Full</span>}
             </button>
+            </span>
           )
         })}
       </div>
@@ -828,10 +830,24 @@ function DirectConfirmBody({
 export default function SubmitModal({
   open, onClose, onSuccess,
   userId, competitionId, competitionTitle,
-  categories, libraryImages: libraryImagesProp, fullCategoryIds = [],
+  categories, libraryImages: libraryImagesProp, fullCategoryIds: fullCategoryIdsProp = [],
   preselectedImage,
 }: SubmitModalProps) {
   const isLibraryEntry = Boolean(preselectedImage)
+
+  // The member's own counts for this competition (callers only know club-wide counts)
+  const [limits, setLimits] = useState<Awaited<ReturnType<typeof getMemberLimitState>>>(null)
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    getMemberLimitState(competitionId).then(r => { if (!cancelled) setLimits(r) })
+    return () => { cancelled = true }
+  }, [open, competitionId])
+  const fullCategoryIds = limits ? limits.fullCategoryIds : fullCategoryIdsProp
+  const allUsed = limits ? limits.used >= limits.limit : false
+  const blockedMessage = allUsed
+    ? `You've entered the maximum of ${limits!.limit} images in this competition.`
+    : null
 
   const initialStep: Step  = isLibraryEntry ? 1 : 0
   const initialSource: Source | null = isLibraryEntry ? 'library' : null
@@ -943,6 +959,7 @@ export default function SubmitModal({
   }
 
   function canContinue(): boolean {
+    if (allUsed) return false
     if (isLibraryEntry)    return title.trim().length > 0 && categoryId !== ''
     if (step === 0)        return source !== null
     if (step === 1 && source === 'upload')  return file !== null && title.trim().length > 0 && categoryId !== ''
@@ -1028,6 +1045,7 @@ export default function SubmitModal({
           footer={
             <>
               <BtnSecondary onClick={handleClose}>Cancel</BtnSecondary>
+              {blockedMessage && <span style={{ flex: 1, textAlign: 'right', fontSize: 14, color: 'var(--status-warning-text, var(--text-secondary))', paddingRight: 12 }}>{blockedMessage}</span>}
               <BtnPrimary onClick={handleSubmit} disabled={!canContinue() || submitting}>
                 {submitting ? 'Submitting…' : 'Submit entry'}
               </BtnPrimary>
@@ -1108,6 +1126,7 @@ export default function SubmitModal({
                 <IconChevronLeft /> Back
               </BtnSecondary>
             ) : <div />}
+            {blockedMessage && <span style={{ flex: 1, textAlign: 'right', fontSize: 14, color: 'var(--status-warning-text, var(--text-secondary))', paddingRight: 12 }}>{blockedMessage}</span>}
             <BtnPrimary onClick={handleSubmit} disabled={!canContinue() || submitting}>
               {submitting ? 'Submitting…' : step === 2 ? 'Submit entry' : 'Continue'}
             </BtnPrimary>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useParams } from 'next/navigation'
 import SubmitModal from '@/app/[clubSlug]/(member)/competitions/SubmitModal'
 
 type Category = { id: string; name: string; count?: number }
@@ -20,6 +21,16 @@ type Props = {
 
 export default function OpenCompEntryButton({ comp, userId, status }: Props) {
   const [modalOpen, setModalOpen] = useState(false)
+  const { clubSlug } = useParams<{ clubSlug: string }>()
+
+  // All entries used: nothing to submit, so go manage the existing ones
+  if (status === 'full') {
+    return (
+      <a href={`/${clubSlug}/competitions`} style={{ flexShrink: 0, fontSize: 13, fontWeight: 600, color: 'var(--action-primary)', whiteSpace: 'nowrap', textDecoration: 'none' }}>
+        Manage your entries →
+      </a>
+    )
+  }
 
   return (
     <>
