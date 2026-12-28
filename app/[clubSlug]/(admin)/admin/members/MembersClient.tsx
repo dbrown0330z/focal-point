@@ -513,7 +513,6 @@ function MemberModal({
 
   // Skill level
   const [skillLevel, setSkillLevel]   = useState(member.membership_class ?? '')
-  const [savingLevel, setSavingLevel] = useState(false)
 
   // Delete
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -546,7 +545,8 @@ function MemberModal({
                             permCompetition !== origCompetition ||
                             permEvent       !== origEvent       ||
                             permComms       !== origComms)
-  const hasUnsaved      = editing || permsChanged || pendingStatus !== null || pendingRole !== null
+  const levelChanged    = skillLevel !== (member.membership_class ?? '')
+  const hasUnsaved      = editing || levelChanged || permsChanged || pendingStatus !== null || pendingRole !== null
   const fullName        = [member.first_name, member.last_name].filter(Boolean).join(' ') || '—'
   const memberNum       = `#${String(member.member_number).padStart(4, '0')}`
   const showPermissions = member.role === 'member' || member.role === 'admin'
@@ -592,13 +592,6 @@ function MemberModal({
     router.refresh()
   }
 
-  async function handleSkillLevelChange(value: string) {
-    setSkillLevel(value)
-    setSavingLevel(true)
-    await setMemberSkillLevel(member.id, value || null)
-    setSavingLevel(false)
-    router.refresh()
-  }
 
   // Permission toggles are local-only — changes are staged and only written on Save
   function handlePermissionToggle(key: PermissionKey, value: boolean) {
@@ -653,6 +646,9 @@ function MemberModal({
       }
     }
 
+    // Flush staged skill level
+    if (levelChanged) saves.push(setMemberSkillLevel(member.id, skillLevel || null))
+
     // Flush staged status change
     if (pendingStatus) saves.push(setMemberStatus(member.id, pendingStatus))
 
@@ -688,6 +684,7 @@ function MemberModal({
     setFirstName(member.first_name ?? '')
     setLastName(member.last_name ?? '')
     setEditing(false)
+    setSkillLevel(member.membership_class ?? '')
     setPermCompetition(initPerm(member.perm_competition_manager))
     setPermEvent(initPerm(member.perm_event_manager))
     setPermComms(initPerm(member.perm_comms_manager))
@@ -1112,7 +1109,7 @@ function MemberModal({
               {memberClassesEnabled && (
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1.75 }}>
                   <Typography sx={{ fontSize: 13, color: 'text.secondary', flexShrink: 0 }}>Skill level</Typography>
-                  <Select size="small" displayEmpty value={skillLevel} onChange={e => handleSkillLevelChange(e.target.value)} disabled={savingLevel}
+                  <Select size="small" displayEmpty value={skillLevel} onChange={e => setSkillLevel(e.target.value)}
                     sx={{ fontSize: 13, minWidth: 130, height: 30, '.MuiSelect-select': { py: '4px' } }}>
                     <MenuItem value="" sx={{ fontSize: 13 }}>
                       <Typography component="span" sx={{ fontSize: 13, color: 'text.disabled' }}>None</Typography>
@@ -1411,6 +1408,8 @@ interface SkillLevelsTabProps {
   newClassName: string
   clubSlug: string
   onToggle: (enabled: boolean) => void
+  dirty: boolean
+  onSaveEnabled: () => void
   onAddStart: () => void
   onAddCancel: () => void
   onAddSave: () => void
@@ -1429,6 +1428,8 @@ function SkillLevelsTab({
   newClassName,
   clubSlug,
   onToggle,
+  dirty,
+  onSaveEnabled,
   onAddStart,
   onAddCancel,
   onAddSave,
@@ -1486,7 +1487,7 @@ function SkillLevelsTab({
 
       {/* Enable toggle */}
       <Box sx={{ bgcolor: 'background.paper', borderRadius: 2, p: '20px 22px', mb: 2.5 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: classesEnabled ? 2.5 : 0 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
             <Typography sx={{ fontSize: 15, fontWeight: 600, color: 'text.primary' }}>
               Skill levels
@@ -1508,9 +1509,17 @@ function SkillLevelsTab({
           </Box>
         </Box>
 
+        {dirty && (
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 2 }}>
+            <Button variant="contained" size="small" disabled={classPending} onClick={onSaveEnabled}>
+              {classPending ? 'Saving…' : 'Save changes'}
+            </Button>
+          </Box>
+        )}
+
         {classesEnabled && (
           <>
-            <Divider sx={{ mb: 2.5 }} />
+            <Divider sx={{ my: 2.5 }} />
 
             {/* Level list */}
             {classes.length > 0 && (
@@ -1655,6 +1664,7 @@ export default function MembersClient({
 
   // ── Member classifications ───────────────────────────────────────────────
   const [classesEnabled, setClassesEnabled] = useState(memberClassesEnabled)
+  const [savedClassesEnabled, setSavedClassesEnabled] = useState(memberClassesEnabled)
   const [classes, setClasses]               = useState(memberClasses)
   const [classAdding, setClassAdding]       = useState(false)
   const [newClassName, setNewClassName]     = useState('')
@@ -1669,8 +1679,13 @@ export default function MembersClient({
 
   function handleToggleClasses(enabled: boolean) {
     setClassesEnabled(enabled)
+  }
+
+  function handleSaveClassesEnabled() {
+    const enabled = classesEnabled
     startClass(async () => {
       await setMemberClassesEnabled(enabled)
+      setSavedClassesEnabled(enabled)
       // Seed Class A, B, C in a single server call when enabling for the first time
       if (enabled && classes.length < 3) {
         const { classes: seeded } = await seedDefaultMemberClasses()
@@ -2146,6 +2161,8 @@ export default function MembersClient({
           newClassName={newClassName}
           clubSlug={clubSlug}
           onToggle={handleToggleClasses}
+          dirty={classesEnabled !== savedClassesEnabled}
+          onSaveEnabled={handleSaveClassesEnabled}
           onAddStart={() => setClassAdding(true)}
           onAddCancel={() => { setNewClassName(''); setClassAdding(false) }}
           onAddSave={handleAddClass}

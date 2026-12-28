@@ -3,7 +3,8 @@
 import ToggleChip from '@/components/ui/ToggleChip'
 import { useState, useTransition, useEffect, useRef, createContext, useContext } from 'react'
 import { useRouter } from 'next/navigation'
-import { Collapse, Dialog, Switch } from '@mui/material'
+import { Collapse, Dialog, Switch, Button, TextField } from '@mui/material'
+import { saveJudge } from '../../judges/actions'
 import { createCompetitionFromSchedule } from '../actions'
 import { AWARD_SETS, matchesAwardSet } from '@/lib/award-sets'
 import { saveTemplate }                from './templates/actions'
@@ -221,25 +222,28 @@ function Stepper({ value, min, max, onChange }: {
   )
 }
 
-function Sel({ value, onChange, options, width, placeholder }: {
+function Sel({ value, onChange, options, width, placeholder, addLabel, onAdd }: {
   value: string; onChange: (v: string) => void
   options: { value: string; label: string }[]
   width?: number; placeholder?: string
+  addLabel?: string; onAdd?: () => void
 }) {
   const c = useContext(ThemeCtx)
   return (
     <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', width: width ?? 'auto' }}>
       <select
         value={value}
-        onChange={e => onChange(e.target.value)}
+        onChange={e => { if (e.target.value === '__add__') { onAdd?.() } else onChange(e.target.value) }}
         style={{
           appearance: 'none', background: c.inputBg, border: `1px solid ${c.inputBorder}`,
           borderRadius: 9, padding: '8px 32px 8px 12px', fontSize: 14, color: value ? c.textBody : c.textLabel,
           cursor: 'pointer', width: '100%', minWidth: width ?? 150, fontFamily: 'inherit',
+          colorScheme: 'light',
         }}
       >
-        {placeholder && <option value="" disabled>{placeholder}</option>}
-        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+        {placeholder && <option value="" disabled style={{ background: '#FFFFFF', color: '#1A1A1A' }}>{placeholder}</option>}
+        {options.map(o => <option key={o.value} value={o.value} style={{ background: '#FFFFFF', color: '#1A1A1A' }}>{o.label}</option>)}
+        {onAdd && <option value="__add__" style={{ background: '#FFFFFF', color: '#1A6FC4' }}>{addLabel ?? '+ Add new…'}</option>}
       </select>
       <span style={{ position: 'absolute', right: 10, pointerEvents: 'none', fontSize: 10, color: c.textLabel }}>▾</span>
     </div>
@@ -1501,6 +1505,27 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
     onJudgeIds(next)
   }
   const assignedIds = judgeIds.filter(Boolean)
+  const [addedJudges, setAddedJudges] = useState<{ id: string; name: string }[]>([])
+  const allJudges = [...members, ...addedJudges]
+  const [addFor, setAddFor] = useState<number | null>(null)
+  const [jf, setJf] = useState({ first: '', last: '', email: '' })
+  const [jBusy, setJBusy] = useState(false)
+  const [jErr, setJErr] = useState('')
+  async function submitNewJudge() {
+    if (addFor === null) return
+    if (!jf.first.trim() || !jf.email.trim()) { setJErr('First name and email are required.'); return }
+    setJBusy(true); setJErr('')
+    try {
+      const row = await saveJudge({ first_name: jf.first.trim(), last_name: jf.last.trim(), email: jf.email.trim(), phone: null, website: null })
+      const name = [row.first_name, row.last_name].filter(Boolean).join(' ')
+      setAddedJudges(prev => [...prev, { id: row.id, name }])
+      setJudgeAt(addFor, row.id)
+      setAddFor(null); setJf({ first: '', last: '', email: '' })
+    } catch (e) {
+      setJErr(e instanceof Error ? e.message : 'Could not add judge.')
+    }
+    setJBusy(false)
+  }
   const venueOptions = meetingLocations.map(v => ({ value: v, label: v }))
 
   const daysBetween = (a: string, b: string) => {
@@ -1586,7 +1611,7 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
       <Band label={isVote ? 'Voting' : 'Judging'} subLine="Internal — not shown to members">
         <Rows>
           {!isVote && Array.from({ length: Math.max(1, numberOfJudges) }).map((_, i) => {
-            const available = members.filter(m => m.id === judgeIds[i] || !assignedIds.includes(m.id))
+            const available = allJudges.filter(m => m.id === judgeIds[i] || !assignedIds.includes(m.id))
             return (
               <Row key={i} label={numberOfJudges > 1 ? `Judge ${i + 1}` : 'Judge'}
                 desc="Can be assigned later — required before the judging window opens.">
@@ -1596,14 +1621,16 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
                   options={available.map(m => ({ value: m.id, label: m.name }))}
                   placeholder="Select a judge…"
                   width={200}
+                  addLabel="+ Add new judge…"
+                  onAdd={() => { setJErr(''); setAddFor(i) }}
                 />
               </Row>
             )
           })}
           {!isVote && (
-            <Row label="Scored live on the night" desc={eventDate ? 'Judging opens and closes on the event date, so judges score at the meeting.' : 'Set the meeting date below: judging opens and closes on that day.'}>
-              <input
-                type="checkbox" checked={liveNight} aria-label="Scored live on the night"
+            <Row label="Scored live at event" desc={eventDate ? 'Judging opens and closes on the event date, so judges score at the meeting.' : 'Set the meeting date below: judging opens and closes on that day.'}>
+              <Switch
+                size="small" checked={liveNight} slotProps={{ input: { 'aria-label': 'Scored live at event' } }}
                 onChange={e => setLiveNight(e.target.checked)}
               />
             </Row>
@@ -1775,6 +1802,19 @@ function Step6({ subOpen, onSubOpen, subClose, onSubClose, jugOpen, onJugOpen, j
           </div>
         </div>
       )}
+      <Dialog open={addFor !== null} onClose={() => setAddFor(null)} maxWidth="xs" fullWidth>
+        <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ fontSize: 18, fontWeight: 600 }}>Add a judge</div>
+          <TextField size="small" label="First name" value={jf.first} autoFocus onChange={e => setJf({ ...jf, first: e.target.value })} />
+          <TextField size="small" label="Last name" value={jf.last} onChange={e => setJf({ ...jf, last: e.target.value })} />
+          <TextField size="small" label="Email" type="email" value={jf.email} onChange={e => setJf({ ...jf, email: e.target.value })} />
+          {jErr && <div style={{ fontSize: 14, color: c.error }}>{jErr}</div>}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+            <Button variant="outlined" color="secondary" onClick={() => setAddFor(null)} disabled={jBusy}>Cancel</Button>
+            <Button variant="contained" onClick={submitNewJudge} disabled={jBusy}>{jBusy ? 'Adding…' : 'Add judge'}</Button>
+          </div>
+        </div>
+      </Dialog>
     </>
   )
 }
