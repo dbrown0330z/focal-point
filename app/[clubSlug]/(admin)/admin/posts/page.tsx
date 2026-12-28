@@ -1,7 +1,6 @@
 import AdminPageHeader from '@/components/admin/AdminPageHeader'
 import EmptyPanel, { EMPTY_ICON_SX } from '@/components/admin/EmptyPanel'
 import ArticleOutlinedIcon from '@mui/icons-material/ArticleOutlined'
-import Link from 'next/link'
 import { createServiceClient } from '@/lib/supabase/service'
 import {
   Box,
@@ -59,7 +58,7 @@ export default async function AdminPostsPage({
       <AdminPageHeader
         title="News &amp; Posts"
         subtitle="Create and manage club news posts for members."
-        action={posts?.length ? <Button variant="contained" component={Link} href={`/${clubSlug}/admin/posts/new`}>+ New post</Button> : undefined}
+        action={posts?.length ? <Button variant="contained" href={`/${clubSlug}/admin/posts/new`}>+ New post</Button> : undefined}
       />
 
       {!posts?.length ? (
@@ -67,7 +66,7 @@ export default async function AdminPostsPage({
           icon={<ArticleOutlinedIcon sx={EMPTY_ICON_SX} />}
           title="No posts yet"
           body="Create your first news post to share updates with members."
-          action={<Button variant="contained" component={Link} href={`/${clubSlug}/admin/posts/new`}>+ New post</Button>}
+          action={<Button variant="contained" href={`/${clubSlug}/admin/posts/new`}>+ New post</Button>}
         />
       ) : (
         <Box sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2, overflow: 'hidden' }}>
@@ -104,7 +103,7 @@ export default async function AdminPostsPage({
                   </TableCell>
                   <TableCell sx={{ ...COL_CELL, width: 60 }} align="right">
                     <Typography
-                      component={Link}
+                      component="a"
                       href={`/${clubSlug}/admin/posts/${post.id}`}
                       sx={{ fontSize: 14, fontFamily: 'inherit', color: 'primary.main', textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
                     >
