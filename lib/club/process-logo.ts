@@ -65,7 +65,7 @@ export async function processLogo(input: Buffer): Promise<ProcessedLogo> {
     img = sharp(buf).trim({ threshold: 12 })
   }
 
-  const { data: out, info: oi } = await img
+  const { data: out } = await img
     .resize(MAX_SIDE, MAX_SIDE, { fit: 'inside', withoutEnlargement: true })
     .png({ compressionLevel: 9 })
     .toBuffer({ resolveWithObject: true })
