@@ -11,7 +11,10 @@ import type { Metadata } from 'next'
 import { ADMIN_ICONS } from '@/lib/brand/icons'
 
 // Admin screens use the outline aperture in the browser tab.
-export const metadata: Metadata = { icons: ADMIN_ICONS }
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = await getClubContext()
+  return { title: `${ctx?.clubName ?? 'Focal Point'} - Admin`, icons: ADMIN_ICONS }
+}
 
 export default async function AdminLayout({
   children,

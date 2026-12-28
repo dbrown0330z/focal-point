@@ -3,12 +3,18 @@ import { redirect } from 'next/navigation'
 import { ensureProfile } from '@/lib/ensure-profile'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
-import { requireClubId } from '@/lib/club-context'
+import { requireClubId, getClubContext } from '@/lib/club-context'
+import type { Metadata } from 'next'
 import MemberNav from '@/components/layout/MemberNav'
 import MemberThemeProvider from '@/components/layout/MemberThemeProvider'
 import { AppFooter } from '@/components/layout/AppFooter'
 import DraftPreviewBanner from '@/components/layout/DraftPreviewBanner'
 import MemberWelcomeGate from '@/components/layout/MemberWelcomeGate'
+
+export async function generateMetadata(): Promise<Metadata> {
+  const ctx = await getClubContext()
+  return { title: `${ctx?.clubName ?? 'Focal Point'} - Member Portal` }
+}
 
 export default async function MemberLayout({
   children,
