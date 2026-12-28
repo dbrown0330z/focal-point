@@ -1316,18 +1316,6 @@ export default function NavigationClient({
                           {showLineBefore && <DropLine />}
                           <TabBlock label="Competitions" pageCount={COMPETITIONS_PAGES.length + custom.length}
                             dragHandleEl={grip(hProps)}
-                            headerToggle={
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <Switch size="small" checked={builtinVis.toggles.competitions}
-                                  onChange={e => changePageEnabled('competitions', e.target.checked)}
-                                  disabled={pending}
-                                  slotProps={{ input: { 'aria-label': 'Show Competitions' } }} />
-                                <span style={{ fontSize: 12, color: builtinVis.toggles.competitions ? '#5A6C82' : '#B0BACA', whiteSpace: 'nowrap' }}>
-                                  {builtinVis.toggles.competitions ? 'Visible' : 'Hidden'}
-                                </span>
-                                <InfoTooltip text="Only turn this off if your club doesn't run competitions. It hides the whole Competitions menu and every competition page, including Current, Results and Standings." />
-                              </div>
-                            }
                             expanded={competitionsOpen} onToggle={() => setCompetitionsOpen(o => !o)}
                             footerEl={<AddPageFooter tabName="Competitions" onClick={() => setNewPageOpen(true)} />}>
                             <SortablePageGroup items={getGroupItems('competitions', COMPETITIONS_PAGES, custom, pageOrders)} clubSlug={clubSlug}
