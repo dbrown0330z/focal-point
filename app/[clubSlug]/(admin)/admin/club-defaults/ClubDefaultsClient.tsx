@@ -1,5 +1,6 @@
 'use client'
 
+import { ClubLogo } from '@/components/layout/ClubLogo'
 import { useState, useTransition, useRef, useEffect } from 'react'
 import {
   Alert,
@@ -541,10 +542,7 @@ function LogoUpload({ current, onUploaded, onRemoved }: { current: string | null
 
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-      {current && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={current} alt="Club logo" style={{ height: 44, objectFit: 'contain', borderRadius: 4, border: '1px solid var(--border-default)' }} />
-      )}
+      {current && <ClubLogo url={current} name="Club logo" height={44} />}
       <Button variant="outlined" color="secondary" size="small" disabled={uploading || removing} onClick={() => ref.current?.click()}>
         {uploading ? 'Uploading…' : current ? 'Replace logo' : 'Upload logo'}
       </Button>
@@ -814,7 +812,7 @@ export default function ClubDefaultsClient({
         </Field>
         <Divider sx={{ my: '20px' }} />
 
-        <Field label="Club logo" hint="Displayed on the member portal and in communications.">
+        <Field label="Club logo" hint="PNG, JPG, WebP or SVG. We trim the edges and remove a plain white background automatically.">
           <LogoUpload current={s.logo_path} onUploaded={url => set('logo_path', url)} onRemoved={() => set('logo_path', null)} />
         </Field>
         <Divider sx={{ my: '20px' }} />

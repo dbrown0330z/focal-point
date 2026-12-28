@@ -349,3 +349,7 @@ button:not(:disabled),
 summary {
   cursor: pointer;
 }
+
+/* Club logo chips (see components/layout/ClubLogo.tsx) */
+.club-logo-chip { background: #fff; border: 1px solid var(--border-default); }
+.dark .club-logo-chip-dark { background: #fff; border: 1px solid var(--border-default); }
