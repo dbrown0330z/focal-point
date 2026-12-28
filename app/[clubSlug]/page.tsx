@@ -36,6 +36,19 @@ export default async function ClubHomePage({
       admin.from('club_settings').select('club_name, homepage_blocks').eq('club_id', clubId ?? '').single(),
     ])
     const clubName = clubSettings?.club_name?.trim() || 'Our Camera Club'
+    const { data: joinRaw } = await (admin.from('club_settings')
+      .select('approval_mode, join_open, membership_terms_source, membership_terms_content, membership_terms_file_path')
+      .eq('club_id', clubId ?? '').maybeSingle() as unknown as Promise<{ data: {
+        approval_mode: string | null; join_open: boolean | null; membership_terms_source: string | null
+        membership_terms_content: string | null; membership_terms_file_path: string | null
+      } | null }>)
+    const approvalMode = joinRaw?.approval_mode ?? 'email_verification'
+    const joinOpen = joinRaw?.join_open ?? true
+    const hasTerms = Boolean(
+      joinRaw?.membership_terms_content ||
+      (joinRaw?.membership_terms_source === 'custom' && joinRaw?.membership_terms_file_path)
+    )
+    const termsUrl = hasTerms ? `/${clubSlug}/terms` : null
     const saved: ContentBlock[] = (clubSettings?.homepage_blocks as ContentBlock[] | null) ?? DEFAULT_BLOCKS
     const blocks: ContentBlock[] = mergeBlocks(saved, DEFAULT_BLOCKS)
     const welcomeBlock = blocks.find(b => b.type === 'welcome')
@@ -46,7 +59,7 @@ export default async function ClubHomePage({
           <GuestNav clubSlug={clubSlug} clubName={clubName} />
           {/* Welcome block: full-width, always pinned above all other content */}
           {welcomeBlock?.welcomeContent && (
-            <GuestWelcomeBlock content={welcomeBlock.welcomeContent} clubSlug={clubSlug} clubName={clubName} />
+            <GuestWelcomeBlock content={welcomeBlock.welcomeContent} clubSlug={clubSlug} clubName={clubName} approvalMode={approvalMode} termsUrl={termsUrl} joinOpen={joinOpen} />
           )}
           {/* Remaining blocks: constrained to max-w-6xl like the member view */}
           <div className="mx-auto w-full max-w-6xl flex-1 px-4 pb-10">

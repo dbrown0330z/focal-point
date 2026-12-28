@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import LoginModal from './LoginModal'
+import JoinDialog from '@/components/join/JoinDialog'
 import type { WelcomeContent } from '@/lib/homepage/types'
 
 const HEADINGS = [
@@ -18,10 +19,14 @@ interface GuestWelcomeBlockProps {
   content:  WelcomeContent
   clubSlug: string
   clubName: string
+  approvalMode?: string
+  termsUrl?: string | null
+  joinOpen?: boolean
 }
 
-export default function GuestWelcomeBlock({ content, clubSlug, clubName }: GuestWelcomeBlockProps) {
+export default function GuestWelcomeBlock({ content, clubSlug, clubName, approvalMode = 'email_verification', termsUrl = null, joinOpen = true }: GuestWelcomeBlockProps) {
   const [loginOpen, setLoginOpen] = useState(false)
+  const [joinDialogOpen, setJoinDialogOpen] = useState(false)
   // Fallback headline only when the admin has not set one (otherwise the live block and the editor preview must match)
   const [heading]   = useState(() => HEADINGS[Math.floor(Math.random() * HEADINGS.length)])
 
@@ -30,6 +35,9 @@ export default function GuestWelcomeBlock({ content, clubSlug, clubName }: Guest
   const rawLink = content.ctaLink?.trim() || '/apply'
   const ctaHref = rawLink.startsWith('/') && !rawLink.startsWith(`/${clubSlug}/`) && rawLink !== `/${clubSlug}`
     ? `/${clubSlug}${rawLink}` : rawLink
+
+  // Default button opens the join form right here; a custom link the admin set still navigates
+  const opensJoinForm = joinOpen && (!content.ctaLink?.trim() || content.ctaLink.trim() === '/apply')
 
   const bodyText = (content.body || '').replace(/\[Club Name\]/gi, clubName)
 
@@ -80,7 +88,16 @@ export default function GuestWelcomeBlock({ content, clubSlug, clubName }: Guest
             >
               Log in
             </button>
-            <Link
+            {opensJoinForm ? (
+              <button
+                onClick={() => setJoinDialogOpen(true)}
+                className="rounded-lg px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                style={{ background: 'var(--action-primary)', boxShadow: 'var(--action-primary-shadow)', border: 'none' }}
+              >
+                {content.ctaLabel || 'Join the club'}
+              </button>
+            ) : (
+              <Link
               href={ctaHref}
               className="rounded-lg px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
               style={{
@@ -89,11 +106,13 @@ export default function GuestWelcomeBlock({ content, clubSlug, clubName }: Guest
               }}
             >
               {content.ctaLabel || 'Join the club'}
-            </Link>
+              </Link>
+            )}
           </div>
         </div>
       </div>
 
+      <JoinDialog open={joinDialogOpen} onClose={() => setJoinDialogOpen(false)} clubName={clubName} approvalMode={approvalMode} termsUrl={termsUrl} />
       <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} clubSlug={clubSlug} />
     </>
   )
