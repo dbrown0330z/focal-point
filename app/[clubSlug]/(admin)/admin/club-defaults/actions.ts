@@ -1,5 +1,6 @@
 'use server'
 
+import { processLogo } from '@/lib/club/process-logo'
 import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId } from '@/lib/club-context'
@@ -69,18 +70,24 @@ export async function uploadClubLogo(formData: FormData): Promise<{ error?: stri
   const supabase = createServiceClient()
   const file = formData.get('logo') as File | null
   if (!file) return { error: 'No file provided' }
+  if (file.size > 5 * 1024 * 1024) return { error: 'Logo must be under 5 MB.' }
+  if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)) return { error: 'Use a PNG, JPG, WebP or SVG image.' }
 
-  const ext = file.name.split('.').pop()
-  const path = `logo/club-logo.${ext}`
+  let processed
+  try {
+    processed = await processLogo(Buffer.from(await file.arrayBuffer()))
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : 'Could not read that image.' }
+  }
 
+  const clubId = await requireClubId()
+  const path = `${clubId}/logo-${processed.width}x${processed.height}-${processed.kind}-${Date.now()}.png`
   const { error: upErr } = await supabase.storage
     .from('club-assets')
-    .upload(path, file, { upsert: true })
+    .upload(path, processed.png, { contentType: 'image/png', upsert: true })
   if (upErr) return { error: upErr.message }
 
   const { data: { publicUrl } } = supabase.storage.from('club-assets').getPublicUrl(path)
-
-  const clubId = await requireClubId()
   const { error: dbErr } = await supabase
     .from('club_settings')
     .update({ logo_path: publicUrl })

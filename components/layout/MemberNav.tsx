@@ -1,5 +1,6 @@
 'use client'
 
+import { ClubLogo } from './ClubLogo'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
@@ -177,10 +178,7 @@ export default function MemberNav({
         <nav className="flex items-center gap-6">
           {/* Logo / club name */}
           <div className="mr-2 flex items-center gap-2 flex-shrink-0">
-            {logoUrl && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={logoUrl} alt={clubName} style={{ height: 28, maxWidth: 80, objectFit: 'contain' }} />
-            )}
+            {logoUrl && <ClubLogo url={logoUrl} name={clubName} height={32} maxWidth={120} />}
             <span
               className="font-[family-name:var(--font-lora)]"
               style={{ fontSize: 17, fontWeight: 700, color: 'var(--action-primary)', letterSpacing: '-0.01em', lineHeight: 1 }}
