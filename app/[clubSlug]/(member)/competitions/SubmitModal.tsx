@@ -880,13 +880,15 @@ export default function SubmitModal({
       const supabase = createClient()
       const { data: imgs } = await supabase
         .from('images')
-        .select('id, title, storage_path, created_at, submissions!submissions_image_id_fkey(status)')
+        .select('id, title, storage_path, created_at, submissions!submissions_image_id_fkey(status, competitions!submissions_competition_id_fkey(status))')
         .eq('owner_id', userId)
         .order('created_at', { ascending: false })
 
-      const available = (imgs ?? []).filter((img: { submissions: { status: string }[] }) => {
+      // Only entries in a still-running competition hold an image; finished ones free it.
+      type Sub = { status: string; competitions: { status: string } | null }
+      const available = (imgs ?? []).filter((img: { submissions: Sub[] }) => {
         const subs = Array.isArray(img.submissions) ? img.submissions : []
-        return !subs.some((s: { status: string }) => s.status === 'submitted')
+        return !subs.some(s => s.status === 'submitted' && !['cancelled', 'results_published'].includes(String(s.competitions?.status)))
       })
 
       setFetchedImages(available.map((img: { id: string; title: string; storage_path: string; created_at: string }) => ({
