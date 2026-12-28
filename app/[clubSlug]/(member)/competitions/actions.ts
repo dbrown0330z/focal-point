@@ -9,21 +9,67 @@ import { checkImageReuse } from '@/lib/submissions/image-reuse'
 import { checkMemberLevel } from '@/lib/submissions/level-required'
 import type { Json } from '@/types/database'
 
-async function guardOpenCompetition(supabase: Awaited<ReturnType<typeof createClient>>, competitionId: string, userId: string) {
+async function guardOpenCompetition(supabase: Awaited<ReturnType<typeof createClient>>, competitionId: string, userId: string, categoryId?: string) {
   const { data: comp } = await supabase
     .from('competitions')
-    .select('status, submission_limit')
+    .select('status, submission_limit, max_entries_per_category')
     .eq('id', competitionId)
     .single()
   if (comp?.status !== 'open') throw new Error('Competition is not open for submissions')
 
-  const { count } = await supabase
+  const { data: mine } = await supabase
     .from('submissions')
-    .select('id', { count: 'exact', head: true })
+    .select('category_id')
     .eq('competition_id', competitionId)
     .eq('member_id', userId)
     .eq('status', 'submitted')
-  if ((count ?? 0) >= (comp.submission_limit ?? 0)) throw new Error('Submission limit reached')
+  const rows = mine ?? []
+
+  if (rows.length >= (comp.submission_limit ?? 0)) {
+    throw new Error(`You've entered the maximum of ${comp.submission_limit} images in this competition.`)
+  }
+
+  const perCat = comp.max_entries_per_category as number | null
+  if (perCat && categoryId && rows.filter(r => r.category_id === categoryId).length >= perCat) {
+    throw new Error("You've entered the max entries in this category.")
+  }
+}
+
+/** The signed-in member's entry counts for a competition, so the submit form can block full categories up front. */
+export async function getMemberLimitState(competitionId: string): Promise<{
+  limit: number
+  used: number
+  perCategoryMax: number | null
+  fullCategoryIds: string[]
+} | null> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const { data: comp } = await supabase
+    .from('competitions')
+    .select('submission_limit, max_entries_per_category')
+    .eq('id', competitionId)
+    .single()
+  if (!comp) return null
+
+  const { data: mine } = await supabase
+    .from('submissions')
+    .select('category_id')
+    .eq('competition_id', competitionId)
+    .eq('member_id', user.id)
+    .eq('status', 'submitted')
+
+  const perCat = (comp.max_entries_per_category as number | null) ?? null
+  const counts: Record<string, number> = {}
+  for (const r of mine ?? []) counts[r.category_id] = (counts[r.category_id] ?? 0) + 1
+
+  return {
+    limit: comp.submission_limit ?? 0,
+    used: (mine ?? []).length,
+    perCategoryMax: perCat,
+    fullCategoryIds: perCat ? Object.keys(counts).filter(id => counts[id] >= perCat) : [],
+  }
 }
 
 export async function submitFromLibrary(
@@ -39,7 +85,7 @@ export async function submitFromLibrary(
   if (!user) redirect(`/${slug}/login`)
 
   try {
-    await guardOpenCompetition(supabase, competitionId, user.id)
+    await guardOpenCompetition(supabase, competitionId, user.id, categoryId)
   } catch (e) {
     return { error: (e as Error).message }
   }
@@ -83,7 +129,7 @@ export async function submitUploadedImage(data: {
   if (!user) redirect(`/${ctx?.clubSlug ?? ''}/login`)
 
   try {
-    await guardOpenCompetition(supabase, data.competitionId, user.id)
+    await guardOpenCompetition(supabase, data.competitionId, user.id, data.categoryId)
   } catch (e) {
     return { error: (e as Error).message }
   }
@@ -174,7 +220,7 @@ export async function changeCategoryAction(
 
   const { data: sub } = await supabase
     .from('submissions')
-    .select('competition_id')
+    .select('competition_id, category_id')
     .eq('id', submissionId)
     .eq('member_id', user.id)
     .single()
@@ -183,11 +229,23 @@ export async function changeCategoryAction(
 
   const { data: comp } = await supabase
     .from('competitions')
-    .select('status')
+    .select('status, max_entries_per_category')
     .eq('id', sub.competition_id)
     .single()
 
   if (comp?.status !== 'open') return { error: 'Category can only be changed while submissions are open' }
+
+  const perCat = (comp?.max_entries_per_category as number | null) ?? null
+  if (perCat && newCategoryId !== sub.category_id) {
+    const { count } = await supabase
+      .from('submissions')
+      .select('id', { count: 'exact', head: true })
+      .eq('competition_id', sub.competition_id)
+      .eq('category_id', newCategoryId)
+      .eq('member_id', user.id)
+      .eq('status', 'submitted')
+    if ((count ?? 0) >= perCat) return { error: "You've entered the max entries in that category." }
+  }
 
   const { error } = await supabase
     .from('submissions')

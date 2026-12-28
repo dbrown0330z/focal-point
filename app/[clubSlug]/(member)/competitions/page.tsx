@@ -19,7 +19,7 @@ export default async function CompetitionsPage() {
   // separate "truly open" from "open status but submissions not yet started"
   const { data: currentRaw } = await supabase
     .from('competitions')
-    .select('id, title, short_title, status, opens_at, closes_at, results_at, submission_limit, competition_categories(id, name), judge_tokens(judge_name)')
+    .select('id, title, short_title, status, opens_at, closes_at, results_at, submission_limit, max_entries_per_category, competition_categories(id, name), judge_tokens(judge_name)')
     .eq('club_id', clubId)
     .in('status', ['open', 'judging', 'judging_on_hold', 'results_pending'])
     .is('archived_at', null)
@@ -88,7 +88,7 @@ export default async function CompetitionsPage() {
         closes_at: comp.closes_at,
         results_at: (comp as unknown as { results_at: string | null }).results_at ?? null,
         submission_limit: comp.submission_limit,
-        categoryLimit: null as number | null, // TODO: add per-category limit to competition_categories table
+        categoryLimit: ((comp as unknown as { max_entries_per_category: number | null }).max_entries_per_category) ?? null,
         categories: (comp.competition_categories as unknown as { id: string; name: string }[]) ?? [],
         judgeName: tokens?.[0]?.judge_name ?? null,
         mySubmissions,
