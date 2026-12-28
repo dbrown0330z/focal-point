@@ -152,7 +152,7 @@ export default async function AdminCompetitionsPage({ searchParams }: { searchPa
   const judgesByComp: Record<string, string[]> = {}
   for (const jt of judgeTokens ?? []) {
     if (!judgesByComp[jt.competition_id]) judgesByComp[jt.competition_id] = []
-    judgesByComp[jt.competition_id].push(jt.judge_name)
+    if (!judgesByComp[jt.competition_id].includes(jt.judge_name)) judgesByComp[jt.competition_id].push(jt.judge_name)
   }
 
   // Count submissions by competition

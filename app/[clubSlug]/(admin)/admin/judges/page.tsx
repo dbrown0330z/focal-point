@@ -26,14 +26,18 @@ export default async function JudgesPage() {
       .order('last_name', { ascending: true }),
     admin
       .from('judge_tokens')
-      .select('judge_email')
+      .select('judge_email, competition_id')
       .eq('club_id', clubId),
   ])
 
-  const countMap: Record<string, number> = {}
+  // Count distinct competitions per judge (a judge can have more than one token row for the same competition)
+  const compsByJudge: Record<string, Set<string>> = {}
   for (const t of tokens ?? []) {
-    countMap[t.judge_email] = (countMap[t.judge_email] ?? 0) + 1
+    (compsByJudge[t.judge_email] ??= new Set()).add(t.competition_id)
   }
+  const countMap: Record<string, number> = Object.fromEntries(
+    Object.entries(compsByJudge).map(([email, comps]) => [email, comps.size]),
+  )
 
   const judges: JudgeWithCount[] = (data ?? []).map(j => ({
     id:               j.id,
