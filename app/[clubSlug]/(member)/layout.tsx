@@ -1,4 +1,5 @@
 import { unstable_noStore as noStore } from 'next/cache'
+import { parsePageToggles } from '@/lib/page-toggles-shared'
 import { redirect } from 'next/navigation'
 import { ensureProfile } from '@/lib/ensure-profile'
 import { createClient } from '@/lib/supabase/server'
@@ -106,8 +107,7 @@ export default async function MemberLayout({
           customTabs={customTabs ?? []}
           pendingCount={pendingCount ?? 0}
           logoUrl={(clubSettings as any)?.logo_path ?? undefined}
-          resourcesEnabled={(clubSettings as any)?.page_visibility?.resources_enabled !== false}
-          galleriesEnabled={(clubSettings as any)?.page_visibility?.galleries_enabled !== false}
+          pageToggles={parsePageToggles((clubSettings as any)?.page_visibility)}
           navPageOrder={(clubSettings as any)?.page_visibility?.nav_page_order ?? undefined}
           navTabOrder={(clubSettings as any)?.page_visibility?.nav_tab_order ?? undefined}
         />

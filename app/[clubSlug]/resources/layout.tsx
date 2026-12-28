@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { parsePageToggles } from '@/lib/page-toggles-shared'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext, requireClubId } from '@/lib/club-context'
 import Link from 'next/link'
@@ -34,7 +35,7 @@ export default async function ResourcesLayout({
       ? admin.from('profiles').select('display_name, avatar_url').eq('id', user.id).single()
       : Promise.resolve({ data: null }),
     clubId
-      ? admin.from('club_settings').select('club_name, logo_path').eq('club_id', clubId).single()
+      ? admin.from('club_settings').select('club_name, logo_path, page_visibility').eq('club_id', clubId).single()
       : Promise.resolve({ data: null }),
     clubId
       ? admin.from('clubs').select('is_published').eq('id', clubId).single()
@@ -59,6 +60,7 @@ export default async function ResourcesLayout({
             role={role}
             avatarUrl={(profile as { avatar_url?: string | null } | null)?.avatar_url ?? null}
             logoUrl={(clubSettings as { logo_path?: string | null } | null)?.logo_path ?? undefined}
+            pageToggles={parsePageToggles((clubSettings as { page_visibility?: unknown } | null)?.page_visibility)}
           />
           {isDraft && role === 'admin' && <DraftPreviewBanner clubSlug={clubSlug} />}
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">

@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { requirePageEnabled } from '@/lib/page-toggles'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
@@ -8,6 +9,7 @@ import type { CalendarEvent } from './actions'
 export const dynamic = 'force-dynamic'
 
 export default async function CalendarPage() {
+  await requirePageEnabled('calendar')
   const clubSlug = await requireClubSlug()
   const clubId   = await requireClubId()
   const supabase = await createClient()

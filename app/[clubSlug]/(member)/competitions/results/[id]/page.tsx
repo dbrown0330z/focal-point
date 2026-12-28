@@ -1,4 +1,5 @@
 import { aggregateScores } from '@/lib/judging/aggregate'
+import { requirePageEnabled } from '@/lib/page-toggles'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -68,6 +69,7 @@ export default async function CompetitionResultsPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requirePageEnabled('competitions', 'comp_results')
   const { id } = await params
   const clubSlug = await requireClubSlug()
   const admin    = createServiceClient()

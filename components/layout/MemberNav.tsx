@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { logout } from '@/app/(auth)/actions'
 import { useTheme } from './ThemeProvider'
+import { TOGGLEABLE_PAGES, type PageToggles } from '@/lib/page-toggles-shared'
 
 
 function getInitials(name: string) {
@@ -24,8 +25,7 @@ export default function MemberNav({
   customPages: _customPages,
   customTabs: _customTabs,
   pendingCount: _pendingCount,
-  resourcesEnabled = true,
-  galleriesEnabled = true,
+  pageToggles,
   navPageOrder,
   navTabOrder,
   logoUrl,
@@ -39,13 +39,27 @@ export default function MemberNav({
   customPages?:       unknown[]
   customTabs?:        unknown[]
   pendingCount?:      number
-  resourcesEnabled?:  boolean
-  galleriesEnabled?:  boolean
+  pageToggles?:       PageToggles
   navPageOrder?:      Record<string, string[]>
   navTabOrder?:       string[]
   logoUrl?:           string
 }) {
   const base = `/${clubSlug}`
+
+  const on: PageToggles = pageToggles
+    ?? Object.fromEntries(TOGGLEABLE_PAGES.map(k => [k, true])) as PageToggles
+
+  // sortId → page switch (core pages have no switch and are always shown)
+  const SORT_ID_TOGGLE: Record<string, keyof PageToggles> = {
+    'builtin:comp-results':     'comp_results',
+    'builtin:comp-standings':   'comp_standings',
+    'builtin:about':            'about',
+    'builtin:member-directory': 'member_directory',
+    'builtin:resources':        'resources',
+    'builtin:club-galleries':   'galleries',
+    'builtin:join':             'join',
+  }
+  const isOn = (id: string) => !SORT_ID_TOGGLE[id] || on[SORT_ID_TOGGLE[id]]
 
   // Canonical sortId → nav link mapping
   const BUILTIN_LINKS: Record<string, { href: string; label: string }> = {
@@ -65,13 +79,12 @@ export default function MemberNav({
   function orderedLinks(
     group: string,
     defaults: { href: string; label: string }[],
-    filterFn?: (sortId: string) => boolean,
   ): { href: string; label: string }[] {
     const order = navPageOrder?.[group]
     if (!order?.length) return defaults
     return order
       .filter(id => id.startsWith('builtin:') && BUILTIN_LINKS[id])
-      .filter(id => !filterFn || filterFn(id))
+      .filter(isOn)
       .map(id => BUILTIN_LINKS[id])
   }
 
@@ -82,25 +95,17 @@ export default function MemberNav({
 
   const competitionsLinks = orderedLinks('competitions', [
     BUILTIN_LINKS['builtin:comp-current'],
-    BUILTIN_LINKS['builtin:comp-results'],
-    BUILTIN_LINKS['builtin:comp-standings'],
+    ...(on.comp_results   ? [BUILTIN_LINKS['builtin:comp-results']]   : []),
+    ...(on.comp_standings ? [BUILTIN_LINKS['builtin:comp-standings']] : []),
   ])
 
-  const ourClubLinks = orderedLinks(
-    'our-club',
-    [
-      BUILTIN_LINKS['builtin:about'],
-      BUILTIN_LINKS['builtin:member-directory'],
-      ...(resourcesEnabled ? [BUILTIN_LINKS['builtin:resources']]      : []),
-      ...(galleriesEnabled ? [BUILTIN_LINKS['builtin:club-galleries']]  : []),
-      BUILTIN_LINKS['builtin:join'],
-    ],
-    id => {
-      if (id === 'builtin:resources'     && !resourcesEnabled) return false
-      if (id === 'builtin:club-galleries' && !galleriesEnabled)  return false
-      return true
-    },
-  )
+  const ourClubLinks = orderedLinks('our-club', [
+    ...(on.about            ? [BUILTIN_LINKS['builtin:about']]            : []),
+    ...(on.member_directory ? [BUILTIN_LINKS['builtin:member-directory']] : []),
+    ...(on.resources        ? [BUILTIN_LINKS['builtin:resources']]        : []),
+    ...(on.galleries        ? [BUILTIN_LINKS['builtin:club-galleries']]   : []),
+    ...(on.join             ? [BUILTIN_LINKS['builtin:join']]             : []),
+  ])
 
   const pathname = usePathname()
   const { theme, toggle } = useTheme()
@@ -194,7 +199,7 @@ export default function MemberNav({
                 className={`text-sm transition-colors ${pathname === base ? 'font-medium text-content-primary' : 'text-content-secondary hover:text-content-primary'}`}
               >Home</Link>
             )
-            if (tabId === 'calendar') return (
+            if (tabId === 'calendar') return !on.calendar ? null : (
               <Link key="calendar" href={`${base}/calendar`}
                 className={`text-sm transition-colors ${pathname === `${base}/calendar` ? 'font-medium text-content-primary' : 'text-content-secondary hover:text-content-primary'}`}
               >Calendar</Link>
@@ -209,7 +214,7 @@ export default function MemberNav({
                 {myImgOpen && dropdownMenu(myImagesLinks, () => setMyImgOpen(false))}
               </div>
             )
-            if (tabId === 'competitions') return (
+            if (tabId === 'competitions') return !on.competitions ? null : (
               <div key="competitions" className="relative" ref={compRef}>
                 <button onClick={() => setCompOpen(o => !o)} aria-expanded={compOpen}
                   className={`flex items-center gap-1 text-sm transition-colors ${isCompActive ? 'font-medium text-content-primary' : 'text-content-secondary hover:text-content-primary'}`}
@@ -219,7 +224,7 @@ export default function MemberNav({
                 {compOpen && dropdownMenu(competitionsLinks, () => setCompOpen(false))}
               </div>
             )
-            if (tabId === 'our-club') return (
+            if (tabId === 'our-club') return ourClubLinks.length === 0 ? null : (
               <div key="our-club" className="relative" ref={ourClubRef}>
                 <button onClick={() => setOurClubOpen(o => !o)} aria-expanded={ourClubOpen}
                   className={`flex items-center gap-1 text-sm transition-colors ${isOurClubActive ? 'font-medium text-content-primary' : 'text-content-secondary hover:text-content-primary'}`}

@@ -1,4 +1,5 @@
 import { findSeasonGroupId, inSeason } from '@/lib/competition-groups'
+import { requirePageEnabled } from '@/lib/page-toggles'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
@@ -117,6 +118,7 @@ export default async function StandingsPage({
 }: {
   searchParams: Promise<{ season?: string; tab?: string; level?: string }>
 }) {
+  await requirePageEnabled('competitions', 'comp_standings')
   const clubSlug = await requireClubSlug()
   const clubId   = await requireClubId()
   const supabase = await createClient()

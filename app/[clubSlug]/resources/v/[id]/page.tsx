@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { requirePageEnabled } from '@/lib/page-toggles'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId, requireClubSlug } from '@/lib/club-context'
 import { notFound } from 'next/navigation'
@@ -15,6 +16,7 @@ export default async function VideoPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requirePageEnabled('resources')
   const { id }     = await params
   const [clubId, clubSlug] = await Promise.all([requireClubId(), requireClubSlug()])
   const supabase   = await createClient()
