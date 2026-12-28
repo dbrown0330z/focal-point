@@ -23,6 +23,7 @@ type DuesSettings = {
   dues_zelle_contact:              string | null
   dues_annual_standard:            number | null
   join_open:                       boolean
+  contact_email:                   string | null
 }
 
 function PaymentMethodCard({
@@ -98,7 +99,7 @@ export default async function JoinPage() {
       ? (adminAny.from('pages').select('content').eq('slug', 'join-renew').eq('club_id', clubId).maybeSingle() as Promise<{ data: { content: string | null } | null }>)
       : Promise.resolve({ data: null }),
     clubId
-      ? (admin.from('club_settings').select('club_name, approval_mode, membership_terms_source, membership_terms_content, membership_terms_file_path, dues_manual_methods, dues_cheque_payable_to, dues_cheque_mail_to, dues_etransfer_email, dues_paypal_link, dues_venmo_handle, dues_cashapp_handle, dues_zelle_contact, dues_annual_standard, join_open').eq('club_id', clubId).single() as unknown as Promise<{ data: DuesSettings | null }>)
+      ? (admin.from('club_settings').select('club_name, approval_mode, membership_terms_source, membership_terms_content, membership_terms_file_path, dues_manual_methods, dues_cheque_payable_to, dues_cheque_mail_to, dues_etransfer_email, dues_paypal_link, dues_venmo_handle, dues_cashapp_handle, dues_zelle_contact, dues_annual_standard, join_open, contact_email').eq('club_id', clubId).single() as unknown as Promise<{ data: DuesSettings | null }>)
       : Promise.resolve({ data: null }),
   ])
 
@@ -256,6 +257,7 @@ export default async function JoinPage() {
             clubSlug={clubSlug}
             approvalMode={approvalMode}
             termsUrl={termsUrl}
+            contactEmail={settings?.contact_email ?? null}
           />
         )}
       </div>

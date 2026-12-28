@@ -37,10 +37,11 @@ export default async function ClubHomePage({
     ])
     const clubName = clubSettings?.club_name?.trim() || 'Our Camera Club'
     const { data: joinRaw } = await (admin.from('club_settings')
-      .select('approval_mode, join_open, membership_terms_source, membership_terms_content, membership_terms_file_path')
+      .select('approval_mode, join_open, membership_terms_source, membership_terms_content, membership_terms_file_path, logo_path, contact_email')
       .eq('club_id', clubId ?? '').maybeSingle() as unknown as Promise<{ data: {
         approval_mode: string | null; join_open: boolean | null; membership_terms_source: string | null
         membership_terms_content: string | null; membership_terms_file_path: string | null
+        logo_path: string | null; contact_email: string | null
       } | null }>)
     const approvalMode = joinRaw?.approval_mode ?? 'email_verification'
     const joinOpen = joinRaw?.join_open ?? true
@@ -56,10 +57,10 @@ export default async function ClubHomePage({
     return (
       <MemberThemeProvider>
         <div className="flex min-h-screen flex-col">
-          <GuestNav clubSlug={clubSlug} clubName={clubName} />
+          <GuestNav clubSlug={clubSlug} clubName={clubName} logoUrl={joinRaw?.logo_path ?? undefined} />
           {/* Welcome block: full-width, always pinned above all other content */}
           {welcomeBlock?.welcomeContent && (
-            <GuestWelcomeBlock content={welcomeBlock.welcomeContent} clubSlug={clubSlug} clubName={clubName} approvalMode={approvalMode} termsUrl={termsUrl} joinOpen={joinOpen} />
+            <GuestWelcomeBlock content={welcomeBlock.welcomeContent} clubSlug={clubSlug} clubName={clubName} approvalMode={approvalMode} termsUrl={termsUrl} joinOpen={joinOpen} contactEmail={joinRaw?.contact_email ?? null} />
           )}
           {/* Remaining blocks: constrained to max-w-6xl like the member view */}
           <div className="mx-auto w-full max-w-6xl flex-1 px-4 pb-10">

@@ -22,9 +22,10 @@ interface GuestWelcomeBlockProps {
   approvalMode?: string
   termsUrl?: string | null
   joinOpen?: boolean
+  contactEmail?: string | null
 }
 
-export default function GuestWelcomeBlock({ content, clubSlug, clubName, approvalMode = 'email_verification', termsUrl = null, joinOpen = true }: GuestWelcomeBlockProps) {
+export default function GuestWelcomeBlock({ content, clubSlug, clubName, approvalMode = 'email_verification', termsUrl = null, joinOpen = true, contactEmail = null }: GuestWelcomeBlockProps) {
   const [loginOpen, setLoginOpen] = useState(false)
   const [joinDialogOpen, setJoinDialogOpen] = useState(false)
   // Fallback headline only when the admin has not set one (otherwise the live block and the editor preview must match)
@@ -112,7 +113,7 @@ export default function GuestWelcomeBlock({ content, clubSlug, clubName, approva
         </div>
       </div>
 
-      <JoinDialog open={joinDialogOpen} onClose={() => setJoinDialogOpen(false)} clubName={clubName} approvalMode={approvalMode} termsUrl={termsUrl} />
+      <JoinDialog open={joinDialogOpen} onClose={() => setJoinDialogOpen(false)} clubName={clubName} approvalMode={approvalMode} termsUrl={termsUrl} contactEmail={contactEmail} />
       <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} clubSlug={clubSlug} />
     </>
   )
