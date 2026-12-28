@@ -27,7 +27,7 @@ const robotoMono = Roboto_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'Focal Point - Camera club software',
+  title: 'Focal Point - Camera club management, made simple',
   description: 'Your camera club. Online.',
   icons: COLOR_ICONS,
 }

@@ -28,6 +28,9 @@ function dayAfter(d: string): string | undefined {
   return x.toISOString().slice(0, 10)
 }
 
+const EVENT_TYPES = ['Club night', 'Online presentation', 'Workshop', 'Awards night']
+const OTHER = '__other__'
+
 const white = { bgcolor: '#fff', fontSize: 15, fontFamily: 'inherit', minWidth: 260 }
 
 export function ResultsEventDialog({
@@ -42,7 +45,9 @@ export function ResultsEventDialog({
   const [meeting, setMeeting] = useState((results.revealMode ?? 'meeting') === 'meeting')
   const [eventDate, setEventDate] = useState(toDate(results.resultsAt))
   const [eventTime, setEventTime] = useState(toTime(results.resultsAt))
-  const [eventType, setEventType] = useState(results.resultsEventType ?? '')
+  const initialType = results.resultsEventType ?? ''
+  const [eventType, setEventType] = useState(initialType)
+  const [otherType, setOtherType] = useState(!!initialType && !EVENT_TYPES.includes(initialType))
   const [locMode, setLocMode] = useState<'in-person' | 'online' | 'not-confirmed'>(
     (results.locationMode as 'in-person' | 'online' | 'not-confirmed') ?? 'not-confirmed')
   const [locVenue, setLocVenue] = useState(results.locationVenue ?? '')
@@ -102,8 +107,22 @@ export function ResultsEventDialog({
         </Row>
         {meeting && (
           <Row label="Event type" desc="Shown to members on the club calendar.">
-            <OutlinedInput size="small" fullWidth placeholder="e.g. Club night, Online presentation"
-              value={eventType} onChange={e => setEventType(e.target.value)} sx={white} />
+            <Select size="small" displayEmpty value={otherType ? OTHER : eventType} sx={white}
+              onChange={e => {
+                const v = e.target.value as string
+                if (v === OTHER) { setOtherType(true); setEventType('') }
+                else { setOtherType(false); setEventType(v) }
+              }}
+              renderValue={v => v
+                ? <Typography sx={{ fontSize: 15 }}>{v === OTHER ? 'Other' : v}</Typography>
+                : <Typography sx={{ fontSize: 15, color: 'text.secondary' }}>Select an event type…</Typography>}>
+              {EVENT_TYPES.map(t => <MenuItem key={t} value={t} sx={{ fontSize: 15 }}>{t}</MenuItem>)}
+              <MenuItem value={OTHER} sx={{ fontSize: 15 }}>Other…</MenuItem>
+            </Select>
+            {otherType && (
+              <OutlinedInput size="small" fullWidth autoFocus placeholder="Describe the event"
+                value={eventType} onChange={e => setEventType(e.target.value)} sx={white} />
+            )}
           </Row>
         )}
         {meeting && (

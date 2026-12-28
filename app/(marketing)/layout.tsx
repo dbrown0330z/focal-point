@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react'
+import type { Metadata } from 'next'
 import { DM_Sans, DM_Mono } from 'next/font/google'
 import { Nav } from '@/components/marketing/Nav'
 import { Footer } from '@/components/marketing/Footer'
 import './marketing.css'
+
+export const metadata: Metadata = {
+  title: 'Focal Point - Camera club management, made simple',
+}
 
 const dmSans = DM_Sans({
   subsets:  ['latin'],

@@ -1,3 +1,4 @@
+import { notifyJudgingOpen } from '@/lib/email/judge-context'
 import { wallClockNow } from '@/lib/time/wall-clock'
 import { getClubTimezone } from '@/lib/club-timezone'
 import { NextResponse } from 'next/server'
@@ -177,6 +178,12 @@ export async function GET(req: Request) {
           } catch (e) { console.error(`Follow-up failed for ${comp.title}`, e) }
         }
       }
+    }
+
+    // ── JUDGE: judging-open email (link + passcode) ─────────────────────────
+    if (hasJudge && today >= judgingOpens && !judges[0].invitation_sent_at && (!judgingCloses || today <= judgingCloses)) {
+      const sent = await notifyJudgingOpen(supabase, { competitionId: comp.id as string, tokenId: judges[0].id, origin })
+      if (sent) results.push(`${comp.title}: judging-open email sent`)
     }
 
     // ── JUDGE reminders ───────────────────────────────────────────────────
