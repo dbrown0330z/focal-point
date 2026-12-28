@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId } from '@/lib/club-context'
 
-export type SetupStep = 'basics' | 'site-pages' | 'about' | 'join'
+export type SetupStep = 'basics' | 'site-pages' | 'homepage' | 'about' | 'join'
 
 /**
  * Record that the admin saved something on a setup page. Any save counts —

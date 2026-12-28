@@ -24,7 +24,7 @@ export default async function ContentPage() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rawPageVis = ((csVis as any)?.page_visibility as Record<string, unknown> | null) ?? {}
   const builtinVisibility: BuiltinPageVisibility = {
-    about:            (rawPageVis.about    === 'public' ? 'public' : 'members_only'),
+    about:            (rawPageVis.about    === 'members_only' ? 'members_only' : 'public'),
     calendar:         (rawPageVis.calendar === 'public' ? 'public' : 'members_only'),
     toggles:          parsePageToggles(rawPageVis),
   }

@@ -11,8 +11,7 @@ export type DraftChecklist = {
   hasPost:         boolean
   hasBasics:       boolean
   hasSitePages:    boolean
-  hasAboutPage:    boolean
-  hasJoinPage:     boolean
+  hasHomepage:     boolean
 }
 
 // Light-mode palette — hardcoded to avoid OS dark-mode bleed into admin
@@ -253,14 +252,13 @@ export default function DraftBanner({ checklist }: { checklist: DraftChecklist }
   const [publishError, setPublishError] = useState<string | null>(null)
   const [showDialog, setShowDialog] = useState(false)
 
-  const { clubSlug, duesModeOk, hasCompetition, hasPost, hasBasics, hasSitePages, hasAboutPage, hasJoinPage } = checklist
+  const { clubSlug, duesModeOk, hasCompetition, hasPost, hasBasics, hasSitePages, hasHomepage } = checklist
 
   const items = [
     { done: duesModeOk,     label: 'Dues & payment',           href: `/${clubSlug}/admin/dues-payment` },
     { done: hasBasics,      label: 'Club basics',              href: `/${clubSlug}/admin/club-defaults` },
+    { done: hasHomepage,    label: 'Homepage',                 href: `/${clubSlug}/admin/content/homepage` },
     { done: hasSitePages,   label: 'Site pages & nav',         href: `/${clubSlug}/admin/content` },
-    { done: hasAboutPage,   label: 'About our club',           href: `/${clubSlug}/admin/content/about` },
-    { done: hasJoinPage,    label: 'Join / Renew page',        href: `/${clubSlug}/admin/content/join` },
     { done: hasCompetition, label: 'First competition',        href: `/${clubSlug}/admin/competitions/new` },
   ]
 

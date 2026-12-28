@@ -124,7 +124,7 @@ const OUR_CLUB_PAGES: BuiltinPageDef[] = [
   { key: 'member-directory', title: 'Member directory', hasDrag: true, enableKey: 'member_directory', viewPath: '/our-club/members', editSlot: 'auto-generated',
     tooltip: 'List of club members and their contact details.' },
   { key: 'resources',        title: 'Resources',        hasDrag: true, alwaysPublic: true, enableKey: 'resources', editSlot: 'manage', viewPath: '/resources', editPath: '/admin/resources',
-    tooltip: 'Documents, downloads, and links. Page is public by default — toggle to hide it from navigation. Set visibility on individual items.' },
+    tooltip: 'The Resources page itself is public, but each item on it has its own privacy setting (public, members or board). Visitors only see items marked public. Set this on each item under Manage. Toggle the page off to hide it entirely.' },
   { key: 'club-galleries',   title: 'Club galleries',   hasDrag: true, enableKey: 'galleries', visKey: 'galleries', editSlot: 'manage', viewPath: '/our-club/galleries', editPath: '/admin/galleries',
     tooltip: 'Curated photo galleries created by admins.' },
   { key: 'join',             title: 'Join / Renew',     hasDrag: true, visKey: 'join', enableKey: 'join',     editSlot: 'edit',   viewPath: '/our-club/join',     editPath: '/admin/content/join',
@@ -945,7 +945,7 @@ export default function NavigationClient({
   clubId,
   clubName     = '',
   initialBuiltinVisibility = {
-    about: 'members_only', calendar: 'members_only',
+    about: 'public', calendar: 'members_only',
     toggles: parsePageToggles({}),
   },
 }: {
@@ -1190,6 +1190,9 @@ export default function NavigationClient({
           <h1 className="text-[22px] font-bold tracking-[-0.015em] text-content-primary">Site Pages &amp; Navigation</h1>
           <p className="mt-1 text-sm text-content-secondary" style={{ maxWidth: 560 }}>
             Each block is a tab in the top bar. Drag tabs and pages to reorder. Changes are saved as a draft — click Publish to make them live for members.
+          </p>
+          <p className="mt-2 text-sm text-content-secondary" style={{ maxWidth: 560 }}>
+            <strong>Before you launch:</strong> review and update the editable pages (About our club, Join / Renew and the Homepage) so they reflect your club&rsquo;s own details, such as your name, meeting times, dues and how people join.
           </p>
         </div>
         <div className="flex items-center gap-2">

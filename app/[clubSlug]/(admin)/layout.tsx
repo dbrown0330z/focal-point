@@ -84,8 +84,7 @@ export default async function AdminLayout({
       hasPost:        (postCount ?? 0) > 0,
       hasBasics,
       hasSitePages,
-      hasAboutPage:   touched('about') || pageSaved('about'),
-      hasJoinPage:    touched('join') || pageSaved('join-renew'),
+      hasHomepage:    touched('homepage'),
     }} />
   ) : null
 

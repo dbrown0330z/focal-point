@@ -1296,6 +1296,11 @@ function EnrollmentTab({ initial }: { initial: EnrollmentSettings }) {
             </Box>
           ))}
         </Stack>
+        {settings.approvalMode !== initial.approvalMode && (
+          <Alert severity="warning" sx={{ mt: 2, fontSize: 14 }}>
+            You&rsquo;re changing how new members join. Please review the text on your Join / Renew page (Site pages &amp; nav &rarr; Join / Renew &rarr; Edit) so it matches the new approach.
+          </Alert>
+        )}
       </Box>
 
       {/* Admin notifications */}
