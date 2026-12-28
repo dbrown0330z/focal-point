@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
 import { checkImageReuse } from '@/lib/submissions/image-reuse'
+import { checkCaptureDate, checkLibraryImageCaptureDate } from '@/lib/submissions/capture-date'
 import { checkMemberLevel } from '@/lib/submissions/level-required'
 import type { Json } from '@/types/database'
 
@@ -94,6 +95,8 @@ export async function finalizeSubmission(input: SubmitInput): Promise<SubmitResu
 
   if (input.imageSource === 'upload') {
     if (!input.storagePath || !input.title) return { ok: false, error: 'Missing required fields.' }
+    const captureErr = await checkCaptureDate(admin, input.competitionId, (input.exifData ?? null) as Record<string, unknown> | null)
+    if (captureErr) return { ok: false, error: captureErr }
 
     const { data: newImage, error: imgErr } = await supabase
       .from('images')
@@ -121,6 +124,8 @@ export async function finalizeSubmission(input: SubmitInput): Promise<SubmitResu
     const ctx = await getClubContext()
     const reuseError = await checkImageReuse(admin, input.libraryImageId, input.competitionId, ctx?.clubId ?? null)
     if (reuseError) return { ok: false, error: reuseError }
+    const captureErr = await checkLibraryImageCaptureDate(admin, input.libraryImageId, input.competitionId)
+    if (captureErr) return { ok: false, error: captureErr }
     // Update title if changed on an existing library image
     await supabase
       .from('images')

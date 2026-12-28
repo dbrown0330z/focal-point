@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { submitFromLibrary, submitUploadedImage, editImageTitleAction, getMemberLimitState } from './actions'
+import { submitFromLibrary, submitUploadedImage, editImageTitleAction, getMemberLimitState, getIneligibleImages } from './actions'
 import * as exifr from 'exifr'
 import { EXIF_TAGS, buildExifRows } from '@/lib/exif'
 
@@ -641,12 +641,13 @@ function UploadBody({
 // ─── Step 1b: Library grid ─────────────────────────────────────────────────
 
 function LibraryBody({
-  images, loading, selectedId,
+  images, loading, selectedId, ineligible,
   onSelect,
 }: {
   images:     LibraryImage[]
   loading:    boolean
   selectedId: string
+  ineligible: Record<string, string>
   onSelect:   (id: string) => void
 }) {
   const [search, setSearch]   = useState('')
@@ -708,13 +709,17 @@ function LibraryBody({
         }}>
           {filtered.map(img => {
             const sel = img.id === selectedId
+            const blocked = ineligible[img.id] ?? null
             return (
               <div
                 key={img.id}
-                onClick={() => onSelect(img.id)}
+                onClick={() => { if (!blocked) onSelect(img.id) }}
+                title={blocked ?? undefined}
+                aria-disabled={blocked ? true : undefined}
                 className="group"
                 style={{
-                  borderRadius: 9, overflow: 'hidden', cursor: 'pointer',
+                  borderRadius: 9, overflow: 'hidden', cursor: blocked ? 'not-allowed' : 'pointer',
+                  opacity: blocked ? 0.45 : 1, filter: blocked ? 'grayscale(1)' : 'none',
                   border: `2px solid ${sel ? 'var(--action-primary)' : 'var(--border-default)'}`,
                   boxShadow: sel ? '0 0 0 3px rgba(26,111,196,0.22)' : 'none',
                   position: 'relative',
@@ -843,6 +848,14 @@ export default function SubmitModal({
     getMemberLimitState(competitionId).then(r => { if (!cancelled) setLimits(r) })
     return () => { cancelled = true }
   }, [open, competitionId])
+  // Library images this competition's rules rule out (image reuse, capture date), with the reason
+  const [ineligible, setIneligible] = useState<Record<string, string>>({})
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    getIneligibleImages(competitionId).then(r => { if (!cancelled) setIneligible(r) })
+    return () => { cancelled = true }
+  }, [open, competitionId])
   const fullCategoryIds = limits ? limits.fullCategoryIds : fullCategoryIdsProp
   const allUsed = limits ? limits.used >= limits.limit : false
   const blockedMessage = allUsed
@@ -880,13 +893,15 @@ export default function SubmitModal({
       const supabase = createClient()
       const { data: imgs } = await supabase
         .from('images')
-        .select('id, title, storage_path, created_at, submissions!submissions_image_id_fkey(status)')
+        .select('id, title, storage_path, created_at, submissions!submissions_image_id_fkey(status, competitions!submissions_competition_id_fkey(status))')
         .eq('owner_id', userId)
         .order('created_at', { ascending: false })
 
-      const available = (imgs ?? []).filter((img: { submissions: { status: string }[] }) => {
+      // Only entries in a still-running competition hold an image; finished ones free it.
+      type Sub = { status: string; competitions: { status: string } | null }
+      const available = (imgs ?? []).filter((img: { submissions: Sub[] }) => {
         const subs = Array.isArray(img.submissions) ? img.submissions : []
-        return !subs.some((s: { status: string }) => s.status === 'submitted')
+        return !subs.some(s => s.status === 'submitted' && !['cancelled', 'results_published'].includes(String(s.competitions?.status)))
       })
 
       setFetchedImages(available.map((img: { id: string; title: string; storage_path: string; created_at: string }) => ({
@@ -1083,7 +1098,7 @@ export default function SubmitModal({
       return (
         <LibraryBody
           images={effectiveLibraryImages} loading={fetchingImages}
-          selectedId={selectedImageId}
+          selectedId={selectedImageId} ineligible={ineligible}
           onSelect={id => { setSelectedImageId(id); const img = effectiveLibraryImages.find(i => i.id === id); if (img) setTitle(img.title) }}
         />
       )

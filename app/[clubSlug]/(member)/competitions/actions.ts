@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
 import { checkImageReuse } from '@/lib/submissions/image-reuse'
+import { checkCaptureDate, checkLibraryImageCaptureDate } from '@/lib/submissions/capture-date'
 import { checkMemberLevel } from '@/lib/submissions/level-required'
 import type { Json } from '@/types/database'
 
@@ -72,6 +73,25 @@ export async function getMemberLimitState(competitionId: string): Promise<{
   }
 }
 
+/** For each of the member's library images, why it can't be entered in this competition (reuse rule or capture date). */
+export async function getIneligibleImages(competitionId: string): Promise<Record<string, string>> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return {}
+  const admin = createServiceClient()
+  const ctx = await getClubContext()
+
+  const { data: imgs } = await admin.from('images').select('id').eq('owner_id', user.id)
+  const out: Record<string, string> = {}
+  await Promise.all((imgs ?? []).map(async img => {
+    const reason =
+      (await checkImageReuse(admin, img.id, competitionId, ctx?.clubId ?? null)) ??
+      (await checkLibraryImageCaptureDate(admin, img.id, competitionId))
+    if (reason) out[img.id] = reason
+  }))
+  return out
+}
+
 export async function submitFromLibrary(
   imageId: string,
   competitionId: string,
@@ -95,6 +115,9 @@ export async function submitFromLibrary(
 
   const reuseError = await checkImageReuse(admin, imageId, competitionId, ctx?.clubId ?? null)
   if (reuseError) return { error: reuseError }
+
+  const captureError = await checkLibraryImageCaptureDate(admin, imageId, competitionId)
+  if (captureError) return { error: captureError }
 
   const { error } = await admin.from('submissions').insert({
     competition_id: competitionId,
@@ -136,6 +159,9 @@ export async function submitUploadedImage(data: {
 
   const levelError2 = await checkMemberLevel(admin, data.competitionId, user.id)
   if (levelError2) return { error: levelError2 }
+
+  const captureError2 = await checkCaptureDate(admin, data.competitionId, data.exifData)
+  if (captureError2) return { error: captureError2 }
 
   const { data: img, error: imgErr } = await admin.from('images').insert({
     owner_id:     user.id,

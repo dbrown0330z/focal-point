@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
 import { checkImageReuse } from '@/lib/submissions/image-reuse'
+import { checkLibraryImageCaptureDate } from '@/lib/submissions/capture-date'
 import { checkMemberLevel } from '@/lib/submissions/level-required'
 
 export async function submitImage(formData: FormData) {
@@ -51,6 +52,11 @@ export async function submitImage(formData: FormData) {
   const reuseError = await checkImageReuse(admin, imageId, competitionId, ctx?.clubId ?? null)
   if (reuseError) {
     redirect(`/${slug}/competitions/${competitionId}?error=` + encodeURIComponent(reuseError))
+  }
+
+  const captureError = await checkLibraryImageCaptureDate(admin, imageId, competitionId)
+  if (captureError) {
+    redirect(`/${slug}/competitions/${competitionId}?error=` + encodeURIComponent(captureError))
   }
 
   const { error } = await admin.from('submissions').insert({

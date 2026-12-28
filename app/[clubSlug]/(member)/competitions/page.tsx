@@ -111,12 +111,18 @@ export default async function CompetitionsPage() {
         .order('created_at', { ascending: false }),
       supabase
         .from('submissions')
-        .select('image_id')
+        .select('image_id, competitions!submissions_competition_id_fkey(status)')
         .eq('member_id', user.id)
         .eq('status', 'submitted'),
     ])
 
-    const submittedIds = new Set((activeSubs ?? []).map(s => s.image_id))
+    // Only entries in a still-running competition hold an image. Finished ones free it,
+    // and the club's image-reuse rule is checked when the member submits.
+    const submittedIds = new Set(
+      ((activeSubs ?? []) as unknown as { image_id: string; competitions: { status: string } | null }[])
+        .filter(s => !['cancelled', 'results_published'].includes(String(s.competitions?.status)))
+        .map(s => s.image_id),
+    )
 
     return (imgs ?? [])
       .filter(img => !submittedIds.has(img.id))
