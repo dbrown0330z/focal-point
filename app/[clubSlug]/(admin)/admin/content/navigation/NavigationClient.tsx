@@ -944,6 +944,7 @@ export default function NavigationClient({
   members      = [],
   clubId,
   clubName     = '',
+  competitionCount = 0,
   initialBuiltinVisibility = {
     about: 'members_only', calendar: 'members_only',
     toggles: parsePageToggles({}),
@@ -956,6 +957,7 @@ export default function NavigationClient({
   clubId:                    string
   clubName?:                 string
   initialBuiltinVisibility?: BuiltinPageVisibility
+  competitionCount?:         number
 }) {
   // suppress unused-var lint for props kept for API compatibility
   void initialGalleries; void members; void clubName
@@ -1320,12 +1322,14 @@ export default function NavigationClient({
                               <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                                 <Switch size="small" checked={builtinVis.toggles.competitions}
                                   onChange={e => changePageEnabled('competitions', e.target.checked)}
-                                  disabled={pending}
+                                  disabled={pending || (competitionCount > 0 && builtinVis.toggles.competitions)}
                                   slotProps={{ input: { 'aria-label': 'Show Competitions' } }} />
                                 <span style={{ fontSize: 12, color: builtinVis.toggles.competitions ? '#5A6C82' : '#B0BACA', whiteSpace: 'nowrap' }}>
                                   {builtinVis.toggles.competitions ? 'Visible' : 'Hidden'}
                                 </span>
-                                <InfoTooltip text="Only turn this off if your club doesn't run competitions. It hides the whole Competitions menu and every competition page, including Current, Results and Standings." />
+                                <InfoTooltip text={competitionCount > 0
+                                  ? "Locked on because this club has competitions. Competitions can only be turned off while none exist (delete them first if you really want to). It hides the whole Competitions menu and every competition page."
+                                  : "Only turn this off if your club doesn't run competitions. It hides the whole Competitions menu and every competition page, including Current, Results and Standings."} />
                               </div>
                             }
                             expanded={competitionsOpen} onToggle={() => setCompetitionsOpen(o => !o)}

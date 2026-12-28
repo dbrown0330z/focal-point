@@ -29,6 +29,10 @@ export default async function ContentPage() {
     toggles:          parsePageToggles(rawPageVis),
   }
 
+  const { count: competitionCount } = await adminAny
+    .from('competitions').select('id', { count: 'exact', head: true })
+    .eq('club_id', ctx!.clubId).is('deleted_at', null)
+
   // ── Club galleries ──────────────────────────────────────────────────────────
   const { data: galleriesRaw } = await adminAny
     .from('club_galleries')
@@ -84,6 +88,7 @@ export default async function ContentPage() {
       members={members}
       clubId={ctx!.clubId}
       initialBuiltinVisibility={builtinVisibility}
+      competitionCount={competitionCount ?? 0}
     />
   )
 }
