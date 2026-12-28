@@ -144,8 +144,8 @@ function ActivateDialog({
             </h2>
           </div>
           <p style={{ margin: 0, fontSize: 14, color: '#5A6C82', lineHeight: 1.6 }}>
-            Once active, members can log in and your site is publicly visible. You can continue
-            setting things up after — nothing is locked in.
+            Once active, your site is publicly visible and members can join and log in. Anything
+            you haven&rsquo;t set up uses sensible defaults, and everything can be changed later.
           </p>
         </div>
 
@@ -159,7 +159,7 @@ function ActivateDialog({
             marginBottom: 20,
           }}>
             <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 600, color: '#6B5000' }}>
-              A few things aren&rsquo;t set up yet — worth finishing soon:
+              Not set up yet (defaults will be used — you can change these any time):
             </p>
             <ul style={{ margin: 0, padding: '0 0 0 16px', display: 'flex', flexDirection: 'column', gap: 4 }}>
               {incomplete.map(item => (
@@ -183,26 +183,24 @@ function ActivateDialog({
             color: '#3E5066',
             lineHeight: 1.5,
           }}>
-            <strong>Heads up:</strong> You haven&rsquo;t configured dues or payments yet — membership will be <strong>free</strong> until you do. Make sure that&rsquo;s intentional, or set it up in{' '}
-            <a href={`/${clubSlug}/admin/dues-payment`} style={{ color: '#1A6FC4', textDecoration: 'underline' }}>Dues &amp; payment</a> before activating.
+            <strong>Heads up:</strong> Dues aren&rsquo;t set up, so membership will be <strong>free</strong> until you add them in{' '}
+            <a href={`/${clubSlug}/admin/dues-payment`} style={{ color: '#1A6FC4', textDecoration: 'underline' }}>Dues &amp; payment</a>.
           </div>
         )}
 
         {/* What's next */}
         <div style={{ marginBottom: 24 }}>
           <p style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 600, color: '#131F2E', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-            After activation
+            Getting your members in
           </p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {[
-              { icon: '✉️', text: <>Invite your club members — share your site URL (<span style={{ fontFamily: 'monospace', fontSize: 12, background: '#F0F0F0', padding: '1px 5px', borderRadius: 3 }}>{siteUrl}</span>) so they can create their accounts right away</> },
-              { icon: '👥', text: 'Review and approve any pending member applications in the Members section' },
-              { icon: '📸', text: 'Set up your first competition so members can start submitting images' },
-              { icon: '📣', text: 'Post a welcome message in the member feed to greet anyone who signs in' },
+              { icon: '✉️', text: <><strong>New club:</strong> share your site link so people can join: <span style={{ fontFamily: 'monospace', fontSize: 12, background: '#F0F0F0', padding: '1px 5px', borderRadius: 3 }}>{siteUrl}</span></> },
+              { icon: '👥', text: <><strong>Existing club:</strong> import your member list (CSV) in{' '}<a href={`/${clubSlug}/admin/members`} style={{ color: '#1A6FC4', textDecoration: 'underline' }}>Members</a>. Each person gets an invite email to set up their account.</> },
             ].map((item, i) => (
               <div key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                 <span style={{ fontSize: 14, lineHeight: '20px', flexShrink: 0 }}>{item.icon}</span>
-                <span style={{ fontSize: 13, color: '#3E5066', lineHeight: 1.5 }}>{item.text}</span>
+                <span style={{ fontSize: 14, color: '#3E5066', lineHeight: 1.5 }}>{item.text}</span>
               </div>
             ))}
           </div>
@@ -262,7 +260,8 @@ export default function DraftBanner({ checklist }: { checklist: DraftChecklist }
     { done: hasCompetition, label: 'First competition',        href: `/${clubSlug}/admin/competitions/new` },
   ]
 
-  const incompleteItems = items.filter(i => !i.done)
+  // First competition is optional at activation, so it is not flagged in the dialog
+  const incompleteItems = items.filter(i => !i.done && i.label !== 'First competition')
 
   function handleActivateClick() {
     setPublishError(null)
