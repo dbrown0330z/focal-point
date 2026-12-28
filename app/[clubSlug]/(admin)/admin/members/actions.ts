@@ -298,6 +298,14 @@ export async function makeAdmin(memberId: string) {
 
 export async function setMemberSkillLevel(memberId: string, className: string | null) {
   const supabase = createServiceClient()
+  const clubId = await requireClubId()
+  // The club membership is the source of truth (a database trigger links it to the level's id so
+  // renames follow); profiles keeps a display copy for the member directory.
+  await supabase
+    .from('club_memberships')
+    .update({ membership_class: className })
+    .eq('user_id', memberId)
+    .eq('club_id', clubId)
   await supabase
     .from('profiles')
     .update({ membership_class: className })

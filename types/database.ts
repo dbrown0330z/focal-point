@@ -152,6 +152,7 @@ export type Database = {
           joined_at: string
           member_number: number | null
           membership_class: string | null
+          membership_class_id: string | null
           membership_status: Database["public"]["Enums"]["membership_status"]
           role: Database["public"]["Enums"]["user_role"] | null
           user_id: string
@@ -163,6 +164,7 @@ export type Database = {
           joined_at?: string
           member_number?: number | null
           membership_class?: string | null
+          membership_class_id?: string | null
           membership_status?: Database["public"]["Enums"]["membership_status"]
           role?: Database["public"]["Enums"]["user_role"] | null
           user_id: string
@@ -174,6 +176,7 @@ export type Database = {
           joined_at?: string
           member_number?: number | null
           membership_class?: string | null
+          membership_class_id?: string | null
           membership_status?: Database["public"]["Enums"]["membership_status"]
           role?: Database["public"]["Enums"]["user_role"] | null
           user_id?: string
