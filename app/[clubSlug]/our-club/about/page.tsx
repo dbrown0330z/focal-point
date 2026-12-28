@@ -1,4 +1,5 @@
 import { createClient }       from '@/lib/supabase/server'
+import { requirePageEnabled } from '@/lib/page-toggles'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext }      from '@/lib/club-context'
 import AboutClient             from './AboutClient'
@@ -28,6 +29,7 @@ type ClubInfo = {
 }
 
 export default async function AboutPage() {
+  await requirePageEnabled('about')
   const supabase = await createClient()
   const admin    = createServiceClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

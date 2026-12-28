@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { requirePageEnabled } from '@/lib/page-toggles'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
 import TrophyIllustration from '@/components/illustrations/TrophyIllustration'
@@ -32,6 +33,7 @@ export default async function CompetitionResultsIndexPage({
 }: {
   searchParams: Promise<{ season?: string }>
 }) {
+  await requirePageEnabled('competitions', 'comp_results')
   const { season } = await searchParams
   const clubSlug = await requireClubSlug()
   const clubId   = await requireClubId()

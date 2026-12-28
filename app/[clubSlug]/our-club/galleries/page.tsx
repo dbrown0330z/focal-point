@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { requirePageEnabled } from '@/lib/page-toggles'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
 import { Box, Typography } from '@mui/material'
@@ -8,6 +9,7 @@ import GalleryIllustration from '@/components/illustrations/GalleryIllustration'
 export const dynamic = 'force-dynamic'
 
 export default async function ClubGalleriesPage() {
+  await requirePageEnabled('galleries')
   const ctx      = await getClubContext()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

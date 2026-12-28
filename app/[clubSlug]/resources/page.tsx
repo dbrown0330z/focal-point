@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { requirePageEnabled } from '@/lib/page-toggles'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubId, requireClubSlug } from '@/lib/club-context'
 import ResourcesClient from './ResourcesClient'
@@ -7,6 +8,7 @@ import type { ResourceCategory, Resource, ResourceVisibility } from './types'
 export const dynamic = 'force-dynamic'
 
 export default async function ResourcesPage() {
+  await requirePageEnabled('resources')
   const [clubId, clubSlug] = await Promise.all([requireClubId(), requireClubSlug()])
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

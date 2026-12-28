@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/service'
+import { requirePageEnabled } from '@/lib/page-toggles'
 import { getClubContext } from '@/lib/club-context'
 import JoinCTA from './JoinCTA'
 import PaymentMethodMark from '@/components/payments/PaymentMethodMark'
@@ -79,6 +80,7 @@ function PaymentMethodCard({
 }
 
 export default async function JoinPage() {
+  await requirePageEnabled('join')
   const admin    = createServiceClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const adminAny = admin as any

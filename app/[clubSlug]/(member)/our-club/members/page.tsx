@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/service'
+import { requirePageEnabled } from '@/lib/page-toggles'
 import { getClubContext } from '@/lib/club-context'
 import MembersClient from './MembersClient'
 
@@ -23,6 +24,7 @@ export type MemberRow = {
 }
 
 export default async function MembersPage() {
+  await requirePageEnabled('member_directory')
   const admin  = createServiceClient()
   const ctx    = await getClubContext()
   const clubId = ctx?.clubId

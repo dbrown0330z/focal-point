@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { requirePageEnabled } from '@/lib/page-toggles'
 import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -24,6 +25,7 @@ export default async function CompetitionPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requirePageEnabled('competitions')
   const { id } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()

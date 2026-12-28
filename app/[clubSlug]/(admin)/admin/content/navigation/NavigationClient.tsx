@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { parsePageToggles, type PageToggles, type ToggleablePage } from '@/lib/page-toggles-shared'
 import { Fragment, useEffect, useRef, useState, useTransition } from 'react'
 import {
   Alert, Button, CircularProgress,
@@ -30,10 +31,9 @@ type PageStatus   = 'draft' | 'published'
 type ParentSystem = 'calendar' | 'images' | 'competitions' | 'our-club'
 
 export type BuiltinPageVisibility = {
-  about:            BuiltinVis
-  calendar:         BuiltinVis
-  resourcesEnabled: boolean
-  galleriesEnabled: boolean
+  about:    BuiltinVis
+  calendar: BuiltinVis
+  toggles:  PageToggles
 }
 
 export type CustomPage = {
@@ -88,7 +88,7 @@ type BuiltinPageDef = {
   hasDrag:      boolean
   alwaysPublic?: boolean
   visKey?:   'about' | 'calendar' | 'galleries' | 'join'
-  enableKey?: 'resources' | 'galleries'
+  enableKey?: ToggleablePage
 }
 
 type SortableItem =
@@ -102,8 +102,8 @@ const HOME_PAGES: BuiltinPageDef[] = [{
 }]
 
 const CALENDAR_PAGES: BuiltinPageDef[] = [{
-  key: 'calendar-main', title: 'Calendar', hasDrag: false, alwaysPublic: true,
-  tooltip: 'The club calendar. Always visible to everyone, including public visitors.',
+  key: 'calendar-main', title: 'Calendar', hasDrag: false, alwaysPublic: true, enableKey: 'calendar',
+  tooltip: 'The club calendar. Public by default. Switch off if your club doesn\'t use it.',
   viewPath: '/calendar', editSlot: null,
 }]
 
@@ -114,20 +114,20 @@ const IMAGES_PAGES: BuiltinPageDef[] = [
 
 const COMPETITIONS_PAGES: BuiltinPageDef[] = [
   { key: 'comp-current',   title: 'Current',   hasDrag: true, viewPath: '/competitions',                 tooltip: 'Competitions currently open for entries.',     editSlot: 'auto-generated' },
-  { key: 'comp-results',   title: 'Results',   hasDrag: true, viewPath: '/competitions/results',         tooltip: 'Scores and winners from past competitions.',   editSlot: 'auto-generated' },
-  { key: 'comp-standings', title: 'Standings', hasDrag: true, viewPath: '/our-club/members/standings',   tooltip: 'Cumulative member rankings across the season.', editSlot: 'auto-generated' },
+  { key: 'comp-results',   title: 'Results',   hasDrag: true, enableKey: 'comp_results', viewPath: '/competitions/results',         tooltip: 'Scores and winners from past competitions.',   editSlot: 'auto-generated' },
+  { key: 'comp-standings', title: 'Standings', hasDrag: true, enableKey: 'comp_standings', viewPath: '/our-club/members/standings',   tooltip: 'Cumulative member rankings across the season.', editSlot: 'auto-generated' },
 ]
 
 const OUR_CLUB_PAGES: BuiltinPageDef[] = [
-  { key: 'about',            title: 'About our club',   hasDrag: true, visKey: 'about',    editSlot: 'edit',   viewPath: '/our-club/about',    editPath: '/admin/content/about',
+  { key: 'about',            title: 'About our club',   hasDrag: true, visKey: 'about', enableKey: 'about',    editSlot: 'edit',   viewPath: '/our-club/about',    editPath: '/admin/content/about',
     tooltip: 'Customizable content page for describing your club.' },
-  { key: 'member-directory', title: 'Member directory', hasDrag: true, viewPath: '/our-club/members', editSlot: 'auto-generated',
+  { key: 'member-directory', title: 'Member directory', hasDrag: true, enableKey: 'member_directory', viewPath: '/our-club/members', editSlot: 'auto-generated',
     tooltip: 'List of club members and their contact details.' },
   { key: 'resources',        title: 'Resources',        hasDrag: true, alwaysPublic: true, enableKey: 'resources', editSlot: 'manage', viewPath: '/our-club/resources', editPath: '/admin/resources',
     tooltip: 'Documents, downloads, and links. Page is public by default — toggle to hide it from navigation. Set visibility on individual items.' },
   { key: 'club-galleries',   title: 'Club galleries',   hasDrag: true, enableKey: 'galleries', visKey: 'galleries', editSlot: 'manage', viewPath: '/our-club/galleries', editPath: '/admin/galleries',
     tooltip: 'Curated photo galleries created by admins.' },
-  { key: 'join',             title: 'Join / Renew',     hasDrag: true, visKey: 'join',     editSlot: 'edit',   viewPath: '/our-club/join',     editPath: '/admin/content/join',
+  { key: 'join',             title: 'Join / Renew',     hasDrag: true, visKey: 'join', enableKey: 'join',     editSlot: 'edit',   viewPath: '/our-club/join',     editPath: '/admin/content/join',
     tooltip: 'Membership information and payment instructions.' },
 ]
 
@@ -257,13 +257,11 @@ function BuiltinPageRow({
   clubSlug:        string
   builtinVis:      BuiltinPageVisibility
   onChangeVis:     (key: 'about' | 'calendar', v: BuiltinVis) => void
-  onChangeEnabled: (key: 'resources' | 'galleries', v: boolean) => void
+  onChangeEnabled: (key: ToggleablePage, v: boolean) => void
   pending:         boolean
   dragHandleProps?: Record<string, unknown>
 }) {
-  const enabled = page.enableKey === 'resources' ? builtinVis.resourcesEnabled
-    : page.enableKey === 'galleries' ? builtinVis.galleriesEnabled
-    : true
+  const enabled = page.enableKey ? builtinVis.toggles[page.enableKey] : true
   const dimmed = !!page.enableKey && !enabled
 
   const visValue: BuiltinVis =
@@ -302,9 +300,9 @@ function BuiltinPageRow({
               {enabled ? 'Visible' : 'Hidden'}
             </span>
           </>
-        ) : page.editSlot === 'user-generated' ? (
+        ) : (
           <span style={{ fontSize: 12, color: '#7E8EA3', whiteSpace: 'nowrap' }}>Always on</span>
-        ) : null}
+        )}
       </div>
       {/* Col 4 — Visibility */}
       <div style={{ opacity: dimmed ? 0.45 : 1, pointerEvents: dimmed ? 'none' : 'auto' }}>
@@ -538,7 +536,7 @@ function SortablePageGroup({ items, clubSlug, onDeleteCustom, onChangeVis, pendi
   builtinRowProps?: {
     builtinVis:      BuiltinPageVisibility
     onChangeVis:     (key: 'about' | 'calendar', v: BuiltinVis) => void
-    onChangeEnabled: (key: 'resources' | 'galleries', v: boolean) => void
+    onChangeEnabled: (key: ToggleablePage, v: boolean) => void
   }
 }) {
   const ids = items.map(i => i.sortId)
@@ -577,7 +575,7 @@ function SortablePageGroup({ items, clubSlug, onDeleteCustom, onChangeVis, pendi
 
 function TabBlock({
   label, note, isLocked, isCalendar, isCustom, pageCount,
-  expanded, onToggle, headerRightContent, dragHandleEl, children, footerEl,
+  expanded, onToggle, headerRightContent, headerToggle, dragHandleEl, children, footerEl,
   onDragOver, onDrop, dragOverStyle,
 }: {
   label:               string
@@ -589,6 +587,7 @@ function TabBlock({
   expanded:            boolean
   onToggle:            () => void
   headerRightContent?: React.ReactNode
+  headerToggle?:       React.ReactNode
   dragHandleEl?:       React.ReactNode
   children?:           React.ReactNode
   footerEl?:           React.ReactNode
@@ -639,8 +638,8 @@ function TabBlock({
             {dragHandleEl}
           </div>
         )}
-        {/* Col 3 — on/off (empty in header) */}
-        <div />
+        {/* Col 3 — on/off (only for switchable groups) */}
+        <div>{headerToggle}</div>
         {/* Col 4 — visibility */}
         <div>{headerRightContent}</div>
         {/* Col 5 — view (empty in header) */}
@@ -677,7 +676,7 @@ function CustomTabBlock({
   builtinRowProps?: {
     builtinVis:      BuiltinPageVisibility
     onChangeVis:     (key: 'about' | 'calendar', v: BuiltinVis) => void
-    onChangeEnabled: (key: 'resources' | 'galleries', v: boolean) => void
+    onChangeEnabled: (key: ToggleablePage, v: boolean) => void
   }
 }) {
   const [expanded, setExpanded] = useState(true)
@@ -945,7 +944,10 @@ export default function NavigationClient({
   members      = [],
   clubId,
   clubName     = '',
-  initialBuiltinVisibility = { about: 'members_only', calendar: 'members_only', resourcesEnabled: true, galleriesEnabled: true },
+  initialBuiltinVisibility = {
+    about: 'members_only', calendar: 'members_only',
+    toggles: parsePageToggles({}),
+  },
 }: {
   customPages:               CustomPage[]
   customTabs:                CustomTab[]
@@ -1084,9 +1086,8 @@ export default function NavigationClient({
     setIsDirty(true)
   }
 
-  function changePageEnabled(key: 'resources' | 'galleries', enabled: boolean) {
-    const stateKey = key === 'resources' ? 'resourcesEnabled' : 'galleriesEnabled'
-    setBV(prev => ({ ...prev, [stateKey]: enabled }))
+  function changePageEnabled(key: ToggleablePage, enabled: boolean) {
+    setBV(prev => ({ ...prev, toggles: { ...prev.toggles, [key]: enabled } }))
     setIsDirty(true)
   }
 
@@ -1127,8 +1128,7 @@ export default function NavigationClient({
       const { error: visError } = await saveNavPageVisibility({
         about:             builtinVis.about,
         calendar:          builtinVis.calendar,
-        resources_enabled: builtinVis.resourcesEnabled,
-        galleries_enabled: builtinVis.galleriesEnabled,
+        ...Object.fromEntries(Object.entries(builtinVis.toggles).map(([k, v]) => [`${k}_enabled`, v])),
         nav_page_order:    pageOrders,
         nav_tab_order:     tabOrder,
       })
@@ -1316,6 +1316,18 @@ export default function NavigationClient({
                           {showLineBefore && <DropLine />}
                           <TabBlock label="Competitions" pageCount={COMPETITIONS_PAGES.length + custom.length}
                             dragHandleEl={grip(hProps)}
+                            headerToggle={
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <Switch size="small" checked={builtinVis.toggles.competitions}
+                                  onChange={e => changePageEnabled('competitions', e.target.checked)}
+                                  disabled={pending}
+                                  slotProps={{ input: { 'aria-label': 'Show Competitions' } }} />
+                                <span style={{ fontSize: 12, color: builtinVis.toggles.competitions ? '#5A6C82' : '#B0BACA', whiteSpace: 'nowrap' }}>
+                                  {builtinVis.toggles.competitions ? 'Visible' : 'Hidden'}
+                                </span>
+                                <InfoTooltip text="Only turn this off if your club doesn't run competitions. It hides the whole Competitions menu and every competition page, including Current, Results and Standings." />
+                              </div>
+                            }
                             expanded={competitionsOpen} onToggle={() => setCompetitionsOpen(o => !o)}
                             footerEl={<AddPageFooter tabName="Competitions" onClick={() => setNewPageOpen(true)} />}>
                             <SortablePageGroup items={getGroupItems('competitions', COMPETITIONS_PAGES, custom, pageOrders)} clubSlug={clubSlug}

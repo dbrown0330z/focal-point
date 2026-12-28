@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { parsePageToggles } from '@/lib/page-toggles-shared'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getClubContext } from '@/lib/club-context'
 import NavigationClient, { type CustomPage, type CustomTab, type BuiltinPageVisibility } from './navigation/NavigationClient'
@@ -25,8 +26,7 @@ export default async function ContentPage() {
   const builtinVisibility: BuiltinPageVisibility = {
     about:            (rawPageVis.about    === 'public' ? 'public' : 'members_only'),
     calendar:         (rawPageVis.calendar === 'public' ? 'public' : 'members_only'),
-    resourcesEnabled: rawPageVis.resources_enabled !== false,
-    galleriesEnabled: rawPageVis.galleries_enabled !== false,
+    toggles:          parsePageToggles(rawPageVis),
   }
 
   // ── Club galleries ──────────────────────────────────────────────────────────
