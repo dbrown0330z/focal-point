@@ -123,7 +123,7 @@ const OUR_CLUB_PAGES: BuiltinPageDef[] = [
     tooltip: 'Customizable content page for describing your club.' },
   { key: 'member-directory', title: 'Member directory', hasDrag: true, enableKey: 'member_directory', viewPath: '/our-club/members', editSlot: 'auto-generated',
     tooltip: 'List of club members and their contact details.' },
-  { key: 'resources',        title: 'Resources',        hasDrag: true, alwaysPublic: true, enableKey: 'resources', editSlot: 'manage', viewPath: '/our-club/resources', editPath: '/admin/resources',
+  { key: 'resources',        title: 'Resources',        hasDrag: true, alwaysPublic: true, enableKey: 'resources', editSlot: 'manage', viewPath: '/resources', editPath: '/admin/resources',
     tooltip: 'Documents, downloads, and links. Page is public by default — toggle to hide it from navigation. Set visibility on individual items.' },
   { key: 'club-galleries',   title: 'Club galleries',   hasDrag: true, enableKey: 'galleries', visKey: 'galleries', editSlot: 'manage', viewPath: '/our-club/galleries', editPath: '/admin/galleries',
     tooltip: 'Curated photo galleries created by admins.' },
