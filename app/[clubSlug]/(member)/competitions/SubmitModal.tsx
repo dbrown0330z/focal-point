@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { createClient } from '@/lib/supabase/client'
-import { submitFromLibrary, submitUploadedImage, editImageTitleAction, getMemberLimitState } from './actions'
+import { submitFromLibrary, submitUploadedImage, editImageTitleAction, getMemberLimitState, getIneligibleImages } from './actions'
 import * as exifr from 'exifr'
 import { EXIF_TAGS, buildExifRows } from '@/lib/exif'
 
@@ -641,12 +641,13 @@ function UploadBody({
 // ─── Step 1b: Library grid ─────────────────────────────────────────────────
 
 function LibraryBody({
-  images, loading, selectedId,
+  images, loading, selectedId, ineligible,
   onSelect,
 }: {
   images:     LibraryImage[]
   loading:    boolean
   selectedId: string
+  ineligible: Record<string, string>
   onSelect:   (id: string) => void
 }) {
   const [search, setSearch]   = useState('')
@@ -708,13 +709,17 @@ function LibraryBody({
         }}>
           {filtered.map(img => {
             const sel = img.id === selectedId
+            const blocked = ineligible[img.id] ?? null
             return (
               <div
                 key={img.id}
-                onClick={() => onSelect(img.id)}
+                onClick={() => { if (!blocked) onSelect(img.id) }}
+                title={blocked ?? undefined}
+                aria-disabled={blocked ? true : undefined}
                 className="group"
                 style={{
-                  borderRadius: 9, overflow: 'hidden', cursor: 'pointer',
+                  borderRadius: 9, overflow: 'hidden', cursor: blocked ? 'not-allowed' : 'pointer',
+                  opacity: blocked ? 0.45 : 1, filter: blocked ? 'grayscale(1)' : 'none',
                   border: `2px solid ${sel ? 'var(--action-primary)' : 'var(--border-default)'}`,
                   boxShadow: sel ? '0 0 0 3px rgba(26,111,196,0.22)' : 'none',
                   position: 'relative',
@@ -841,6 +846,14 @@ export default function SubmitModal({
     if (!open) return
     let cancelled = false
     getMemberLimitState(competitionId).then(r => { if (!cancelled) setLimits(r) })
+    return () => { cancelled = true }
+  }, [open, competitionId])
+  // Library images this competition's rules rule out (image reuse, capture date), with the reason
+  const [ineligible, setIneligible] = useState<Record<string, string>>({})
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    getIneligibleImages(competitionId).then(r => { if (!cancelled) setIneligible(r) })
     return () => { cancelled = true }
   }, [open, competitionId])
   const fullCategoryIds = limits ? limits.fullCategoryIds : fullCategoryIdsProp
@@ -1085,7 +1098,7 @@ export default function SubmitModal({
       return (
         <LibraryBody
           images={effectiveLibraryImages} loading={fetchingImages}
-          selectedId={selectedImageId}
+          selectedId={selectedImageId} ineligible={ineligible}
           onSelect={id => { setSelectedImageId(id); const img = effectiveLibraryImages.find(i => i.id === id); if (img) setTitle(img.title) }}
         />
       )

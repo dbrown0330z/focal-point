@@ -73,6 +73,25 @@ export async function getMemberLimitState(competitionId: string): Promise<{
   }
 }
 
+/** For each of the member's library images, why it can't be entered in this competition (reuse rule or capture date). */
+export async function getIneligibleImages(competitionId: string): Promise<Record<string, string>> {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return {}
+  const admin = createServiceClient()
+  const ctx = await getClubContext()
+
+  const { data: imgs } = await admin.from('images').select('id').eq('owner_id', user.id)
+  const out: Record<string, string> = {}
+  await Promise.all((imgs ?? []).map(async img => {
+    const reason =
+      (await checkImageReuse(admin, img.id, competitionId, ctx?.clubId ?? null)) ??
+      (await checkLibraryImageCaptureDate(admin, img.id, competitionId))
+    if (reason) out[img.id] = reason
+  }))
+  return out
+}
+
 export async function submitFromLibrary(
   imageId: string,
   competitionId: string,
