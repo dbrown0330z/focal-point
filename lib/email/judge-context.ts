@@ -40,12 +40,19 @@ export async function loadJudgeEmailContext(
 
   const { data: club } = await supabase.from('club_settings').select('club_name').eq('club_id', c.club_id).maybeSingle()
 
-  const { data: admins } = await supabase
-    .from('club_memberships').select('user_id')
-    .eq('club_id', c.club_id).eq('role', 'admin').eq('membership_status', 'active')
+  // Contacts: club admins first, then competition managers. Capped so the email stays tidy.
+  const { data: members } = await supabase
+    .from('club_memberships').select('user_id, role')
+    .eq('club_id', c.club_id).eq('membership_status', 'active')
+  const adminIds = (members ?? []).filter((m: { role: string }) => m.role === 'admin').map((m: { user_id: string }) => m.user_id)
+  const memberIds = (members ?? []).map((m: { user_id: string }) => m.user_id)
+  const { data: mgrs } = memberIds.length
+    ? await supabase.from('profiles').select('id').in('id', memberIds).eq('perm_competition_manager', true)
+    : { data: [] as { id: string }[] }
+  const contactIds = Array.from(new Set([...adminIds, ...(mgrs ?? []).map((m: { id: string }) => m.id)])).slice(0, 5)
   const adminEmails: string[] = []
-  for (const a of admins ?? []) {
-    const { data: u } = await supabase.auth.admin.getUserById(a.user_id)
+  for (const uid of contactIds) {
+    const { data: u } = await supabase.auth.admin.getUserById(uid)
     if (u?.user?.email) adminEmails.push(u.user.email)
   }
 

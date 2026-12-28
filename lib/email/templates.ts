@@ -369,7 +369,7 @@ type JudgeCompInfo = {
 function adminContactLine(emails?: string[]): string {
   if (!emails || emails.length === 0) return ''
   const links = emails.map(e => `<a href="mailto:${e}">${e}</a>`).join(', ')
-  return `<p style="font-size:13px;color:#737373">Questions or problems? Contact the club admins at ${links}.</p>`
+  return `<p style="font-size:13px;color:#737373">Questions or problems? Contact the club at ${links}.</p>`
 }
 
 function eventRows(a: JudgeCompInfo): string {
@@ -393,7 +393,7 @@ export function judgeAssigned(args: JudgeCompInfo): { subject: string; html: str
         ${eventRows(args)}
       </table>
       <p>You don't need an account. When judging opens on ${args.judgingOpenDate}, we'll email you a link and passcode to the judging area.</p>
-      <p style="font-size:13px;color:#737373">If you've been added by mistake, please let the club admins know.</p>
+      <p style="font-size:13px;color:#737373">If you've been added by mistake, please let the club know (just reply to this email).</p>
       ${adminContactLine(args.adminEmails)}
       <p style="font-size:13px;color:#737373">— ${args.clubName}</p>
     `),

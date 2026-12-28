@@ -233,7 +233,7 @@ type JudgeEmailCommon = {
 
 export async function sendJudgeAssigned(args: JudgeEmailCommon) {
   const { subject, html } = judgeAssigned(args)
-  await getResend().emails.send({ from: FROM_ADDRESS, to: args.judgeEmail, subject, html })
+  await getResend().emails.send({ from: FROM_ADDRESS, replyTo: args.adminEmails?.length ? args.adminEmails : undefined, to: args.judgeEmail, subject, html })
 }
 
 /** Sent when judging opens: link, passcode and dates. */
@@ -242,7 +242,7 @@ export async function sendJudgeInvitation(args: JudgeEmailCommon & {
   accessCode: string | null
 }) {
   const { subject, html } = judgeInvitation(args)
-  await getResend().emails.send({ from: FROM_ADDRESS, to: args.judgeEmail, subject, html })
+  await getResend().emails.send({ from: FROM_ADDRESS, replyTo: args.adminEmails?.length ? args.adminEmails : undefined, to: args.judgeEmail, subject, html })
 }
 
 export async function sendJudgeReminder1Day(args: {
