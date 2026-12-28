@@ -69,7 +69,7 @@ export default async function CompetitionResultsPage({
 }: {
   params: Promise<{ id: string }>
 }) {
-  await requirePageEnabled('competitions', 'comp_results')
+  await requirePageEnabled('comp_results')
   const { id } = await params
   const clubSlug = await requireClubSlug()
   const admin    = createServiceClient()

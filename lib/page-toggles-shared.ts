@@ -6,7 +6,7 @@
  * as `<key>_enabled` (missing = on).
  */
 export const TOGGLEABLE_PAGES = [
-  'calendar', 'competitions', 'comp_results', 'comp_standings',
+  'calendar', 'comp_results', 'comp_standings',
   'member_directory', 'about', 'resources', 'galleries', 'join',
 ] as const
 

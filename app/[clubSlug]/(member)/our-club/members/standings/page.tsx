@@ -118,7 +118,7 @@ export default async function StandingsPage({
 }: {
   searchParams: Promise<{ season?: string; tab?: string; level?: string }>
 }) {
-  await requirePageEnabled('competitions', 'comp_standings')
+  await requirePageEnabled('comp_standings')
   const clubSlug = await requireClubSlug()
   const clubId   = await requireClubId()
   const supabase = await createClient()

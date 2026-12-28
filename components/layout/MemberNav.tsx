@@ -214,7 +214,7 @@ export default function MemberNav({
                 {myImgOpen && dropdownMenu(myImagesLinks, () => setMyImgOpen(false))}
               </div>
             )
-            if (tabId === 'competitions') return !on.competitions ? null : (
+            if (tabId === 'competitions') return (
               <div key="competitions" className="relative" ref={compRef}>
                 <button onClick={() => setCompOpen(o => !o)} aria-expanded={compOpen}
                   className={`flex items-center gap-1 text-sm transition-colors ${isCompActive ? 'font-medium text-content-primary' : 'text-content-secondary hover:text-content-primary'}`}

@@ -1,5 +1,4 @@
 import { wallClockNowIso } from '@/lib/time/wall-clock'
-import { requirePageEnabled } from '@/lib/page-toggles'
 import { getClubTimezone } from '@/lib/club-timezone'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -9,7 +8,6 @@ import CompetitionsClient from './CompetitionsClient'
 export const dynamic = 'force-dynamic'
 
 export default async function CompetitionsPage() {
-  await requirePageEnabled('competitions')
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   const admin = createServiceClient()

@@ -33,7 +33,7 @@ export default async function CompetitionResultsIndexPage({
 }: {
   searchParams: Promise<{ season?: string }>
 }) {
-  await requirePageEnabled('competitions', 'comp_results')
+  await requirePageEnabled('comp_results')
   const { season } = await searchParams
   const clubSlug = await requireClubSlug()
   const clubId   = await requireClubId()
