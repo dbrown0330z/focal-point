@@ -352,28 +352,73 @@ export function adminReminderFollowUp(args: {
   }
 }
 
-// ─── Judge: invitation ────────────────────────────────────────────────────────
+// ─── Judge: shared pieces ─────────────────────────────────────────────────────
 
-export function judgeInvitation(args: {
+type JudgeCompInfo = {
   judgeFirstName:   string
   competitionName:  string
   clubName:         string
   judgingOpenDate:  string
   judgingCloseDate: string
-  judgingUrl:       string
-  adminEmail?:      string
-}): { subject: string; html: string } {
+  submissionWindow?: string
+  eventDate?:       string
+  eventLocation?:   string
+  adminEmails?:     string[]
+}
+
+function adminContactLine(emails?: string[]): string {
+  if (!emails || emails.length === 0) return ''
+  const links = emails.map(e => `<a href="mailto:${e}">${e}</a>`).join(', ')
+  return `<p style="font-size:13px;color:#737373">Questions or problems? Contact the club admins at ${links}.</p>`
+}
+
+function eventRows(a: JudgeCompInfo): string {
+  return [
+    a.eventDate     ? `<tr><td>Results event</td><td>${a.eventDate}</td></tr>` : '',
+    a.eventLocation ? `<tr><td>Location</td><td>${a.eventLocation}</td></tr>` : '',
+  ].join('')
+}
+
+// ─── Judge: assigned (confirmation only — no link or passcode yet) ────────────
+
+export function judgeAssigned(args: JudgeCompInfo): { subject: string; html: string } {
   return {
-    subject: `Judging invitation — ${args.competitionName}`,
+    subject: `You've been assigned to judge — ${args.competitionName}`,
     html: base(`
       <p>Hi ${args.judgeFirstName},</p>
-      <p>You've been invited to judge <strong>${args.competitionName}</strong> for ${args.clubName}. We appreciate you lending your eye.</p>
+      <p>Thank you for agreeing to judge <strong>${args.competitionName}</strong> for ${args.clubName}. This is just a note to confirm you've been added. There's nothing you need to do right now.</p>
       <table class="info">
+        ${args.submissionWindow ? `<tr><td>Submission window</td><td>${args.submissionWindow}</td></tr>` : ''}
         <tr><td>Judging window</td><td>${args.judgingOpenDate} — ${args.judgingCloseDate}</td></tr>
+        ${eventRows(args)}
+      </table>
+      <p>You don't need an account. When judging opens on ${args.judgingOpenDate}, we'll email you a link and passcode to the judging area.</p>
+      <p style="font-size:13px;color:#737373">If you've been added by mistake, please let the club admins know.</p>
+      ${adminContactLine(args.adminEmails)}
+      <p style="font-size:13px;color:#737373">— ${args.clubName}</p>
+    `),
+  }
+}
+
+// ─── Judge: judging is open (link + passcode) ─────────────────────────────────
+
+export function judgeInvitation(args: JudgeCompInfo & {
+  judgingUrl: string
+  accessCode: string | null
+}): { subject: string; html: string } {
+  return {
+    subject: `Judging is open — ${args.competitionName}`,
+    html: base(`
+      <p>Hi ${args.judgeFirstName},</p>
+      <p>Judging for <strong>${args.competitionName}</strong> (${args.clubName}) is now open. Thank you for lending your eye.</p>
+      <table class="info">
+        <tr><td>Judging window</td><td><strong>${args.judgingOpenDate} — ${args.judgingCloseDate}</strong></td></tr>
+        ${eventRows(args)}
+        ${args.accessCode ? `<tr><td>Passcode</td><td><strong style="font-family:monospace;font-size:18px;letter-spacing:2px">${args.accessCode}</strong></td></tr>` : ''}
       </table>
       <a href="${args.judgingUrl}" class="btn">Access judging area →</a>
-      <p style="font-size:13px;color:#737373">Your link becomes active on ${args.judgingOpenDate} and expires automatically when the window closes. You don't need an account — the link is all you need.</p>
-      ${args.adminEmail ? `<p style="font-size:13px;color:#737373">If you have any questions, contact the club at <a href="mailto:${args.adminEmail}">${args.adminEmail}</a>.</p>` : ''}
+      <p style="font-size:13px;color:#737373">Open the link and enter your passcode when asked. You don't need an account. The link stops working when the judging window closes.</p>
+      ${adminContactLine(args.adminEmails)}
       <p style="font-size:13px;color:#737373">— ${args.clubName}</p>
     `),
   }

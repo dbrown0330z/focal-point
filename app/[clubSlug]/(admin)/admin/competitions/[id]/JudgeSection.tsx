@@ -6,6 +6,7 @@ import { saveJudge } from '../../judges/actions'
 import FormControl from '@mui/material/FormControl'
 import Select from '@mui/material/Select'
 import MenuItem from '@mui/material/MenuItem'
+import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -135,6 +136,9 @@ function AddJudgeModal({
       <DialogTitle>Add judge</DialogTitle>
       <form onSubmit={handleSubmit} noValidate>
         <DialogContent>
+          <Alert severity="info" sx={{ mb: 2.5, fontSize: 14 }}>
+            Judges don&apos;t need an account. They&apos;re emailed automatically when an assigned competition opens for judging, with a magic link and passcode to get in.
+          </Alert>
           <Stack spacing={2.5} sx={{ pt: 0.5 }}>
 
             <Stack direction="row" spacing={1.5}>
@@ -220,10 +224,12 @@ function AssignJudgePanel({
   competitionId,
   members,
   onCancel,
+  onDone,
 }: {
   competitionId: string
   members:       Member[]
   onCancel?:     () => void
+  onDone?:       () => void
 }) {
   const [selectedId,   setSelectedId]   = useState('')
   const [modalOpen,    setModalOpen]    = useState(false)
@@ -236,6 +242,7 @@ function AssignJudgePanel({
     startTransition(async () => {
       try {
         await addJudgeFromMember(competitionId, selectedId)
+        onDone?.()
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Failed to assign judge')
       }
@@ -248,12 +255,13 @@ function AssignJudgePanel({
     fd.set('judge_name',  name)
     fd.set('judge_email', email)
     await addJudge(competitionId, fd)
+    onDone?.()
   }
 
   return (
     <div className="space-y-3 px-4 py-3">
       {/* Select from existing judge list */}
-      <FormControl fullWidth size="small">
+      <FormControl fullWidth size="small" sx={{ mb: 1.5 }}>
         <Select
           value={selectedId}
           onChange={e => setSelectedId(e.target.value)}
@@ -377,6 +385,7 @@ export function JudgeSection({
           competitionId={competitionId}
           members={members}
           onCancel={showAddForm ? () => setShowAddForm(false) : undefined}
+          onDone={() => setShowAddForm(false)}
         />
       </div>
     )

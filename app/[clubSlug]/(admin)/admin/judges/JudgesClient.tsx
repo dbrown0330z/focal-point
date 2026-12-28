@@ -124,6 +124,11 @@ function JudgeModal({ open, onClose, onSaved, editJudge }: {
       <DialogTitle>{isEdit ? 'Edit judge' : 'Add judge'}</DialogTitle>
       <form onSubmit={handleSubmit} noValidate>
         <DialogContent>
+          {!isEdit && (
+            <Typography sx={{ fontSize: 14, color: 'text.secondary', mb: 2.5 }}>
+              Judges don&apos;t need an account. They&apos;re emailed automatically when an assigned competition opens for judging, with a magic link and passcode to get in.
+            </Typography>
+          )}
           <Stack spacing={2.5} sx={{ pt: 0.5 }}>
 
             <Stack direction="row" spacing={1.5}>

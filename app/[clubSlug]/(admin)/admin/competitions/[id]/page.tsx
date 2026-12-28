@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
-import { sendJudgeInvitation } from '@/lib/email/send'
+import { notifyJudgingOpen } from '@/lib/email/judge-context'
 
 function fmtDateSimple(iso: string | null): string {
   if (!iso) return '—'
@@ -176,23 +176,9 @@ export default async function CompetitionDetailPage({
       .eq('status', 'open') // idempotent: no-op if already transitioned
     if (!transErr) {
       ;(competition as { status: string }).status = 'judging'
-      // Send judge invitation if not already sent
-      if (!judgeToken.invitation_sent_at && process.env.RESEND_API_KEY) {
-        const { data: club } = await admin.from('club_settings').select('club_name').eq('club_id', clubId).single()
-        try {
-          await sendJudgeInvitation({
-            judgeEmail:      judgeToken.judge_email,
-            judgeFirstName:  judgeToken.judge_name.split(' ')[0],
-            competitionName: competition.title,
-            clubName:        club?.club_name ?? 'the club',
-            judgingOpenDate: fmtDateSimple(comp.judging_opens_at),
-            judgingCloseDate: fmtDateSimple(comp.judging_closes_at ?? null),
-            judgingUrl:      `${origin}/judge/${judgeToken.token}`,
-          })
-          await admin.from('judge_tokens').update({ invitation_sent_at: new Date().toISOString() }).eq('id', judgeToken.id)
-        } catch (e) {
-          console.warn('Auto judge invitation failed:', e)
-        }
+      // Judging just opened: send the link + passcode email if not already sent
+      if (!judgeToken.invitation_sent_at) {
+        await notifyJudgingOpen(admin, { competitionId: id, tokenId: judgeToken.id, origin })
       }
     }
   }

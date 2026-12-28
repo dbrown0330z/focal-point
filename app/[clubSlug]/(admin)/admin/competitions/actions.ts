@@ -6,7 +6,8 @@ import { redirect } from 'next/navigation'
 import { headers, cookies } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/service'
 import { requireClubSlug, requireClubId } from '@/lib/club-context'
-import { sendJudgeInvitation, sendMemberCancellationNotification, sendJudgeCancellationNotification } from '@/lib/email/send'
+import { notifyJudgeAssigned } from '@/lib/email/judge-context'
+import { sendMemberCancellationNotification, sendJudgeCancellationNotification } from '@/lib/email/send'
 import { aggregateScores } from '@/lib/judging/aggregate'
 import { advanceCompetitionToFinals } from '@/lib/judging/advance'
 import { ensureSeasonGroupId } from '@/lib/competition-groups'
@@ -331,20 +332,7 @@ export async function addJudge(competitionId: string, formData: FormData) {
   if (comp && process.env.RESEND_API_KEY) {
     const origin = await getOrigin()
     try {
-      await sendJudgeInvitation({
-        judgeEmail,
-        judgeFirstName:   judgeName.split(' ')[0],
-        competitionName:  comp.title,
-        clubName:         club?.club_name ?? 'the club',
-        judgingOpenDate:  fmtDate(comp.judging_opens_at),
-        judgingCloseDate: fmtDate(comp.judging_closes_at),
-        judgingUrl:       `${origin}/judge/${jt.token}`,
-      })
-      // Mark invitation as sent
-      await supabase
-        .from('judge_tokens')
-        .update({ invitation_sent_at: new Date().toISOString() })
-        .eq('token', jt.token)
+      await notifyJudgeAssigned(supabase, { competitionId: competitionId, judgeEmail, judgeName })
     } catch (err) {
       console.warn('Judge invitation email failed:', err)
     }
@@ -411,19 +399,7 @@ export async function addJudgeFromMember(competitionId: string, memberId: string
   if (comp && process.env.RESEND_API_KEY) {
     const origin = await getOrigin()
     try {
-      await sendJudgeInvitation({
-        judgeEmail,
-        judgeFirstName:   judgeName.split(' ')[0],
-        competitionName:  comp.title,
-        clubName:         club?.club_name ?? 'the club',
-        judgingOpenDate:  fmtDate(comp.judging_opens_at),
-        judgingCloseDate: fmtDate(comp.judging_closes_at),
-        judgingUrl:       `${origin}/judge/${jt.token}`,
-      })
-      await supabase
-        .from('judge_tokens')
-        .update({ invitation_sent_at: new Date().toISOString() })
-        .eq('token', jt.token)
+      await notifyJudgeAssigned(supabase, { competitionId: competitionId, judgeEmail, judgeName })
     } catch (err) {
       console.warn('Judge invitation email failed:', err)
     }
@@ -668,19 +644,7 @@ export async function updateCompetitionFromSchedule(id: string, args: {
 
       if (jt && comp && process.env.RESEND_API_KEY) {
         try {
-          await sendJudgeInvitation({
-            judgeEmail,
-            judgeFirstName:   judgeName.split(' ')[0],
-            competitionName:  comp.title,
-            clubName:         club?.club_name ?? 'the club',
-            judgingOpenDate:  fmtDate(comp.judging_opens_at),
-            judgingCloseDate: fmtDate(comp.judging_closes_at),
-            judgingUrl:       `${origin}/judge/${jt.token}`,
-          })
-          await supabase
-            .from('judge_tokens')
-            .update({ invitation_sent_at: new Date().toISOString() })
-            .eq('token', jt.token)
+          await notifyJudgeAssigned(supabase, { competitionId: id, judgeEmail, judgeName })
         } catch (err) {
           console.warn('Judge invitation email failed:', err)
         }
@@ -718,19 +682,7 @@ export async function updateCompetitionFromSchedule(id: string, args: {
 
     if (jt && comp && process.env.RESEND_API_KEY) {
       try {
-        await sendJudgeInvitation({
-          judgeEmail,
-          judgeFirstName:   oneOff.firstName,
-          competitionName:  comp.title,
-          clubName:         club?.club_name ?? 'the club',
-          judgingOpenDate:  fmtDate(comp.judging_opens_at),
-          judgingCloseDate: fmtDate(comp.judging_closes_at),
-          judgingUrl:       `${origin}/judge/${jt.token}`,
-        })
-        await supabase
-          .from('judge_tokens')
-          .update({ invitation_sent_at: new Date().toISOString() })
-          .eq('token', jt.token)
+        await notifyJudgeAssigned(supabase, { competitionId: id, judgeEmail, judgeName })
       } catch (err) {
         console.warn('Judge invitation email failed:', err)
       }
