@@ -8,9 +8,10 @@ type Props = {
   clubSlug:     string
   approvalMode: string
   termsUrl:     string | null
+  contactEmail?: string | null
 }
 
-export default function JoinCTA({ clubName, approvalMode, termsUrl }: Props) {
+export default function JoinCTA({ clubName, approvalMode, termsUrl, contactEmail }: Props) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -27,7 +28,7 @@ export default function JoinCTA({ clubName, approvalMode, termsUrl }: Props) {
           Apply to join
         </button>
       </div>
-      <JoinDialog open={open} onClose={() => setOpen(false)} clubName={clubName} approvalMode={approvalMode} termsUrl={termsUrl} />
+      <JoinDialog open={open} onClose={() => setOpen(false)} clubName={clubName} approvalMode={approvalMode} termsUrl={termsUrl} contactEmail={contactEmail} />
     </>
   )
 }

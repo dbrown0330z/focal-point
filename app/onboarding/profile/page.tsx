@@ -146,7 +146,7 @@ export default function OnboardingProfilePage() {
           We're looking forward to seeing your work. Set up your profile, complete your membership, and you'll be ready to enter your first competition before you know it.
         </Typography>
         <Box sx={{ mt: 5 }}>
-          <img src="/onboarding-approved.svg" alt="" width={510} height={357} />
+          <img src="/onboarding-welcome.svg" alt="" width={510} height={357} />
         </Box>
       </Box>
 

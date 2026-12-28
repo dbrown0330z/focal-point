@@ -26,11 +26,12 @@ export type JoinDialogProps = {
   clubName:     string
   approvalMode: string
   termsUrl:     string | null
+  contactEmail?: string | null
 }
 
 /** The single join form. Used by the Join/Renew page and the homepage welcome button.
  *  Behaviour after submit follows the club's approval mode. */
-export default function JoinDialog({ open, onClose, clubName, approvalMode, termsUrl }: JoinDialogProps) {
+export default function JoinDialog({ open, onClose, clubName, approvalMode, termsUrl, contactEmail }: JoinDialogProps) {
   const [submitted,            setSubmitted]            = useState(false)
   const [requiresVerification, setRequiresVerification] = useState(false)
   const [submitting,           setSubmitting]           = useState(false)
@@ -123,8 +124,12 @@ export default function JoinDialog({ open, onClose, clubName, approvalMode, term
                     <strong style={{ color: 'var(--text-primary)' }}>{form.email}</strong>.
                     Click the link to verify your account and activate your membership.
                   </Typography>
-                  <Typography sx={{ fontSize: 12, color: 'text.disabled', lineHeight: 1.6 }}>
-                    Didn&rsquo;t get it? Check your spam folder or contact the club.
+                  <Typography sx={{ fontSize: 14, color: 'text.secondary', lineHeight: 1.6 }}>
+                    Didn&rsquo;t get it? Check your spam folder
+                    {contactEmail ? (
+                      <>, or email the club at{' '}
+                        <Box component="a" href={`mailto:${contactEmail}`} sx={{ color: 'var(--action-primary)', textDecoration: 'underline' }}>{contactEmail}</Box>.</>
+                    ) : '.'}
                   </Typography>
                 </>
               ) : (

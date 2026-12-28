@@ -28,14 +28,14 @@ export default function ToggleChip({ label, selected, onClick, disabled, dark = 
       aria-checked={selected}
       icon={<CheckIcon sx={{ fontSize: '16px !important', ml: '8px', mr: '-2px', color: `${accent} !important`, visibility: selected ? 'visible' : 'hidden' }} />}
       sx={{
-        height: size === 'small' ? 28 : 34,
-        fontSize: 14, fontWeight: 500, fontFamily: 'inherit', borderRadius: '8px',
+        height: size === 'small' ? 28 : 32,
+        fontSize: 14, fontWeight: 500, fontFamily: 'inherit', borderRadius: '8px', textTransform: 'none', letterSpacing: 0,
         border: '1.5px solid',
         borderColor: selected ? accent : (dark ? 'rgba(255,255,255,.28)' : '#B0BACA'),
         bgcolor: selected ? (dark ? 'rgba(110,168,216,.16)' : 'rgba(26,111,196,0.10)') : 'transparent',
         color: selected ? accent : (dark ? 'rgba(255,255,255,.78)' : 'text.secondary'),
         '&:hover': { bgcolor: selected ? (dark ? 'rgba(110,168,216,.24)' : 'rgba(26,111,196,0.16)') : (dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.04)') },
-        '& .MuiChip-label': { pl: '8px', pr: '12px' },
+        '& .MuiChip-label': { pl: '8px', pr: '12px', textTransform: 'none', letterSpacing: 0, fontSize: 14 },
       }}
     />
   )
