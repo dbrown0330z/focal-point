@@ -290,13 +290,13 @@ function BuiltinPageRow({
         <InfoTooltip text={page.tooltip} />
       </div>
       {/* Col 3 — On/Off */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: dimmed ? 0.45 : 1 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         {page.enableKey ? (
           <>
             <Switch size="small" checked={enabled}
               onChange={e => onChangeEnabled(page.enableKey!, e.target.checked)}
               disabled={pending} />
-            <span style={{ fontSize: 12, color: enabled ? '#5A6C82' : '#B0BACA', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: 12, color: enabled ? '#5A6C82' : '#7E8EA3', whiteSpace: 'nowrap' }}>
               {enabled ? 'Visible' : 'Hidden'}
             </span>
           </>
@@ -385,7 +385,7 @@ function CustomPageRow({
         <Switch size="small" checked={!isHidden}
           onChange={e => onChangeVis(page.id, e.target.checked ? 'members_only' : 'hidden')}
           disabled={pending} />
-        <span style={{ fontSize: 12, color: isHidden ? '#B0BACA' : '#5A6C82', whiteSpace: 'nowrap' }}>
+        <span style={{ fontSize: 12, color: isHidden ? '#7E8EA3' : '#5A6C82', whiteSpace: 'nowrap' }}>
           {isHidden ? 'Hidden' : 'Visible'}
         </span>
       </div>
