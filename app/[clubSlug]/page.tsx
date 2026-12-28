@@ -84,7 +84,7 @@ export default async function ClubHomePage({
       .single(),
     admin
       .from('club_settings')
-      .select('club_name, homepage_blocks, setup_complete')
+      .select('club_name, logo_path, homepage_blocks, setup_complete')
       .eq('club_id', clubId)
       .single(),
     admin
@@ -144,6 +144,7 @@ export default async function ClubHomePage({
               email={user.email ?? ''}
               role={membership.role}
               avatarUrl={(profile as { avatar_url: string | null }).avatar_url ?? null}
+              logoUrl={(clubSettings as { logo_path?: string | null } | null)?.logo_path ?? undefined}
               customPages={[]}
               customTabs={[]}
               pendingCount={0}
@@ -187,6 +188,7 @@ export default async function ClubHomePage({
             email={user.email ?? ''}
             role={membership.role}
             avatarUrl={(profile as { avatar_url: string | null }).avatar_url ?? null}
+              logoUrl={(clubSettings as { logo_path?: string | null } | null)?.logo_path ?? undefined}
             customPages={customPages ?? []}
             customTabs={customTabs ?? []}
             pendingCount={pendingCount ?? 0}
