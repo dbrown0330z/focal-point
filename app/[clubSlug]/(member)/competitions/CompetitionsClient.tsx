@@ -616,7 +616,7 @@ function OpenPhotoCard({
               </button>
               <button
                 type="button"
-                title="Remove entry"
+                title="Withdraw entry"
                 onClick={() => setMode('confirm-withdraw')}
                 className="flex h-7 w-7 items-center justify-center rounded-md transition-colors"
                 style={{ color: 'var(--text-tertiary)' }}
@@ -636,7 +636,7 @@ function OpenPhotoCard({
             style={{ background: 'var(--status-error-bg)', border: '1px solid rgba(211,47,47,0.3)' }}
           >
             <p className="leading-snug" style={{ color: 'var(--status-error-text)' }}>
-              Remove this entry? The slot will become available again.
+              Withdraw this entry? The slot will become available again.
             </p>
             <div className="mt-2.5 flex justify-end gap-2">
               <button
@@ -654,7 +654,7 @@ function OpenPhotoCard({
                 className="rounded px-2.5 py-1 text-[12px] font-bold text-white"
                 style={{ background: 'var(--status-error)', opacity: working ? 0.6 : 1 }}
               >
-                {working ? 'Removing…' : 'Remove'}
+                {working ? 'Withdrawing…' : 'Withdraw'}
               </button>
             </div>
           </div>

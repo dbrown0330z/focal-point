@@ -3,6 +3,7 @@ import { SectionHeader } from '@/components/marketing/SectionHeader'
 import { Reveal } from '@/components/marketing/Reveal'
 import { BigCTA } from '@/components/marketing/BigCTA'
 import { ScreenshotOr } from '@/components/marketing/ScreenshotOr'
+import { LayeredScreenshots } from '@/components/marketing/LayeredScreenshots'
 import {
   IconTrophy, IconGavel, IconImage, IconCalendar,
   IconUsers, IconLock, IconSparkle, IconCheck, IconArrow,
@@ -61,31 +62,7 @@ export default function FeaturesPage() {
               </div>
             </Reveal>
             <Reveal delay={80}>
-              <div className="mkt-mock">
-                <div className="mkt-mock-chrome">
-                  <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#E26A3E' }} />
-                  <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#E8B14A' }} />
-                  <div style={{ width: 10, height: 10, borderRadius: '50%', background: '#3FA889' }} />
-                  <span style={{ fontFamily: 'var(--mono)', fontSize: 14, color: 'var(--muted)', marginLeft: 8 }}>
-                    New competition · Settings
-                  </span>
-                </div>
-                <div style={{ padding: 20, display: 'grid', gap: 12 }}>
-                  {[
-                    ['Judging style',        'Scored'],
-                    ['Categories',           'Open · Nature · Creative'],
-                    ['Entries per member',   '3 total, 1 per category'],
-                    ['Skill levels',         'Novice · Advanced · Master'],
-                    ['Image rules',          '2048 px long edge · JPEG'],
-                    ['Results',              'Reveal at the club meeting'],
-                  ].map(([k, v]) => (
-                    <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '10px 14px', border: '1px solid var(--rule)', borderRadius: 8, background: 'var(--paper)' }}>
-                      <span style={{ fontWeight: 600, fontSize: 14 }}>{k}</span>
-                      <span style={{ color: 'var(--ink-soft)', fontSize: 14, textAlign: 'right' }}>{v}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <LayeredScreenshots />
             </Reveal>
           </div>
         </div>
