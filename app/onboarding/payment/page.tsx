@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { Box, Button, Typography } from '@mui/material'
 import { completePayment } from '../actions'
 import { logout } from '@/app/(auth)/actions'
@@ -181,7 +180,7 @@ export default async function OnboardingPaymentPage() {
             <Button type="submit" variant="outlined" color="secondary" size="small">Cancel</Button>
           </form>
           <Box sx={{ flex: 1 }} />
-          <Button variant="outlined" color="secondary" size="small" component={Link} href="/onboarding/profile">
+          <Button variant="outlined" color="secondary" size="small" href="/onboarding/profile">
             ← Back
           </Button>
           <form action={completePayment}>
