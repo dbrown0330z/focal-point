@@ -271,6 +271,16 @@ export default async function CompetitionDetailPage({
         </a>
       )}
 
+      {/* Slideshow for the results night */}
+      {['judging', 'judging_on_hold', 'results_pending', 'results_published', 'closed'].includes(competition.status) && (
+        <Link
+          href={`/${clubSlug}/admin/competitions/${id}/slideshow`}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-border-default bg-surface-1 px-4 py-2 text-sm font-medium text-content-primary hover:bg-surface-2 transition-colors"
+        >
+          Start results slideshow
+        </Link>
+      )}
+
       {/* Results link — only when results are published */}
       {(competition.status === 'results_published' || competition.status === 'closed') && (
         <Link
