@@ -100,7 +100,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const ia = cats.findIndex(c => c.id === ca), ib = cats.findIndex(c => c.id === cb)
     return ia - ib || la.localeCompare(lb)
   })
-  for (const key of keys) {
+  keys.forEach((key, keyIdx) => {
+    // Blank line between groups so the sheet is easier to scan
+    if (keyIdx > 0) lines.push('')
     // Awarded images first (in award order), then everything else; within each group by finalist, then score high to low.
     const rows = (byCat.get(key) ?? []).sort((a, b) =>
       (a.awardIdx === b.awardIdx ? 0 : a.awardIdx < b.awardIdx ? -1 : 1) ||
@@ -112,7 +114,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       lines.push([r.cat, ...(usesLevels ? [r.level] : []), r.total === null ? '' : rank, r.title, r.member, r.judgeScores.join('; '),
         r.total === null ? '' : Math.round(r.total * 100) / 100, r.award, r.notes].map(cell).join(','))
     })
-  }
+  })
 
   const filename = `${comp.title.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'results'}-results.csv`
   return new NextResponse('﻿' + lines.join('\r\n') + '\r\n', {
