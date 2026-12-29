@@ -63,10 +63,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { data: lvRow } = await (admin as any).from('competitions').select('uses_levels').eq('id', id).maybeSingle() as { data: { uses_levels: boolean | null } | null }
   const usesLevels = !!lvRow?.uses_levels
 
-  const awards = new Map(((comp.award_types ?? []) as unknown as AwardTier[]).map(a => [a.id, a.label]))
+  const awardTiers = (comp.award_types ?? []) as unknown as AwardTier[]
+  const awards = new Map(awardTiers.map(a => [a.id, a.label]))
+  // Tiers are listed best first (1st, 2nd, 3rd, Honorable Mention), so the list position is the rank.
+  const awardRank = new Map(awardTiers.map((a, i) => [a.id, i]))
   const cats = (comp.competition_categories ?? []) as { id: string; name: string }[]
 
-  type Row = { level: string; finalist: boolean; cat: string; title: string; member: string; judgeScores: number[]; total: number | null; award: string; notes: string }
+  type Row = { awardIdx: number; level: string; finalist: boolean; cat: string; title: string; member: string; judgeScores: number[]; total: number | null; award: string; notes: string }
   const byCat = new Map<string, Row[]>()
   for (const sub of subs ?? []) {
     const img = sub.images as unknown as { title: string } | null
@@ -74,7 +77,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const scores = (sub.scores as unknown as { score: number | null; award_id: string | null; notes: string | null }[]) ?? []
     const nums = scores.filter(s => s.score !== null).map(s => s.score as number)
     const level = usesLevels ? ((sub as unknown as { member_level: string | null }).member_level ?? '') : ''
+    const awardId = scores.map(s => s.award_id).find((a): a is string => !!a && awardRank.has(a))
     const row: Row = {
+      awardIdx: awardId ? awardRank.get(awardId)! : Infinity,
       level,
       finalist: finalistIds.has(sub.id),
       cat: cats.find(c => c.id === sub.category_id)?.name ?? '',
@@ -95,15 +100,21 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const ia = cats.findIndex(c => c.id === ca), ib = cats.findIndex(c => c.id === cb)
     return ia - ib || la.localeCompare(lb)
   })
-  for (const key of keys) {
-    const rows = (byCat.get(key) ?? []).sort((a, b) => Number(b.finalist) - Number(a.finalist) || (b.total ?? -Infinity) - (a.total ?? -Infinity))
+  keys.forEach((key, keyIdx) => {
+    // Blank line between groups so the sheet is easier to scan
+    if (keyIdx > 0) lines.push('')
+    // Awarded images first (in award order), then everything else; within each group by finalist, then score high to low.
+    const rows = (byCat.get(key) ?? []).sort((a, b) =>
+      (a.awardIdx === b.awardIdx ? 0 : a.awardIdx < b.awardIdx ? -1 : 1) ||
+      Number(b.finalist) - Number(a.finalist) ||
+      (b.total ?? -Infinity) - (a.total ?? -Infinity))
     let rank = 1
     rows.forEach((r, i) => {
-      if (i > 0 && (r.total !== rows[i - 1].total || r.finalist !== rows[i - 1].finalist)) rank = i + 1
+      if (i > 0 && (r.total !== rows[i - 1].total || r.finalist !== rows[i - 1].finalist || r.awardIdx !== rows[i - 1].awardIdx)) rank = i + 1
       lines.push([r.cat, ...(usesLevels ? [r.level] : []), r.total === null ? '' : rank, r.title, r.member, r.judgeScores.join('; '),
         r.total === null ? '' : Math.round(r.total * 100) / 100, r.award, r.notes].map(cell).join(','))
     })
-  }
+  })
 
   const filename = `${comp.title.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'results'}-results.csv`
   return new NextResponse('﻿' + lines.join('\r\n') + '\r\n', {
