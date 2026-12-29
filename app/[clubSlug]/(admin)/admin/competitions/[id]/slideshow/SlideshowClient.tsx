@@ -1,11 +1,11 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, Checkbox, FormControlLabel, FormGroup, Typography, Box, Stack } from '@mui/material'
+import { Button, Checkbox, FormControlLabel, FormGroup, Radio, RadioGroup, Typography, Box, Stack } from '@mui/material'
 import { saveSlideshowDefaults } from './actions'
 import type { Slide, SlideshowSettings } from '@/lib/slideshow'
 
-const OPTIONS: { key: keyof SlideshowSettings; label: string }[] = [
+const OPTIONS: { key: 'title' | 'maker' | 'score' | 'award' | 'category'; label: string }[] = [
   { key: 'title',    label: 'Image title' },
   { key: 'maker',    label: "Maker's name" },
   { key: 'score',    label: 'Score' },
@@ -22,7 +22,18 @@ export function SlideshowClient({ title, backHref, slides, defaults }: {
   const [saveMsg, setSaveMsg] = useState<string | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
 
-  const visible = slides.filter(s => s.kind === 'image' || settings.category)
+  // Within each category, show images lowest-first (build up to the winner) or highest-first.
+  // The server sends them best-first, so lowest-first reverses each category's run of images.
+  const ordered: Slide[] = []
+  for (let i = 0; i < slides.length; ) {
+    if (slides[i].kind === 'category') { ordered.push(slides[i]); i++; continue }
+    let j = i
+    while (j < slides.length && slides[j].kind === 'image') j++
+    const run = slides.slice(i, j)
+    ordered.push(...(settings.order === 'lowest_first' ? run.reverse() : run))
+    i = j
+  }
+  const visible = ordered.filter(s => s.kind === 'image' || settings.category)
   const last = visible.length - 1
 
   const next = useCallback(() => setIndex(i => Math.min(i + 1, last)), [last])
@@ -66,26 +77,35 @@ export function SlideshowClient({ title, backHref, slides, defaults }: {
   return (
     <div ref={rootRef} style={{ position: 'fixed', inset: 0, zIndex: 9999, background: started ? '#000' : 'var(--surface-0, #F7F8FA)', overflow: 'auto' }}>
       {!started ? (
-        <Box sx={{ maxWidth: 560, mx: 'auto', py: 8, px: 3 }}>
-          <Typography variant="h4" component="h1" sx={{ mb: 1 }}>Results slideshow</Typography>
-          <Typography sx={{ mb: 3, color: 'text.secondary' }}>
-            {title}: {visible.filter(s => s.kind === 'image').length} images in the same order as the results spreadsheet.
+        <Box sx={{ maxWidth: 560, mx: 'auto', py: 8, px: 3, color: '#131F2E' }}>
+          <Typography variant="h4" component="h1" sx={{ mb: 1, color: '#131F2E', fontWeight: 700 }}>Results slideshow</Typography>
+          <Typography sx={{ mb: 3, color: '#5A6C82' }}>
+            {title}: {visible.filter(s => s.kind === 'image').length} images, grouped by category.
             Click Start and the images fill the screen. Use the arrow keys, space bar or a presentation clicker to move, and Esc to stop.
           </Typography>
-          <Typography variant="h6" sx={{ mb: 1 }}>Show under each image</Typography>
-          <FormGroup sx={{ mb: 2 }}>
+          <Typography variant="h6" sx={{ mb: 1, color: '#131F2E', fontWeight: 600 }}>Show under each image</Typography>
+          <FormGroup sx={{ mb: 3 }}>
             {OPTIONS.map(o => (
               <FormControlLabel key={o.key} label={o.label}
+                sx={{ color: '#131F2E', '& .MuiFormControlLabel-label': { fontSize: 15, color: '#131F2E' } }}
                 control={<Checkbox checked={settings[o.key]} onChange={e => { setSettings(s => ({ ...s, [o.key]: e.target.checked })); setSaveMsg(null) }} />} />
             ))}
           </FormGroup>
+          <Typography variant="h6" sx={{ mb: 1, color: '#131F2E', fontWeight: 600 }}>Order within each category</Typography>
+          <RadioGroup sx={{ mb: 3 }} value={settings.order}
+            onChange={e => { setSettings(s => ({ ...s, order: e.target.value as SlideshowSettings['order'] })); setSaveMsg(null) }}>
+            <FormControlLabel value="lowest_first" label="Lowest to highest (build up to the winner)"
+              sx={{ '& .MuiFormControlLabel-label': { fontSize: 15, color: '#131F2E' } }} control={<Radio />} />
+            <FormControlLabel value="highest_first" label="Highest to lowest (start with the winner)"
+              sx={{ '& .MuiFormControlLabel-label': { fontSize: 15, color: '#131F2E' } }} control={<Radio />} />
+          </RadioGroup>
           <Stack direction="row" spacing={1.5} sx={{ mb: 1, flexWrap: 'wrap', rowGap: 1 }}>
             <Button variant="contained" onClick={start} disabled={visible.length === 0}>Start slideshow</Button>
             <Button variant="outlined" color="secondary" onClick={saveDefaults}>Save as club default</Button>
             <Button variant="outlined" color="secondary" href={backHref}>Back</Button>
           </Stack>
-          {saveMsg && <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>{saveMsg}</Typography>}
-          {visible.length === 0 && <Typography sx={{ mt: 2 }}>There are no entries to show yet.</Typography>}
+          {saveMsg && <Typography sx={{ fontSize: 14, color: '#5A6C82' }}>{saveMsg}</Typography>}
+          {visible.length === 0 && <Typography sx={{ mt: 2, color: '#131F2E' }}>There are no entries to show yet.</Typography>}
         </Box>
       ) : slide && (
         <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', background: '#000', cursor: 'none' }}
